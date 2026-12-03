@@ -10,6 +10,28 @@ measurements in Marvin. For comparison, Marvin 1.19.0 ships:
 
 ## Watching
 
+### Looped Qwen3.8-Flash-Next recurrent-depth adapter (reviewed 3 December 2026)
+
+The owner marked this as a promising quality upgrade for Marvin's top model, to be revisited once upstream engines ship it as a polished, prebuilt option rather than a source-only fork.
+
+- **Adapter (zero base-weight edits):** 268 MB FP32 drop-in overlay (70.2M parameters, 0.056% of base, MIT license) that runs core layers `16..31` twice (`T = 2`, 48 -> 64 effective layers; optionally `T = 3`) with isolated per-pass GDN/QSA states while sharing 100% of the frozen base weights and RAM experts:
+  - [`alesha-pro/Looped-Qwen3.8-Flash-Next`](https://huggingface.co/alesha-pro/Looped-Qwen3.8-Flash-Next) (`ckpt_final.safetensors`, Stage 2 RLVR): full 64k paired eval (731 items, FP8 H200) reports **+8.00 pp** on LiveCodeBench v6 (`77.71% -> 85.71%`) with **-34.2% fewer thinking tokens** and **-2.1% wall-clock**, keeping `DFlash2` compatible (88.5–91.1% acceptance). Regresses non-thinking Direct coding (`-4.27 pp` on HumanEval+ Direct).
+  - [`sliderforthewin/Looped-Qwen3.8-Flash-Next`](https://huggingface.co/sliderforthewin/Looped-Qwen3.8-Flash-Next) (2 December 2026 merged 268 MB adapter by Jason Titus & `@superalesha`): combines the RLVR `<think>` scaffold with readout-protected Direct tuning, recovering Direct coding (`93.90%` HumanEval+ Direct) and improving 24k `<think>` scores further (`AIME 2025` `86.67%`, `GPQA` `92.00%`, `-35.8%` tokens).
+- **Expected impact on Marvin's hardware (RTX 5090 32 GB + 64 GB RAM):**
+  - **Speed:** ~30% slower per token (64 vs 48 layers; roughly ~105–145 tok/s decode and ~4,700 tok/s prefill on Strata), offset on deep reasoning tasks by ~34% fewer thinking tokens. Direct/short turns lose speed unless per-request `T = 1` bypass (`--loop-direct-t1`) is active.
+  - **Memory:** +0 GB expert RAM; +268 MiB adapter VRAM (+70–90 MiB lazy `T = 1` CUDA graph bank) plus **+33% QSA KV cache VRAM** (`12 -> 16` QSA layers at `T = 2`), which will require new measured placements in `harness/measured_profiles.py` (especially on 12–16 GB cards).
+- **Engine status and why it was not adopted yet:**
+  - [`alesha-pro/Strata`](https://github.com/alesha-pro/Strata/tree/feat/looped-qwen4exp) (`feat/looped-qwen4exp`) is a Linux-oriented source-only fork (~308 commits behind `Niko1221/Strata` v0.2.24) with no prebuilt Windows binaries.
+  - Mainline `Niko1221/Strata` **PR #7673** (draft, opened 2 December 2026) ports `--loop-adapter` cleanly onto `main` and adds `--loop-direct-t1`, per-request `loop_passes`, and `<think>`-gated `LoopCD-Hidden`.
+  - `Wallawalla47/Infernix` (Marvin's fastest Blackwell backend, 197–282 tok/s with exact 16-bit activations and 6.9 GiB free RAM) has open **PR #96** (2–3 December 2026) for Looped Qwen3.8-27B (`--loop-adapter`), with Flash-Next not yet supported.
+  - Published accuracy gains were measured on FP8 only — quality on `IQ3_S` GSQ-RCO, Marvin's 68-tool Development agent, vision, and Czech prose has not been verified yet.
+- **Note on the companion refusal vector (`alesha-pro/Qwen3.8-Flash-Next-abliterated-GSQ-RCO-Strata-GGUF`):** Its GGUF shards are byte-for-byte identical to Marvin's pinned `ISTA-DASLab` revision `ed59f920...`; only the 480 KB runtime refusal vector is new. Both Strata (`0.2.17+` `--control-vector-scaled --cvec-mode project`) and Infernix (`2026.11.27+` `--ablate`) already support runtime refusal projection, so it can be evaluated independently only if an opt-in uncensored toggle is ever wanted.
+- **Look again when any of these happens:**
+  - `Niko1221/Strata` merges PR #7673 (or equivalent) and ships official prebuilt Windows CUDA 13 binaries with `--loop-adapter` and `--loop-direct-t1` / per-request `loop_passes`;
+  - `Wallawalla47/Infernix` ships `--loop-adapter` support for `Qwen3.8-Flash-Next` in an official Windows release;
+  - the upstream adapter settles on a stable recommended checkpoint (`sliderforthewin` merged vs `alesha-pro`).
+- **First step:** Run an isolated Phase 0 A/B evaluation (`scripts/engine_eval.py` plus coding, 68-tool agent, vision, and Czech prose comparisons) on existing `IQ3_S` weights (`T = 1` vs `T = 2` with `--loop-direct-t1`), and record measured VRAM placements for `harness/measured_profiles.py` before integrating an opt-in toggle or mode-aware depth control into Marvin.
+
 ### GLM-5.3-Flash on Project Maya (reviewed 20 October 2026)
 
 The owner marked this as an interesting variant whose development should be followed.
