@@ -333,6 +333,37 @@ class IndexesShellAndTelemetryTests(unittest.TestCase):
         self.assertIn("q8_0_64k_g12", cfg.kv_cache_profiles("bonsai25"))
         self.assertIn("q4_0_256k", cfg.kv_cache_profiles("bonsai25"))
 
+    def test_qwen4_model_profiles_and_medium_to_high_effort_mapping(self):
+        from harness.llm import _template_kwargs
+        from harness.model_files import receipt_file
+        tmp = Path(tempfile.mkdtemp(prefix="marvin-qwen4-"))
+        self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
+        cfg = _make_cfg(tmp)
+        for key in ("qwen4_iq4", "qwen4_q5"):
+            self.assertIn(key, cfg.data["models"])
+            cfg.data["default_model"] = key
+            cfg.data["thinking"] = True
+            # Qwen4 Jinja template only allows xhigh/high/low; UI's medium maps cleanly to high.
+            cfg.data["reasoning_effort"] = "medium"
+            self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"reasoning_effort": "high"}})
+            cfg.data["reasoning_effort"] = "high"
+            self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"reasoning_effort": "high"}})
+            cfg.data["reasoning_effort"] = "xhigh"
+            self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"reasoning_effort": "xhigh"}})
+            cfg.data["reasoning_effort"] = "low"
+            self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"reasoning_effort": "low"}})
+            cfg.data["thinking"] = False
+            self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"enable_thinking": False}})
+            model = cfg.model(key)
+            self.assertTrue(model.get("embedded_mtp"))
+            self.assertTrue(model.get("uses_system_ram"))
+            self.assertIn("--cache-ram", model.get("server_args", []))
+        # Both variants share the same directory and vision projector with distinct receipts.
+        iq4, q5 = cfg.model("qwen4_iq4"), cfg.model("qwen4_q5")
+        self.assertEqual(iq4["download_dir"], q5["download_dir"])
+        self.assertEqual(cfg.mmproj_file("qwen4_iq4"), cfg.mmproj_file("qwen4_q5"))
+        self.assertNotEqual(receipt_file(Path("d"), iq4), receipt_file(Path("d"), q5))
+
 
 if __name__ == "__main__":
     unittest.main()

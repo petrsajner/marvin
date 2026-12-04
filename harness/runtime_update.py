@@ -12,11 +12,11 @@ import tempfile
 import time
 import zipfile
 
-RELEASE = "b12359"
-BUILD = 12359
+RELEASE = "b12974"
+BUILD = 12974
 ASSETS = (
-    ("llama-b12359-bin-win-cuda-13.5-x64.zip", "llama.zip",
-     "1de9ca1ff408d6e348ea0007c6880ad2393311a02e7799bcde26dc16daef03dd"),
+    ("llama-b12974-bin-win-cuda-13.5-x64.zip", "llama.zip",
+     "e86ef731b078db3171dedf916c7927dfc77a59addac2ee51982bfcca80a01a70"),
     ("cudart-llama-bin-win-cuda-13.5-x64.zip", "cudart.zip",
      "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba"),
 )

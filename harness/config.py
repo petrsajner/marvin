@@ -44,9 +44,13 @@ from harness.model_catalog import (
     FLASH_NEXT_STRATA,
     FLASH_NEXT_STRATA_IQ2,
     QWEN27B_INFERNIX,
+    QWEN4_35B_IQ4,
+    QWEN4_35B_Q5,
 )
 
 BUILTIN_MODELS["bonsai25"] = copy.deepcopy(BONSAI_25_Q2)
+BUILTIN_MODELS["qwen4_iq4"] = copy.deepcopy(QWEN4_35B_IQ4)
+BUILTIN_MODELS["qwen4_q5"] = copy.deepcopy(QWEN4_35B_Q5)
 BUILTIN_MODELS["flash_next_strata"] = copy.deepcopy(FLASH_NEXT_STRATA)
 BUILTIN_MODELS["flash_next_strata_iq2"] = copy.deepcopy(FLASH_NEXT_STRATA_IQ2)
 BUILTIN_MODELS["qwen27b_infernix"] = copy.deepcopy(QWEN27B_INFERNIX)

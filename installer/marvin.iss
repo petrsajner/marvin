@@ -169,12 +169,12 @@ var
   ModelList: TNewCheckListBox;
   // Populated in FillModelTable because Pascal Script does not support typed constants;
   // mirrors config.yaml (min_vram_gb is the smallest model profile)
-  ModelKeys: array[0..8] of String;
-  ModelNames: array[0..8] of String;
-  ModelMinVram: array[0..8] of Double;
-  ModelBlackwell: array[0..8] of Boolean;
-  ModelRowKeys: array[0..8] of String;
-  ModelFiles: array[0..8] of String;
+  ModelKeys: array[0..10] of String;
+  ModelNames: array[0..10] of String;
+  ModelMinVram: array[0..10] of Double;
+  ModelBlackwell: array[0..10] of Boolean;
+  ModelRowKeys: array[0..10] of String;
+  ModelFiles: array[0..10] of String;
 
 procedure FillModelTable;
 begin
@@ -183,28 +183,34 @@ begin
   ModelKeys[2] := 'q3';
   ModelKeys[3] := 'q4';
   ModelKeys[4] := 'q5';
-  ModelKeys[5] := 'flash_next_strata';
-  ModelKeys[6] := 'flash_next_strata_iq2';
-  ModelKeys[7] := 'qwen27b_infernix';
-  ModelKeys[8] := 'flash_next_infernix';
+  ModelKeys[5] := 'qwen4_iq4';
+  ModelKeys[6] := 'qwen4_q5';
+  ModelKeys[7] := 'flash_next_strata';
+  ModelKeys[8] := 'flash_next_strata_iq2';
+  ModelKeys[9] := 'qwen27b_infernix';
+  ModelKeys[10] := 'flash_next_infernix';
   ModelNames[0] := 'Qwen3.8-27B Q2_K_XL  (9.8 GB)  -  12/16 GB GPUs, cleaner Czech/prose';
   ModelNames[1] := 'Bonsai 2.5 27B Ternary  (8.6 GB)  -  12/16 GB GPUs, 2x context & fast coding, optional';
   ModelNames[2] := 'Qwen3.8-27B IQ3_S  (12.0 GB)  -  16/24 GB GPUs, Q8 64k/48k on 16 GB';
   ModelNames[3] := 'Qwen3.8-27B Q4_K_M  (16.5 GB)  -  24 GB+ GPUs';
   ModelNames[4] := 'Qwen3.8-27B Q5_K_M  (19.8 GB)  -  24 GB+ GPUs';
-  ModelNames[5] := 'Qwen3.8-Flash-Next IQ3_S  (84.5 GB)  -  12 GB+ GPU & 32 GB+ RAM, optional';
-  ModelNames[6] := 'Qwen3.8-Flash-Next IQ2_XS  (69 GB)  -  faster on 48/32 GB RAM, optional';
-  ModelNames[7] := 'Qwen3.8-27B NVFP4 · Infernix  (22.2 GB)  -  24 GB+ RTX 50-series, optional';
-  ModelNames[8] := 'Qwen3.8-Flash-Next IQ3_S · Infernix  (85.9 GB)  -  12 GB+ RTX 50-series, optional';
+  ModelNames[5] := 'Qwen4-35B-A3B UD-IQ4_XS  (32.9 GB)  -  12 GB+ GPU, fast MoE + embedded MTP, optional';
+  ModelNames[6] := 'Qwen4-35B-A3B UD-Q5_K_M  (43.3 GB)  -  32 GB+ GPU, top quality 192k-256k MoE, optional';
+  ModelNames[7] := 'Qwen3.8-Flash-Next IQ3_S  (84.5 GB)  -  12 GB+ GPU & 32 GB+ RAM, optional';
+  ModelNames[8] := 'Qwen3.8-Flash-Next IQ2_XS  (69 GB)  -  faster on 48/32 GB RAM, optional';
+  ModelNames[9] := 'Qwen3.8-27B NVFP4 · Infernix  (22.2 GB)  -  24 GB+ RTX 50-series, optional';
+  ModelNames[10] := 'Qwen3.8-Flash-Next IQ3_S · Infernix  (85.9 GB)  -  12 GB+ RTX 50-series, optional';
   ModelMinVram[0] := 11.0;
   ModelMinVram[1] := 11.0;
   ModelMinVram[2] := 15.0;
   ModelMinVram[3] := 23.0;
   ModelMinVram[4] := 23.0;
   ModelMinVram[5] := 11.0;
-  ModelMinVram[6] := 11.0;
-  ModelMinVram[7] := 23.0;
+  ModelMinVram[6] := 31.0;
+  ModelMinVram[7] := 11.0;
   ModelMinVram[8] := 11.0;
+  ModelMinVram[9] := 23.0;
+  ModelMinVram[10] := 11.0;
   ModelBlackwell[0] := False;
   ModelBlackwell[1] := False;
   ModelBlackwell[2] := False;
@@ -212,19 +218,23 @@ begin
   ModelBlackwell[4] := False;
   ModelBlackwell[5] := False;
   ModelBlackwell[6] := False;
-  ModelBlackwell[7] := True;
-  ModelBlackwell[8] := True;
+  ModelBlackwell[7] := False;
+  ModelBlackwell[8] := False;
+  ModelBlackwell[9] := True;
+  ModelBlackwell[10] := True;
   ModelFiles[0] := 'Qwen3.8-27B-UD-Q2_K_XL.gguf';
   ModelFiles[1] := 'Bonsai-2.5-27B\.marvin-verified.json';
   ModelFiles[2] := 'Qwen3.8-27B-UD-IQ3_S.gguf';
   ModelFiles[3] := 'Qwen3.8-27B-UD-Q4_K_M.gguf';
   ModelFiles[4] := 'Qwen3.8-27B-UD-Q5_K_M.gguf';
+  ModelFiles[5] := 'Qwen4-35B-A3B\.marvin-verified-iq4_xs.json';
+  ModelFiles[6] := 'Qwen4-35B-A3B\.marvin-verified-q5_k_m.json';
   // Flash-Next's receipts in the default paths.strata_data_dir (runtime\models\strata).
-  ModelFiles[5] := 'strata\models\.marvin-verified.json';
-  ModelFiles[6] := 'strata\models\.marvin-verified-iq2_xs.json';
+  ModelFiles[7] := 'strata\models\.marvin-verified.json';
+  ModelFiles[8] := 'strata\models\.marvin-verified-iq2_xs.json';
   // Infernix receipts in paths.infernix_models_dir (runtime\models\infernix).
-  ModelFiles[7] := 'infernix\qwen3.8-27b-nvfp4\.marvin-verified.json';
-  ModelFiles[8] := 'infernix\flash-next-iq3_s\.marvin-verified.json';
+  ModelFiles[9] := 'infernix\qwen3.8-27b-nvfp4\.marvin-verified.json';
+  ModelFiles[10] := 'infernix\flash-next-iq3_s\.marvin-verified.json';
 end;
 
 function DetectVRAM: Double;
@@ -275,20 +285,20 @@ begin
   IsBlackwell := CapMajor >= 12;
   ModelsDir := AppDir + '\runtime\models';
   HasAnyModel := False;
-  for I := 0 to 8 do
+  for I := 0 to 10 do
     if FileExists(ModelsDir + '\' + ModelFiles[I]) then HasAnyModel := True;
   // Recreate TNewCheckListBox on refresh because individual items cannot be removed
   if ModelList <> nil then
     ModelList.Free;
   ModelList := TNewCheckListBox.Create(ModelPage.Surface);
-  ModelList.SetBounds(ScaleX(0), ScaleY(0), ModelPage.SurfaceWidth, ScaleY(205));
+  ModelList.SetBounds(ScaleX(0), ScaleY(0), ModelPage.SurfaceWidth, ScaleY(235));
   ModelList.Parent := ModelPage.Surface;
   ModelList.ShowLines := False;
-  for I := 0 to 8 do
+  for I := 0 to 10 do
   begin
     Fits := (Vram <= 0) or (ModelMinVram[I] <= Vram);
     // Q2 and Bonsai 2.5 are automatic on 12 GB fresh installs and optional on 16 GB+;
-    // Flash-Next and Infernix are always optional.
+    // Qwen4-35B-A3B, Flash-Next, and Infernix are always optional.
     IsOptional := (I >= 5) or (((I = 0) or (I = 1)) and ((Vram <= 0) or (Vram >= 15.0)));
     if ModelBlackwell[I] and (not IsBlackwell) then
     begin

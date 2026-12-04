@@ -157,6 +157,7 @@ class Installation:
                     patch.object(servermgmt.subprocess, "Popen", side_effect=popen),
                     patch.object(servermgmt.subprocess, "CREATE_NO_WINDOW", NO_WINDOW, create=True),
                     patch("harness.gpu.vram_total_gb", return_value=detected),
+                    patch("harness.gpu.installed_ram_gib", return_value=hardware.ram_total / GIB),
                     patch.object(Config, "model_ready", return_value=True),
                     patch.object(Config, "mtp_draft_ready", return_value=True),
                     patch("harness.model_files.download_pinned_model", side_effect=no_download),

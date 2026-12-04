@@ -20,7 +20,7 @@ SHORT = {"q8_0": "Q8", "f16": "F16", "q5_1": "Q5", "q4_0": "Q4"}
 
 def profile(context, gpu_class, measured, *, precision="q8_0", value_precision=None,
             cpu_layers=0, cpu_vision=False, speculative=False, gpu_vision=False,
-            measurement=None):
+            min_ram_gb=None, measurement=None):
     """One approved placement. `measured` is what it really allocated on a GPU.
 
     Keys and values are separate because they do not tolerate quantisation
@@ -54,6 +54,8 @@ def profile(context, gpu_class, measured, *, precision="q8_0", value_precision=N
         # The draft model is resolved and verified by servermgmt at launch time;
         # it is deliberately not part of server_args so recovery can toggle it.
         spec["speculative"] = "mtp"
+    if min_ram_gb:
+        spec["min_ram_gb"] = min_ram_gb
     return spec
 
 
@@ -61,6 +63,7 @@ SMALL_CARD_MEASUREMENT = "profiles-16gb-2026-09-19"
 PROFILES_12GB_MEASUREMENT = "profiles-12gb-2026-11-22"
 INFERNIX_MEASUREMENT_ID = "infernix-profiles-2026-11-22"
 BONSAI25_MEASUREMENT = "bonsai25-profiles-2026-11-27"
+QWEN4_35B_MEASUREMENT = "qwen4-35b-profiles-2026-12-04"
 
 # Strata (docs/design/2026-10-05-strata-backend.md), approved by the owner on
 # 2026-10-07 from docs/design/strata-qualification-2026-10-07.md.
@@ -223,6 +226,44 @@ PROFILES = {
         "q8_0_96k": profile(96, 24, 21.923, cpu_vision=True),
         "q8_0_compact": profile(64, 24, 20.723, cpu_vision=True),
     },
+    # Qwen4-35B-A3B UD-IQ4_XS (Unsloth Dynamic 2.0, embedded MTP, mmap Engram on CPU).
+    # Measured 2026-12-04 on llama.cpp b12974 (docs/design/measurements/2026-12-04-qwen4-35b-phase0.json).
+    # Full VRAM on 32 GB (and up to 128k on 24 GB); --n-cpu-moe outperforms -cmoe/--moe-cache-mib
+    # by 1.5-2.7x on prefill across 12-24 GB cards. Embedded MTP is offered only on full-VRAM
+    # placements because draft verification stalls when routed through CPU MoE layers.
+    "qwen4_iq4": {
+        "q8_0": profile(256, 32, 24.769, measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_mtp": profile(256, 32, 26.153, speculative=True, measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_192k": profile(192, 32, 23.220, measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_192k_mtp": profile(192, 32, 24.877, speculative=True, measurement=QWEN4_35B_MEASUREMENT),
+        "f16_128k": profile(128, 32, 23.217, precision="f16", measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_256k_g24": profile(256, 24, 22.037, cpu_layers=6, min_ram_gb=32,
+                                 measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_128k_g24": profile(128, 24, 21.120, cpu_vision=True,
+                                 measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_64k_vision_g24": profile(64, 24, 20.973, gpu_vision=True,
+                                       measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_128k_g16": profile(128, 16, 13.810, cpu_layers=18, cpu_vision=True, min_ram_gb=32,
+                                 measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_64k_g16": profile(64, 16, 12.745, cpu_layers=18, cpu_vision=True, min_ram_gb=32,
+                                measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_128k_g12": profile(128, 12, 9.816, cpu_layers=28, cpu_vision=True, min_ram_gb=32,
+                                 measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_64k_g12": profile(64, 12, 9.443, cpu_layers=26, cpu_vision=True, min_ram_gb=32,
+                                measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_32k_g12": profile(32, 12, 9.008, cpu_layers=26, cpu_vision=True, min_ram_gb=32,
+                                measurement=QWEN4_35B_MEASUREMENT),
+    },
+    # Qwen4-35B-A3B UD-Q5_K_M (highest-quality 32 GB+ model, 192k full VRAM + GPU vision at
+    # 160-163 tok/s, or 256k with 4 CPU MoE layers at 28.15 GiB / 128 tok/s).
+    "qwen4_q5": {
+        "q8_0": profile(192, 32, 29.200, measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_256k": profile(256, 32, 28.146, cpu_layers=4, min_ram_gb=32,
+                             measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_128k": profile(128, 32, 28.204, measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_128k_mtp": profile(128, 32, 29.819, speculative=True, measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_64k": profile(64, 32, 27.105, measurement=QWEN4_35B_MEASUREMENT),
+    },
     # Measured server VRAM and the cache budgets of the 2026-10-07 record (16-32 GB)
     # and the 2026-11-22 record (12 GB). Below 64 GB of RAM the resident mode won
     # everywhere; with 64 GB a 12-16 GB card keeps the KV cache in RAM.
@@ -305,6 +346,12 @@ def larger_card_profiles(gpu):
         "q5": {"q8_0_256k": derived(256, 28.97), "q8_0_256k_mtp": derived(256, 31.52, speculative=True),
                "q8_0_192k": derived(192, 26.58), "q8_0_192k_mtp": derived(192, 29.126, speculative=True),
                "f16_256k": derived(256, 36.65, precision="f16"), "f16_128k": derived(128, 27.654, precision="f16")},
+        "qwen4_iq4": {"q8_0_256k": derived(256, 24.769), "q8_0_256k_mtp": derived(256, 26.153, speculative=True),
+                      "q8_0_192k": derived(192, 23.220), "q8_0_192k_mtp": derived(192, 24.877, speculative=True),
+                      "f16_256k": derived(256, 29.4, precision="f16"), "f16_128k": derived(128, 23.217, precision="f16")},
+        "qwen4_q5": {"q8_0_256k": derived(256, 29.830), "q8_0_256k_mtp": derived(256, 31.45, speculative=True),
+                     "q8_0_192k": derived(192, 29.200), "q8_0_192k_mtp": derived(192, 30.82, speculative=True),
+                     "f16_256k": derived(256, 35.1, precision="f16"), "f16_128k": derived(128, 31.1, precision="f16")},
     }
     return {model: {f"{name}_g{gpu}": spec for name, spec in profiles.items()} for model, profiles in menu.items()}
 

@@ -195,7 +195,7 @@ FLASH_NEXT_INFERNIX = {
 
 # Ternary Bonsai 2.5 27B (PrismML, Apache 2.0) in stock llama.cpp Q2_0 format.
 # Measured on 2026-11-27 (docs/design/measurements/2026-11-27-bonsai25-profiles.json):
-# - 7.67 GB weights + 0.93 GB BF16 vision projector, runs on stock llama.cpp b11556+ (we ship b12359).
+# - 7.67 GB weights + 0.93 GB BF16 vision projector, runs on stock llama.cpp b11556+ (we ship b12974).
 # - ~1.7-2.4 GiB less VRAM than Qwen3.8-27B UD-Q2_K_XL -> 2x context on 12 GB GPUs (64k Q8 / 128k Q4)
 #   and full 256k Q4 on 16 GB GPUs, +16-17% faster decode, stronger coding/tool-calling/OCR,
 #   while UD-Q2_K_XL keeps cleaner free-form Czech prose. Both stay available side by side.
@@ -224,6 +224,71 @@ BONSAI_25_Q2 = {
         "thinking": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0},
         "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
     },
+}
+
+# Qwen4-35B-A3B (Unsloth Dynamic 2.0 GGUF, Apache 2.0) on stock llama.cpp b12974+.
+# Hybrid MoE (35B MoE + Engram n-gram table in shard 2, ~3B active per token) with an
+# embedded MTP head (blk.40) and BF16 vision projector. Qualified on 2026-12-04
+# (docs/design/2026-12-04-qwen4-35b-a3b-evaluation.md):
+# - --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU streams the 11.5-15.4 GB
+#   Engram shard lazily from disk/RAM so VRAM stays free for experts and KV cache.
+# - --cache-ram 2048 caps llama-server's prompt checkpoint cache (~200 MiB/turn for GDN
+#   recurrent states) so host RAM stays bounded over long agent sessions.
+# - The chat template accepts only xhigh/high/low (not medium); harness/llm.py maps the
+#   UI's medium effort to high cleanly. Both variants share mmproj-BF16.gguf in one folder
+#   with separate verification receipts.
+QWEN4_35B_IQ4 = {
+    "backend": "llama",
+    "alias": "Qwen4-35B-A3B UD-IQ4_XS (32.9 GB, 12–96 GB GPUs - fast hybrid MoE, embedded MTP)",
+    "status_label": "Qwen 4 35B · IQ4_XS",
+    "family": "qwen4",
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+    "download_dir": "Qwen4-35B-A3B",
+    "receipt": ".marvin-verified-iq4_xs.json",
+    "download_transport": "range",
+    "file": "Qwen4-35B-A3B/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+    "mmproj": "Qwen4-35B-A3B/mmproj-BF16.gguf",
+    "assets": [
+        {"path": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf", "size": 20516282464,
+         "sha256": "513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c"},
+        {"path": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf", "size": 11520258240,
+         "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"},
+        {"path": "mmproj-BF16.gguf", "size": 902822144,
+         "sha256": "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"},
+    ],
+    "optional_download": True,
+    "vision": True,
+    "uses_system_ram": True,
+    "embedded_mtp": True,
+    "server_args": [
+        "-fa", "on",
+        "--load-mode", "mmap",
+        "--lazy-mode", "on",
+        "-ot", "per_layer_token_embd=CPU",
+        "--cache-ram", "2048",
+    ],
+    "reasoning_efforts": ["xhigh", "high", "low"],
+    "sampling": {
+        "thinking": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0},
+        "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
+    },
+}
+
+QWEN4_35B_Q5 = {
+    **QWEN4_35B_IQ4,
+    "alias": "Qwen4-35B-A3B UD-Q5_K_M (43.3 GB, 32–96 GB GPUs - highest quality 192k–256k MoE)",
+    "status_label": "Qwen 4 35B · Q5_K_M",
+    "receipt": ".marvin-verified-q5_k_m.json",
+    "file": "Qwen4-35B-A3B/UD-Q5_K_M/Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
+    "assets": [
+        {"path": "UD-Q5_K_M/Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf", "size": 27017822816,
+         "sha256": "413a0f1842e227860408ab126e40f484a9651b46710dc0d08f4383e8c5112d6e"},
+        {"path": "UD-Q5_K_M/Qwen4-35B-A3B-UD-Q5_K_M-00002-of-00002.gguf", "size": 15360344256,
+         "sha256": "936673997e4764f046df6db5b59875c26b2b7cd0dfeb4e369458b02bb9c2f25e"},
+        {"path": "mmproj-BF16.gguf", "size": 902822144,
+         "sha256": "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"},
+    ],
 }
 
 # Auxiliary draft model for the speculative ("MTP") q4/q5 profiles. Selected via

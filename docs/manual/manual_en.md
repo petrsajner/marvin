@@ -289,17 +289,22 @@ Thinking depth also stays beside the prompt because it can change between questi
 |---|---|---|---|
 | 12 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 32k / 16k (Q8), 48k (Q8/Q4), 64k / 32k (Q4) |
 | 12 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **64k / 32k (Q8), 128k / 64k (Q4)** |
+| 12 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 | **128k / 64k / 32k** *(MoE RAM offload)* |
 | 16 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 128k / 96k / 64k (Q8), 192k (Q4) |
 | 16 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **160k / 128k / 96k (Q8), 256k / 192k (Q4)** |
 | 16 GB | Qwen IQ3 | Q8 / Q4 | 64k / 48k (Q8), 96k (Q8/Q4), 128k (Q4) |
+| 16 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 | **128k / 64k** *(MoE RAM offload)* |
 | 24 GB | Bonsai 2.5 27B (`Q2_0`) | Q8 | 256k / 192k |
 | 24 GB | Qwen IQ3 | Q8 | 128k / 96k |
 | 24 GB | Qwen Q4 | Q8 | 96k / 64k |
 | 24 GB | Qwen Q5 | Q8 | 96k / 64k |
+| 24 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 | **256k** *(32 GB+ RAM offload)* / **128k** / **64k** *(GPU vision)* |
 | 32 GB | Qwen Q4 | Q8 | 256k / 192k |
 | 32 GB | Qwen Q4 | F16 | 128k / 96k |
 | 32 GB | Qwen Q5 | Q8 | 192k / 128k |
 | 32 GB | Qwen Q5 | F16 | 128k / 96k |
+| 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 / F16 | **256k / 192k (Q8, + MTP)**, 128k (F16) |
+| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 | **192k** *(full GPU)* / **256k** *(32 GB+ RAM offload)* / **128k (+ MTP)** / 64k |
 | 24–96 GB (RTX 50-series) | Qwen 27B NVFP4 (Infernix) | Q8 / NVFP4 | 256k / 192k / 128k (32 GB+); 64k Q8, 128k / 64k NVFP4 (24 GB) |
 | 12–96 GB (RTX 50-series) | Flash-Next IQ3_S (Infernix) | Q8 | 256k / 128k |
 
@@ -309,7 +314,7 @@ The **Infernix** models require an NVIDIA RTX 50-series (Blackwell, compute capa
 
 Cards with 48 GB or more (64 and 72 GB cards included) use their own **48 GB** profiles and cards with 96 GB the **96 GB** ones. They are estimated from the 32 GB measurements, not measured, because no such card was available: everything that fits a 32 GB card, plus Qwen Q4/Q5 at Q8 256k (also with MTP) and F16 256k. Qwen stays at most at 256k.
 
-Qwen Q4/Q5 also offer opt-in **MTP variants** of their Q8 profiles (for example "Q8 · 192k · MTP" next to "Q8 · 192k"). An MTP variant generates about 2–3× faster using a small draft model trained for the same model; answer quality stays the same. It needs about 2–2.9 GB of extra GPU memory, and the 1.4 GB draft model is downloaded and verified automatically on the first start. On 24 GB-class cards only Qwen Q4 has MTP variants. If memory runs out during an MTP session, Marvin first switches to the same context without MTP, then tries the next lower context with MTP, and finally that context without MTP.
+Qwen3.8 Q4/Q5 and **Qwen4-35B-A3B** also offer opt-in **MTP variants** of their Q8 profiles (for example "Q8 · 192k · MTP" or "Q8 · 256k · MTP"). An MTP variant generates much faster using speculative decoding while keeping answer quality identical. For Qwen3.8 Q4/Q5 it needs about 2–2.9 GB of extra GPU memory and automatically downloads a 1.4 GB draft model on first start; for **Qwen4-35B-A3B** the MTP head is **built directly into the model weights** (no separate draft download, ~1.4–1.7 GB extra VRAM, reaching ~193–204 tok/s on 32 GB). On 24 GB-class cards only Qwen3.8 Q4 has MTP variants. If memory runs out during an MTP session, Marvin first switches to the same context without MTP, then tries the next lower context with MTP, and finally that context without MTP.
 
 While a speculative profile is running, the header shows an **MTP** badge next to the model name. The generation status line under the conversation shows the live token rate (tokens per second) together with the token estimate, so the speed difference between plain and MTP profiles is visible while you work.
 
@@ -362,9 +367,13 @@ Marvin ships **two compact 27B models** that fit entirely on a 12 GB or 16 GB gr
 
 On 24 GB and 32 GB GPUs, **Qwen Q4 / Q5** (or **Qwen 27B NVFP4 on Infernix** and **Flash-Next**) remain strictly better in both Czech and coding, so Bonsai 2.5 is mainly intended for 12–16 GB cards.
 
-## Choosing Qwen Q5 or Q4
+## Choosing Qwen4-35B-A3B vs. Qwen3.8 Q5 or Q4
 
-Use Qwen Q5 for serious development, architecture, difficult reasoning, and final-quality writing. Use Qwen Q4 when speed or the full 256k context matters more than the small quality advantage of Q5.
+**Qwen4-35B-A3B** is a hybrid Mixture-of-Experts model (~35B total, ~3B active per token, native BF16 vision, embedded MTP) running on standard `llama.cpp` across all NVIDIA GPUs. Its second shard (the 11.5–15.4 GB Engram n-gram table) streams lazily from SSD/RAM so GPU memory stays dedicated to experts and KV cache:
+
+- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43.3 GB)** — top-quality choice on **32 GB+ GPUs**: runs **192k Q8 completely in VRAM with GPU vision** at ~160–163 tok/s (6,500+ tok/s prefill), offers **256k Q8** via light 4-layer CPU offload (~128 tok/s, 32 GB+ RAM), and **128k Q8 + embedded MTP** (~202 tok/s).
+- **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32.9 GB)** — fast all-rounder across **12–96 GB GPUs**: fits **256k Q8 + embedded MTP** in 32 GB VRAM (~193 tok/s), **128k full-VRAM / 256k offload** on 24 GB, and **64k–128k** via RAM offload on 12–16 GB cards (requires 32 GB+ RAM). Both Qwen4 variants share a single `mmproj-BF16.gguf` file.
+- **Qwen3.8-27B Q5 / Q4 (`q5` / `q4`)** remain great compact dense alternatives (16.5–19.8 GB, smaller RAM footprint). Use Qwen Q5 for serious development, architecture, difficult reasoning, and final-quality writing, or Q4 when speed and 256k matter most.
 
 Q5 with Q8 is a strong general default. On 32 GB-class cards, the optional F16 choices are 128k and 96k.
 
@@ -971,7 +980,7 @@ The installer creates **Marvin (CLI)** in the Start Menu. It opens `run_cli.bat`
 | Command | Purpose |
 |---|---|
 | `/memory` | Show global, active-mode, and project memory. |
-| `/model q2\|bonsai25\|q3\|q4\|q5\|flash_next_strata` | Switch model; restarts the server. |
+| `/model q2\|bonsai25\|q3\|q4\|q5\|qwen4_iq4\|qwen4_q5\|flash_next_strata` | Switch model; restarts the server. |
 | `/work discussion\|research\|writing\|development\|computer` | Select work mode. |
 | `/mode chat\|agent\|computer` | Compatibility shortcut for legacy agent mode. |
 | `/autonomy supervised\|semi\|auto` | Set confirmation behavior. |

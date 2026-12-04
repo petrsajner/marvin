@@ -101,6 +101,8 @@ def _template_kwargs(cfg: Config) -> dict:
     allowed = tuple(model.get("reasoning_efforts") or REASONING_EFFORTS)
     if effort == "high" and "high" not in allowed and "xhigh" in allowed:
         effort = "xhigh"
+    elif effort == "medium" and "medium" not in allowed and "high" in allowed:
+        effort = "high"
     if effort in allowed:
         return {"chat_template_kwargs": {"reasoning_effort": effort}}
     return {}

@@ -272,8 +272,10 @@ def start(cfg: Config, model_key: str | None = None, ctx_size: int | None = None
                              on_download_progress=on_download_progress)
 
 
-def _mtp_draft_args(cfg: Config, *, cancelled=None, on_phase=None, on_download_progress=None) -> list[str]:
-    """Resolve, and download when necessary, the pinned MTP draft for speculative profiles."""
+def _mtp_draft_args(cfg: Config, model_key: str | None = None, *, cancelled=None, on_phase=None, on_download_progress=None) -> list[str]:
+    """Resolve MTP speculative decoding arguments (embedded head or pinned external draft)."""
+    if model_key and cfg.model(model_key).get("embedded_mtp"):
+        return ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"]
     if not cfg.mtp_draft_ready():
         from harness.model_catalog import QWEN27B_MTP_DRAFT
         from harness.model_files import download_pinned_model
@@ -399,7 +401,7 @@ def _start_locked(cfg: Config, model_key: str | None = None,
     if cfg.data.get("hardware", {}).get("vram_gb", "auto") != "auto":
         argv += ["--fit", "off"]
     if profile.get("speculative") == "mtp":
-        argv += _mtp_draft_args(cfg, cancelled=cancelled, on_phase=on_phase,
+        argv += _mtp_draft_args(cfg, model_key, cancelled=cancelled, on_phase=on_phase,
                                 on_download_progress=on_download_progress)
     argv += [str(x) for x in srv.get("extra_args", [])]
     cfg.data["_active_placement"] = active_placement
@@ -530,7 +532,7 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
     from harness.hardware import detect_hardware
     hw = detect_hardware(fresh=True)
     capacity = min(hw.vram_total, int(float(requested_budget) * 1024**3)) if requested_budget != "auto" else hw.vram_total
-    ram_backed = bool(strata or (infernix and cfg.model(model_key).get("uses_system_ram")))
+    ram_backed = bool(strata or cfg.model(model_key).get("uses_system_ram"))
     if capacity:
         def watch_memory():
             low_samples = 0

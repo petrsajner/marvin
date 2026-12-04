@@ -100,6 +100,12 @@ def fitting_profiles(cfg, model_key: str, vram_gb: float | None) -> dict[str, di
         from harness.measured_profiles import ram_class
         machine = ram_class(installed_ram_gib())
         profiles = {key: prof for key, prof in profiles.items() if prof.get("ram_class", machine) == machine}
+    if any("min_ram_gb" in prof for prof in profiles.values()):
+        # Individual CPU-offload profiles that need sufficient system RAM
+        # (Windows reports slightly less than nominal DIMM capacity, matching ram_class).
+        ram_gib = installed_ram_gib()
+        profiles = {key: prof for key, prof in profiles.items()
+                    if not prof.get("min_ram_gb") or ram_gib >= prof["min_ram_gb"] - 2}
     if vram_gb is None:
         return profiles
     from harness.measured_profiles import gpu_class
@@ -204,4 +210,6 @@ def download_keys(cfg, vram_gb: float | None) -> list[str]:
     if fitting:
         return fitting
     return [key for key in cfg.data["models"]
-            if cfg.backend(key) == "llama" and fitting_profiles(cfg, key, vram_gb)]
+            if cfg.backend(key) == "llama"
+            and (profiles := fitting_profiles(cfg, key, vram_gb))
+            and not all(prof.get("min_ram_gb") for prof in profiles.values())]
