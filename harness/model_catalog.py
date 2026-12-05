@@ -226,20 +226,38 @@ BONSAI_25_Q2 = {
     },
 }
 
-# Qwen4-35B-A3B (Unsloth Dynamic 2.0 GGUF, Apache 2.0) on stock llama.cpp b12974+.
-# Hybrid MoE (35B MoE + Engram n-gram table in shard 2, ~3B active per token) with an
-# embedded MTP head (blk.40) and BF16 vision projector. Qualified on 2026-12-04
-# (docs/design/2026-12-04-qwen4-35b-a3b-evaluation.md):
-# - --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU streams the 11.5-15.4 GB
-#   Engram shard lazily from disk/RAM so VRAM stays free for experts and KV cache.
-# - --cache-ram 2048 caps llama-server's prompt checkpoint cache (~200 MiB/turn for GDN
-#   recurrent states) so host RAM stays bounded over long agent sessions.
+# Companion DFlash2 speculative drafter for Qwen4-35B-A3B on PolyStrata.
+# Shared by both UD-IQ4_XS and UD-Q5_K_M; downloaded automatically during model preparation.
+QWEN4_DFLASH2 = {
+    "alias": "Qwen4-35B-A3B DFlash2 drafter (790 MB, speculative decoding)",
+    "repo": "RadixArk/Qwen4-35B-A3B-Dflash2",
+    "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
+    "download_dir": "Qwen4-35B-A3B/dflash2",
+    "receipt": ".marvin-verified-dflash2.json",
+    "download_transport": "range",
+    "optional_download": True,
+    "assets": [
+        {"path": "config.json", "size": 2072,
+         "sha256": "62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f"},
+        {"path": "model.safetensors", "size": 790326352,
+         "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"},
+    ],
+}
+
+# Qwen4-35B-A3B (Unsloth Dynamic 2.0 GGUF, Apache 2.0) on PolyStrata (strata-poly).
+# Hybrid MoE (35B MoE + Engram n-gram table in shard 2, ~3B active per token) with
+# DFlash2 speculative decoding (or embedded MTP on 12 GB Q8 profiles) and BF16 vision.
+# Qualified on 2026-12-06 (docs/design/2026-12-06-polystrata-qwen4-evaluation.md):
+# - 261-345 tok/s (Q5_K_M 256k Q8 + DFlash2) and 263-366 tok/s (IQ4_XS 256k Q8 + DFlash2)
+#   on RTX 5090 — 1.7-2.2x faster decode and 1.6-2.4x faster prefill than llama.cpp.
+# - Weights stay under paths.models_dir (Qwen4-35B-A3B/) so existing GGUFs are reused as is.
 # - The chat template accepts only xhigh/high/low (not medium); harness/llm.py maps the
-#   UI's medium effort to high cleanly. Both variants share mmproj-BF16.gguf in one folder
-#   with separate verification receipts.
+#   UI's medium effort to high and resolves "auto" to low in Discussion/Writing and high in
+#   Research/Development/Computer to prevent overthinking without breaking KV prefix caching.
 QWEN4_35B_IQ4 = {
-    "backend": "llama",
-    "alias": "Qwen4-35B-A3B UD-IQ4_XS (32.9 GB, 12–96 GB GPUs - fast hybrid MoE, embedded MTP)",
+    "backend": "strata",
+    "models_root": "paths.models_dir",
+    "alias": "Qwen4-35B-A3B UD-IQ4_XS (32.9 GB, 12–96 GB GPUs - fast hybrid MoE, DFlash2)",
     "status_label": "Qwen 4 35B · IQ4_XS",
     "family": "qwen4",
     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
@@ -260,24 +278,38 @@ QWEN4_35B_IQ4 = {
     "optional_download": True,
     "vision": True,
     "uses_system_ram": True,
-    "embedded_mtp": True,
-    "server_args": [
-        "-fa", "on",
-        "--load-mode", "mmap",
-        "--lazy-mode", "on",
-        "-ot", "per_layer_token_embd=CPU",
-        "--cache-ram", "2048",
-    ],
+    "image_tokens": 1024,
+    "read_timeout": 1800,
     "reasoning_efforts": ["xhigh", "high", "low"],
+    "auto_reasoning_by_mode": {
+        "discussion": "low",
+        "writing": "low",
+        "research": "high",
+        "development": "high",
+        "computer": "high",
+    },
     "sampling": {
         "thinking": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0},
         "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
+    },
+    "strata": {
+        "engine": "poly",
+        "version": "0.2.20-poly.10-hotfix",
+        "arch": "qwen4exp",
+        "model_name": "qwen4-35b-a3b-ud-iq4_xs",
+        "tokenizer": "Qwen4-35B-A3B/tokenizer",
+        "dflash2": "Qwen4-35B-A3B/dflash2",
+        "dflash2_catalog": "QWEN4_DFLASH2",
+        "vision": "gpu",
+        "vision_max_tokens": 1024,
+        "vram_reserve_mib": 1100,
+        "reasoning_loop_recovery": "recover",
     },
 }
 
 QWEN4_35B_Q5 = {
     **QWEN4_35B_IQ4,
-    "alias": "Qwen4-35B-A3B UD-Q5_K_M (43.3 GB, 32–96 GB GPUs - highest quality 192k–256k MoE)",
+    "alias": "Qwen4-35B-A3B UD-Q5_K_M (43.3 GB, 32–96 GB GPUs - highest quality 256k MoE, DFlash2)",
     "status_label": "Qwen 4 35B · Q5_K_M",
     "receipt": ".marvin-verified-q5_k_m.json",
     "file": "Qwen4-35B-A3B/UD-Q5_K_M/Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
@@ -289,6 +321,11 @@ QWEN4_35B_Q5 = {
         {"path": "mmproj-BF16.gguf", "size": 902822144,
          "sha256": "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"},
     ],
+    "auto_reasoning_by_mode": dict(QWEN4_35B_IQ4["auto_reasoning_by_mode"]),
+    "strata": {
+        **QWEN4_35B_IQ4["strata"],
+        "model_name": "qwen4-35b-a3b-ud-q5_k_m",
+    },
 }
 
 # Auxiliary draft model for the speculative ("MTP") q4/q5 profiles. Selected via

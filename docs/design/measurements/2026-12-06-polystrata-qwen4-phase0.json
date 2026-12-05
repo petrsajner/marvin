@@ -1,0 +1,3819 @@
+{
+  "measurement_id": "polystrata-qwen4-2026-12-06",
+  "date": "2026-12-06",
+  "engine": {
+    "repo": "simplexai-labs/PolyStrata",
+    "tag": "v0.2.20-poly.10-hotfix",
+    "engine_version": "0.1.66",
+    "engine_archive": "strata-poly-windows-x64-ba2ae79b8a871167.zip",
+    "engine_sha256": "b06e211d0471cafe0e1afe3cb228fbc7453e6a2e0810b843b15eb290cc530297",
+    "source_terminal_content_digest": "9b9a797e33c2272c04e9e68ec14458a0a8cf306b82cac542be58f9f878868f1e",
+    "cuda_libs_reused_from": "runtime/llama (CUDA 13.0)",
+    "dflash2_repo": "RadixArk/Qwen4-35B-A3B-Dflash2",
+    "dflash2_revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+  },
+  "placements_32gb": [
+    {
+      "name": "iq4_256k_q8_mtp",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--kv",
+        "q8_0",
+        "--vram-reserve-mib",
+        "1100"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 5106,
+      "avail_ram_before_mib": 47999,
+      "ok": true,
+      "load_s": 12.56,
+      "vram_loaded_mib": 30873,
+      "vram_peak_mib": 31568,
+      "vram_delta_gib": 25.842,
+      "rss_mib": 12990,
+      "private_mib": 28239,
+      "avail_ram_after_mib": 33993,
+      "code_tok_s": 290.6,
+      "code_draft": "221/305",
+      "prose_tok_s": 263.6,
+      "prose_draft": "171/291",
+      "prefill_tok_s": 7020.3,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 301.2,
+        "prompt_per_token_ms": 6.147,
+        "prompt_per_second": 162.7,
+        "predicted_n": 384,
+        "predicted_ms": 1321.6,
+        "predicted_per_token_ms": 3.442,
+        "predicted_per_second": 290.6,
+        "draft_n": 305,
+        "draft_n_accepted": 221
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 71.9,
+        "prompt_per_token_ms": 1.383,
+        "prompt_per_second": 723.2,
+        "predicted_n": 384,
+        "predicted_ms": 1457.0,
+        "predicted_per_token_ms": 3.794,
+        "predicted_per_second": 263.6,
+        "draft_n": 291,
+        "draft_n_accepted": 171
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 4945.5,
+        "prompt_per_token_ms": 0.142,
+        "prompt_per_second": 7020.3,
+        "predicted_n": 4,
+        "predicted_ms": 35.6,
+        "predicted_per_token_ms": 8.9,
+        "predicted_per_second": 112.4,
+        "draft_n": 3,
+        "draft_n_accepted": 1
+      }
+    },
+    {
+      "name": "iq4_256k_q8_df2",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--kv",
+        "q8_0",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-reserve-mib",
+        "1100"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 6310,
+      "avail_ram_before_mib": 46300,
+      "ok": true,
+      "load_s": 12.56,
+      "vram_loaded_mib": 30519,
+      "vram_peak_mib": 30553,
+      "vram_delta_gib": 23.675,
+      "rss_mib": 13105,
+      "private_mib": 28289,
+      "avail_ram_after_mib": 35171,
+      "code_tok_s": 362.6,
+      "code_draft": "256/412",
+      "prose_tok_s": 250.1,
+      "prose_draft": "150/392",
+      "prefill_tok_s": 6957.9,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 213.9,
+        "prompt_per_token_ms": 4.365,
+        "prompt_per_second": 229.1,
+        "predicted_n": 384,
+        "predicted_ms": 1058.9,
+        "predicted_per_token_ms": 2.758,
+        "predicted_per_second": 362.6,
+        "draft_n": 412,
+        "draft_n_accepted": 256
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 69.1,
+        "prompt_per_token_ms": 1.329,
+        "prompt_per_second": 752.5,
+        "predicted_n": 384,
+        "predicted_ms": 1535.5,
+        "predicted_per_token_ms": 3.999,
+        "predicted_per_second": 250.1,
+        "draft_n": 392,
+        "draft_n_accepted": 150
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 4989.9,
+        "prompt_per_token_ms": 0.144,
+        "prompt_per_second": 6957.9,
+        "predicted_n": 4,
+        "predicted_ms": 40.6,
+        "predicted_per_token_ms": 10.15,
+        "predicted_per_second": 98.5,
+        "draft_n": 5,
+        "draft_n_accepted": 0
+      }
+    },
+    {
+      "name": "iq4_256k_fp16_df2",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-reserve-mib",
+        "1100"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 4831,
+      "avail_ram_before_mib": 48449,
+      "ok": true,
+      "load_s": 12.55,
+      "vram_loaded_mib": 31960,
+      "vram_peak_mib": 31996,
+      "vram_delta_gib": 26.528,
+      "rss_mib": 13109,
+      "private_mib": 30699,
+      "avail_ram_after_mib": 33836,
+      "code_tok_s": 342.9,
+      "code_draft": "237/413",
+      "prose_tok_s": 282.7,
+      "prose_draft": "184/395",
+      "prefill_tok_s": 7378.4,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 208.8,
+        "prompt_per_token_ms": 4.261,
+        "prompt_per_second": 234.7,
+        "predicted_n": 384,
+        "predicted_ms": 1119.9,
+        "predicted_per_token_ms": 2.916,
+        "predicted_per_second": 342.9,
+        "draft_n": 413,
+        "draft_n_accepted": 237
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 67.9,
+        "prompt_per_token_ms": 1.306,
+        "prompt_per_second": 765.8,
+        "predicted_n": 384,
+        "predicted_ms": 1358.1,
+        "predicted_per_token_ms": 3.537,
+        "predicted_per_second": 282.7,
+        "draft_n": 395,
+        "draft_n_accepted": 184
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 4705.5,
+        "prompt_per_token_ms": 0.136,
+        "prompt_per_second": 7378.4,
+        "predicted_n": 5,
+        "predicted_ms": 37.9,
+        "predicted_per_token_ms": 7.58,
+        "predicted_per_second": 131.9,
+        "draft_n": 5,
+        "draft_n_accepted": 1
+      }
+    },
+    {
+      "name": "iq4_256k_basinkv_df2",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--basinkv",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-reserve-mib",
+        "1100"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 4000,
+      "avail_ram_before_mib": 47135,
+      "ok": true,
+      "load_s": 13.06,
+      "vram_loaded_mib": 26882,
+      "vram_peak_mib": 26890,
+      "vram_delta_gib": 22.354,
+      "rss_mib": 15660,
+      "private_mib": 27984,
+      "avail_ram_after_mib": 32006,
+      "code_tok_s": 218.2,
+      "code_draft": "217/435",
+      "prose_tok_s": 202.2,
+      "prose_draft": "24/34",
+      "prefill_tok_s": 6904.9,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 271.7,
+        "prompt_per_token_ms": 5.545,
+        "prompt_per_second": 180.3,
+        "predicted_n": 384,
+        "predicted_ms": 1759.7,
+        "predicted_per_token_ms": 4.583,
+        "predicted_per_second": 218.2,
+        "draft_n": 435,
+        "draft_n_accepted": 217
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 79.6,
+        "prompt_per_token_ms": 1.531,
+        "prompt_per_second": 653.3,
+        "predicted_n": 384,
+        "predicted_ms": 1899.0,
+        "predicted_per_token_ms": 4.945,
+        "predicted_per_second": 202.2,
+        "draft_n": 34,
+        "draft_n_accepted": 24
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 5028.2,
+        "prompt_per_token_ms": 0.145,
+        "prompt_per_second": 6904.9,
+        "predicted_n": 4,
+        "predicted_ms": 22.2,
+        "predicted_per_token_ms": 5.55,
+        "predicted_per_second": 180.2,
+        "draft_n": 1,
+        "draft_n_accepted": 1
+      }
+    },
+    {
+      "name": "q5_256k_q8_mtp",
+      "gguf": "Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--kv",
+        "q8_0",
+        "--vram-reserve-mib",
+        "1100"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 4041,
+      "avail_ram_before_mib": 47839,
+      "ok": true,
+      "load_s": 31.12,
+      "vram_loaded_mib": 32059,
+      "vram_peak_mib": 32059,
+      "vram_delta_gib": 27.361,
+      "rss_mib": 19519,
+      "private_mib": 33058,
+      "avail_ram_after_mib": 25925,
+      "code_tok_s": 215.7,
+      "code_draft": "219/308",
+      "prose_tok_s": 166.1,
+      "prose_draft": "164/262",
+      "prefill_tok_s": 3326.9,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 336.1,
+        "prompt_per_token_ms": 6.859,
+        "prompt_per_second": 145.8,
+        "predicted_n": 384,
+        "predicted_ms": 1780.2,
+        "predicted_per_token_ms": 4.636,
+        "predicted_per_second": 215.7,
+        "draft_n": 308,
+        "draft_n_accepted": 219
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 149.5,
+        "prompt_per_token_ms": 2.875,
+        "prompt_per_second": 347.8,
+        "predicted_n": 384,
+        "predicted_ms": 2312.2,
+        "predicted_per_token_ms": 6.021,
+        "predicted_per_second": 166.1,
+        "draft_n": 262,
+        "draft_n_accepted": 164
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 10435.7,
+        "prompt_per_token_ms": 0.301,
+        "prompt_per_second": 3326.9,
+        "predicted_n": 4,
+        "predicted_ms": 84.9,
+        "predicted_per_token_ms": 21.225,
+        "predicted_per_second": 47.1,
+        "draft_n": 1,
+        "draft_n_accepted": 1
+      }
+    },
+    {
+      "name": "q5_256k_q8_df2",
+      "gguf": "Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--kv",
+        "q8_0",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-reserve-mib",
+        "1100"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 3172,
+      "avail_ram_before_mib": 45673,
+      "ok": true,
+      "load_s": 17.61,
+      "vram_loaded_mib": 31868,
+      "vram_peak_mib": 31890,
+      "vram_delta_gib": 28.045,
+      "rss_mib": 19463,
+      "private_mib": 33149,
+      "avail_ram_after_mib": 26183,
+      "code_tok_s": 277.4,
+      "code_draft": "243/436",
+      "prose_tok_s": 162.4,
+      "prose_draft": "138/347",
+      "prefill_tok_s": 5256.1,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 393.6,
+        "prompt_per_token_ms": 8.033,
+        "prompt_per_second": 124.5,
+        "predicted_n": 384,
+        "predicted_ms": 1384.5,
+        "predicted_per_token_ms": 3.605,
+        "predicted_per_second": 277.4,
+        "draft_n": 436,
+        "draft_n_accepted": 243
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 114.9,
+        "prompt_per_token_ms": 2.21,
+        "prompt_per_second": 452.6,
+        "predicted_n": 384,
+        "predicted_ms": 2364.0,
+        "predicted_per_token_ms": 6.156,
+        "predicted_per_second": 162.4,
+        "draft_n": 347,
+        "draft_n_accepted": 138
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 6605.5,
+        "prompt_per_token_ms": 0.19,
+        "prompt_per_second": 5256.1,
+        "predicted_n": 4,
+        "predicted_ms": 51.2,
+        "predicted_per_token_ms": 12.8,
+        "predicted_per_second": 78.1,
+        "draft_n": 6,
+        "draft_n_accepted": 0
+      }
+    },
+    {
+      "name": "q5_192k_q8_df2",
+      "gguf": "Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
+      "ctx": 196608,
+      "extra_args": [
+        "--kv",
+        "q8_0",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-reserve-mib",
+        "1100"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 1476,
+      "avail_ram_before_mib": 51242,
+      "ok": true,
+      "load_s": 16.06,
+      "vram_loaded_mib": 31978,
+      "vram_peak_mib": 32024,
+      "vram_delta_gib": 29.832,
+      "rss_mib": 16748,
+      "private_mib": 31842,
+      "avail_ram_after_mib": 29801,
+      "code_tok_s": 326.4,
+      "code_draft": "252/373",
+      "prose_tok_s": 241.8,
+      "prose_draft": "163/368",
+      "prefill_tok_s": 6692.4,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 285.5,
+        "prompt_per_token_ms": 5.827,
+        "prompt_per_second": 171.6,
+        "predicted_n": 384,
+        "predicted_ms": 1176.5,
+        "predicted_per_token_ms": 3.064,
+        "predicted_per_second": 326.4,
+        "draft_n": 373,
+        "draft_n_accepted": 252
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 71.7,
+        "prompt_per_token_ms": 1.379,
+        "prompt_per_second": 725.2,
+        "predicted_n": 384,
+        "predicted_ms": 1588.1,
+        "predicted_per_token_ms": 4.136,
+        "predicted_per_second": 241.8,
+        "draft_n": 368,
+        "draft_n_accepted": 163
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 5187.8,
+        "prompt_per_token_ms": 0.149,
+        "prompt_per_second": 6692.4,
+        "predicted_n": 4,
+        "predicted_ms": 28.5,
+        "predicted_per_token_ms": 7.125,
+        "predicted_per_second": 140.4,
+        "draft_n": 6,
+        "draft_n_accepted": 0
+      }
+    },
+    {
+      "name": "q5_256k_basinkv_df2",
+      "gguf": "Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--basinkv",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-reserve-mib",
+        "1100"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 3736,
+      "avail_ram_before_mib": 46513,
+      "ok": true,
+      "load_s": 31.61,
+      "vram_loaded_mib": 31997,
+      "vram_peak_mib": 31997,
+      "vram_delta_gib": 27.599,
+      "rss_mib": 22471,
+      "private_mib": 35415,
+      "avail_ram_after_mib": 24844,
+      "code_tok_s": 100.4,
+      "code_draft": "248/573",
+      "prose_tok_s": 88.4,
+      "prose_draft": "144/369",
+      "prefill_tok_s": 4519.2,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 289.9,
+        "prompt_per_token_ms": 5.916,
+        "prompt_per_second": 169.0,
+        "predicted_n": 384,
+        "predicted_ms": 3823.5,
+        "predicted_per_token_ms": 9.957,
+        "predicted_per_second": 100.4,
+        "draft_n": 573,
+        "draft_n_accepted": 248
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 124.5,
+        "prompt_per_token_ms": 2.394,
+        "prompt_per_second": 417.7,
+        "predicted_n": 384,
+        "predicted_ms": 4344.0,
+        "predicted_per_token_ms": 11.312,
+        "predicted_per_second": 88.4,
+        "draft_n": 369,
+        "draft_n_accepted": 144
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 7682.6,
+        "prompt_per_token_ms": 0.221,
+        "prompt_per_second": 4519.2,
+        "predicted_n": 4,
+        "predicted_ms": 79.9,
+        "predicted_per_token_ms": 19.975,
+        "predicted_per_second": 50.1,
+        "draft_n": 6,
+        "draft_n_accepted": 0
+      }
+    },
+    {
+      "name": "q5_256k_basinkv_mtp",
+      "gguf": "Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--basinkv",
+        "--vram-reserve-mib",
+        "1100"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 2348,
+      "avail_ram_before_mib": 48174,
+      "ok": true,
+      "load_s": 20.12,
+      "vram_loaded_mib": 30051,
+      "vram_peak_mib": 30128,
+      "vram_delta_gib": 27.129,
+      "rss_mib": 19496,
+      "private_mib": 34231,
+      "avail_ram_after_mib": 31647,
+      "code_tok_s": 175.8,
+      "code_draft": "118/169",
+      "prose_tok_s": 181.6,
+      "prose_draft": "48/65",
+      "prefill_tok_s": 6644.1,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 408.3,
+        "prompt_per_token_ms": 8.333,
+        "prompt_per_second": 120.0,
+        "predicted_n": 384,
+        "predicted_ms": 2184.8,
+        "predicted_per_token_ms": 5.69,
+        "predicted_per_second": 175.8,
+        "draft_n": 169,
+        "draft_n_accepted": 118
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 78.1,
+        "prompt_per_token_ms": 1.502,
+        "prompt_per_second": 665.8,
+        "predicted_n": 384,
+        "predicted_ms": 2114.3,
+        "predicted_per_token_ms": 5.506,
+        "predicted_per_second": 181.6,
+        "draft_n": 65,
+        "draft_n_accepted": 48
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 5225.5,
+        "prompt_per_token_ms": 0.151,
+        "prompt_per_second": 6644.1,
+        "predicted_n": 4,
+        "predicted_ms": 19.2,
+        "predicted_per_token_ms": 4.8,
+        "predicted_per_second": 208.3,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      }
+    }
+  ],
+  "placements_small_cards": [
+    {
+      "name": "iq4_g24_256k_q8_df2",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--kv",
+        "q8_0",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-pool",
+        "--vram-reserve-mib",
+        "9216"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 1580,
+      "avail_ram_before_mib": 51166,
+      "ok": true,
+      "load_s": 28.59,
+      "vram_loaded_mib": 24287,
+      "vram_peak_mib": 24701,
+      "vram_delta_gib": 22.579,
+      "rss_mib": 13146,
+      "private_mib": 26627,
+      "avail_ram_after_mib": 37742,
+      "code_tok_s": 313.0,
+      "code_draft": "221/431",
+      "prose_tok_s": 252.3,
+      "prose_draft": "146/380",
+      "prefill_tok_s": 7037.5,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 451.2,
+        "prompt_per_token_ms": 9.208,
+        "prompt_per_second": 108.6,
+        "predicted_n": 384,
+        "predicted_ms": 1227.0,
+        "predicted_per_token_ms": 3.195,
+        "predicted_per_second": 313.0,
+        "draft_n": 431,
+        "draft_n_accepted": 221
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 76.9,
+        "prompt_per_token_ms": 1.479,
+        "prompt_per_second": 676.2,
+        "predicted_n": 384,
+        "predicted_ms": 1522.1,
+        "predicted_per_token_ms": 3.964,
+        "predicted_per_second": 252.3,
+        "draft_n": 380,
+        "draft_n_accepted": 146
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 4933.4,
+        "prompt_per_token_ms": 0.142,
+        "prompt_per_second": 7037.5,
+        "predicted_n": 4,
+        "predicted_ms": 33.0,
+        "predicted_per_token_ms": 8.25,
+        "predicted_per_second": 121.2,
+        "draft_n": 5,
+        "draft_n_accepted": 0
+      }
+    },
+    {
+      "name": "iq4_g24_256k_basinkv_df2",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--basinkv",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-pool",
+        "--vram-reserve-mib",
+        "9216"
+      ],
+      "vision_gpu": true,
+      "baseline_vram_mib": 1575,
+      "avail_ram_before_mib": 51059,
+      "ok": true,
+      "load_s": 15.08,
+      "vram_loaded_mib": 24425,
+      "vram_peak_mib": 24433,
+      "vram_delta_gib": 22.322,
+      "rss_mib": 15701,
+      "private_mib": 29125,
+      "avail_ram_after_mib": 35149,
+      "code_tok_s": 224.3,
+      "code_draft": "230/413",
+      "prose_tok_s": 193.5,
+      "prose_draft": "31/59",
+      "prefill_tok_s": 7023.4,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 364.7,
+        "prompt_per_token_ms": 7.443,
+        "prompt_per_second": 134.4,
+        "predicted_n": 384,
+        "predicted_ms": 1712.3,
+        "predicted_per_token_ms": 4.459,
+        "predicted_per_second": 224.3,
+        "draft_n": 413,
+        "draft_n_accepted": 230
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 73.6,
+        "prompt_per_token_ms": 1.415,
+        "prompt_per_second": 706.5,
+        "predicted_n": 384,
+        "predicted_ms": 1984.9,
+        "predicted_per_token_ms": 5.169,
+        "predicted_per_second": 193.5,
+        "draft_n": 59,
+        "draft_n_accepted": 31
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 4943.3,
+        "prompt_per_token_ms": 0.142,
+        "prompt_per_second": 7023.4,
+        "predicted_n": 4,
+        "predicted_ms": 17.0,
+        "predicted_per_token_ms": 4.25,
+        "predicted_per_second": 235.3,
+        "draft_n": 0,
+        "draft_n_accepted": 0
+      }
+    },
+    {
+      "name": "iq4_g16_256k_basinkv_df2",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--basinkv",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-pool",
+        "--vram-reserve-mib",
+        "17408"
+      ],
+      "vision_gpu": false,
+      "baseline_vram_mib": 1580,
+      "avail_ram_before_mib": 51029,
+      "ok": true,
+      "load_s": 10.06,
+      "vram_loaded_mib": 15594,
+      "vram_peak_mib": 15628,
+      "vram_delta_gib": 13.719,
+      "rss_mib": 25565,
+      "private_mib": 20461,
+      "avail_ram_after_mib": 25493,
+      "code_tok_s": 136.9,
+      "code_draft": "200/295",
+      "prose_tok_s": 132.1,
+      "prose_draft": "100/165",
+      "prefill_tok_s": 3996.9,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 543.7,
+        "prompt_per_token_ms": 11.096,
+        "prompt_per_second": 90.1,
+        "predicted_n": 384,
+        "predicted_ms": 2804.3,
+        "predicted_per_token_ms": 7.303,
+        "predicted_per_second": 136.9,
+        "draft_n": 295,
+        "draft_n_accepted": 200
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 297.5,
+        "prompt_per_token_ms": 5.721,
+        "prompt_per_second": 174.8,
+        "predicted_n": 384,
+        "predicted_ms": 2907.1,
+        "predicted_per_token_ms": 7.571,
+        "predicted_per_second": 132.1,
+        "draft_n": 165,
+        "draft_n_accepted": 100
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 8686.5,
+        "prompt_per_token_ms": 0.25,
+        "prompt_per_second": 3996.9,
+        "predicted_n": 4,
+        "predicted_ms": 55.4,
+        "predicted_per_token_ms": 13.85,
+        "predicted_per_second": 72.2,
+        "draft_n": 2,
+        "draft_n_accepted": 0
+      }
+    },
+    {
+      "name": "iq4_g16_128k_q8_df2",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 131072,
+      "extra_args": [
+        "--kv",
+        "q8_0",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-pool",
+        "--vram-reserve-mib",
+        "17408"
+      ],
+      "vision_gpu": false,
+      "baseline_vram_mib": 1591,
+      "avail_ram_before_mib": 51244,
+      "ok": true,
+      "load_s": 10.05,
+      "vram_loaded_mib": 15608,
+      "vram_peak_mib": 15882,
+      "vram_delta_gib": 13.956,
+      "rss_mib": 23165,
+      "private_mib": 18070,
+      "avail_ram_after_mib": 27963,
+      "code_tok_s": 182.9,
+      "code_draft": "251/434",
+      "prose_tok_s": 156.7,
+      "prose_draft": "137/425",
+      "prefill_tok_s": 4139.6,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 553.7,
+        "prompt_per_token_ms": 11.3,
+        "prompt_per_second": 88.5,
+        "predicted_n": 384,
+        "predicted_ms": 2099.3,
+        "predicted_per_token_ms": 5.467,
+        "predicted_per_second": 182.9,
+        "draft_n": 434,
+        "draft_n_accepted": 251
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 288.1,
+        "prompt_per_token_ms": 5.54,
+        "prompt_per_second": 180.5,
+        "predicted_n": 384,
+        "predicted_ms": 2451.2,
+        "predicted_per_token_ms": 6.383,
+        "predicted_per_second": 156.7,
+        "draft_n": 425,
+        "draft_n_accepted": 137
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 8387.0,
+        "prompt_per_token_ms": 0.242,
+        "prompt_per_second": 4139.6,
+        "predicted_n": 4,
+        "predicted_ms": 64.7,
+        "predicted_per_token_ms": 16.175,
+        "predicted_per_second": 61.8,
+        "draft_n": 7,
+        "draft_n_accepted": 0
+      }
+    },
+    {
+      "name": "iq4_g12_256k_basinkv_df2",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 262144,
+      "extra_args": [
+        "--basinkv",
+        "--draft-model",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\dflash2",
+        "--vram-pool",
+        "--vram-reserve-mib",
+        "21504"
+      ],
+      "vision_gpu": false,
+      "baseline_vram_mib": 1596,
+      "avail_ram_before_mib": 51305,
+      "ok": true,
+      "load_s": 7.53,
+      "vram_loaded_mib": 11514,
+      "vram_peak_mib": 11532,
+      "vram_delta_gib": 9.703,
+      "rss_mib": 29598,
+      "private_mib": 16119,
+      "avail_ram_after_mib": 21398,
+      "code_tok_s": 101.9,
+      "code_draft": "195/310",
+      "prose_tok_s": 113.5,
+      "prose_draft": "135/233",
+      "prefill_tok_s": 4465.6,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 785.6,
+        "prompt_per_token_ms": 16.033,
+        "prompt_per_second": 62.4,
+        "predicted_n": 384,
+        "predicted_ms": 3768.9,
+        "predicted_per_token_ms": 9.815,
+        "predicted_per_second": 101.9,
+        "draft_n": 310,
+        "draft_n_accepted": 195
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 347.5,
+        "prompt_per_token_ms": 6.683,
+        "prompt_per_second": 149.6,
+        "predicted_n": 384,
+        "predicted_ms": 3383.4,
+        "predicted_per_token_ms": 8.811,
+        "predicted_per_second": 113.5,
+        "draft_n": 233,
+        "draft_n_accepted": 135
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 7774.8,
+        "prompt_per_token_ms": 0.224,
+        "prompt_per_second": 4465.6,
+        "predicted_n": 4,
+        "predicted_ms": 72.0,
+        "predicted_per_token_ms": 18.0,
+        "predicted_per_second": 55.6,
+        "draft_n": 2,
+        "draft_n_accepted": 0
+      }
+    },
+    {
+      "name": "iq4_g12_128k_q8_mtp",
+      "gguf": "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "ctx": 131072,
+      "extra_args": [
+        "--kv",
+        "q8_0",
+        "--vram-pool",
+        "--vram-reserve-mib",
+        "21504"
+      ],
+      "vision_gpu": false,
+      "baseline_vram_mib": 1591,
+      "avail_ram_before_mib": 51226,
+      "ok": true,
+      "load_s": 7.53,
+      "vram_loaded_mib": 11512,
+      "vram_peak_mib": 11664,
+      "vram_delta_gib": 9.837,
+      "rss_mib": 26275,
+      "private_mib": 13559,
+      "avail_ram_after_mib": 24721,
+      "code_tok_s": 126.5,
+      "code_draft": "216/283",
+      "prose_tok_s": 139.0,
+      "prose_draft": "160/226",
+      "prefill_tok_s": 4528.1,
+      "prefill_n": 34719,
+      "code_timings": {
+        "cache_n": 0,
+        "prompt_n": 49,
+        "prompt_ms": 714.7,
+        "prompt_per_token_ms": 14.586,
+        "prompt_per_second": 68.6,
+        "predicted_n": 384,
+        "predicted_ms": 3035.0,
+        "predicted_per_token_ms": 7.904,
+        "predicted_per_second": 126.5,
+        "draft_n": 283,
+        "draft_n_accepted": 216
+      },
+      "prose_timings": {
+        "cache_n": 0,
+        "prompt_n": 52,
+        "prompt_ms": 335.5,
+        "prompt_per_token_ms": 6.452,
+        "prompt_per_second": 155.0,
+        "predicted_n": 384,
+        "predicted_ms": 2763.0,
+        "predicted_per_token_ms": 7.195,
+        "predicted_per_second": 139.0,
+        "draft_n": 226,
+        "draft_n_accepted": 160
+      },
+      "prefill_timings": {
+        "cache_n": 0,
+        "prompt_n": 34719,
+        "prompt_ms": 7667.5,
+        "prompt_per_token_ms": 0.221,
+        "prompt_per_second": 4528.1,
+        "predicted_n": 4,
+        "predicted_ms": 61.1,
+        "predicted_per_token_ms": 15.275,
+        "predicted_per_second": 65.5,
+        "draft_n": 3,
+        "draft_n_accepted": 1
+      }
+    }
+  ],
+  "full_engine_eval_runs": {
+    "poly_iq4_256k_q8_df2": {
+      "label": "poly_iq4_256k_q8_df2",
+      "engine": "strata",
+      "model_family": "qwen4exp",
+      "context": 262144,
+      "argv": [
+        "C:\\Users\\Petr\\AppData\\Local\\QwenHarness\\runtime\\strata\\.venv\\Scripts\\python.exe",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\src\\terminal\\serve\\server.py",
+        "--engine",
+        "strata",
+        "--config",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\configs\\poly_iq4_256k_q8_df2.json",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18082"
+      ],
+      "cwd": "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\src\\terminal",
+      "environment": {
+        "os": "Windows-11-10.0.26200-SP0",
+        "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+        "logical_cpus": 20,
+        "physical_cpus": 20,
+        "ram_total_mib": 65242,
+        "ram_available_mib_at_start": 51382,
+        "commit_headroom_mib_at_start": 114215,
+        "gpu": {
+          "name": "NVIDIA GeForce RTX 5090",
+          "driver": "610.88",
+          "total_mib": 32607,
+          "used_mib": 1179
+        },
+        "python": "3.12.9"
+      },
+      "load_s": 30.5,
+      "health": {
+        "status": "ok",
+        "max_context": 262144,
+        "model": "qwen4-poly_iq4_256k_q8_df2",
+        "images": true,
+        "api_key": false,
+        "image_generation": false,
+        "api_monitor": false,
+        "loaded": true,
+        "service": "strata"
+      },
+      "models": {
+        "object": "list",
+        "data": [
+          {
+            "id": "qwen4-poly_iq4_256k_q8_df2",
+            "object": "model",
+            "status": {
+              "value": "loaded"
+            },
+            "max_model_len": 262144,
+            "context_length": 262144,
+            "max_context_length": 262144,
+            "meta": {
+              "n_ctx": 262144
+            },
+            "architecture": {
+              "input_modalities": [
+                "text",
+                "image"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            }
+          }
+        ]
+      },
+      "scenarios": {
+        "warmup": {
+          "ok": true,
+          "wall_s": 0.935,
+          "ttft_s": 0.927,
+          "error": null,
+          "content": "OK",
+          "reasoning_chars": 0,
+          "tool_calls": [],
+          "prompt_tokens": 30,
+          "completion_tokens": 2,
+          "cached_tokens": 0,
+          "client_decode_tok_s": null,
+          "timings": {
+            "cache_n": null,
+            "prompt_n": null,
+            "prompt_ms": null,
+            "prompt_per_second": null,
+            "predicted_n": null,
+            "predicted_ms": null,
+            "predicted_per_second": null,
+            "draft_n": null,
+            "draft_n_accepted": null
+          },
+          "scenario_wall_s": 2.997
+        },
+        "decode_bench": {
+          "ok": true,
+          "runs": {
+            "prose": {
+              "wall_s": 1.791,
+              "ttft_s": 0.19,
+              "error": null,
+              "content": "Before any HTTP communication can occur, a reliable TCP connection must be established through a three-way handshake. The client sends a SYN segment to the server, the server responds with a SYN-ACK, and the client confirms with a final ACK. Once this handshake completes, both sides know each other'",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 79,
+              "completion_tokens": 421,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 262.98,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true
+            },
+            "code": {
+              "wall_s": 12.859,
+              "ttft_s": 0.108,
+              "error": null,
+              "content": "```python\n\"\"\"Thread-safe LRU cache with per-entry TTL expiration.\"\"\"\n\nfrom __future__ import annotations\n\nimport functools\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom dataclasses import dataclass, field\nfrom typing import Any, Callable, Hashable, TypeVar\n\nK = TypeVar(\"K\", b",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 81,
+              "completion_tokens": 4666,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 365.93,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true
+            }
+          },
+          "scenario_wall_s": 14.651
+        },
+        "chat": {
+          "ok": true,
+          "runs": {
+            "off": {
+              "wall_s": 0.091,
+              "ttft_s": 0.085,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 39,
+              "completion_tokens": 4,
+              "cached_tokens": 0,
+              "client_decode_tok_s": null,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            },
+            "low": {
+              "wall_s": 0.149,
+              "ttft_s": 0.102,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 14,
+              "tool_calls": [],
+              "prompt_tokens": 38,
+              "completion_tokens": 17,
+              "cached_tokens": 0,
+              "client_decode_tok_s": null,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            },
+            "high": {
+              "wall_s": 0.101,
+              "ttft_s": 0.037,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 14,
+              "tool_calls": [],
+              "prompt_tokens": 38,
+              "completion_tokens": 17,
+              "cached_tokens": 37,
+              "client_decode_tok_s": 265.54,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            }
+          },
+          "scenario_wall_s": 0.345
+        },
+        "image": {
+          "ok": true,
+          "wall_s": 0.162,
+          "ttft_s": 0.145,
+          "error": null,
+          "content": "4271",
+          "reasoning_chars": 0,
+          "tool_calls": [],
+          "prompt_tokens": 347,
+          "completion_tokens": 5,
+          "cached_tokens": 0,
+          "client_decode_tok_s": null,
+          "timings": {
+            "cache_n": null,
+            "prompt_n": null,
+            "prompt_ms": null,
+            "prompt_per_second": null,
+            "predicted_n": null,
+            "predicted_ms": null,
+            "predicted_per_second": null,
+            "draft_n": null,
+            "draft_n_accepted": null
+          },
+          "scenario_wall_s": 0.27
+        },
+        "tool_calls": {
+          "ok": true,
+          "valid_calls": 8,
+          "requests": 8,
+          "malformed_errors": 0,
+          "tool_count": 43,
+          "runs": [
+            {
+              "ask": "Read notes.txt and tell me its second line.",
+              "error": null,
+              "calls": [
+                "read_file"
+              ],
+              "valid": true,
+              "wall_s": 1.113,
+              "ttft_s": 0.974,
+              "prompt_tokens": 7043,
+              "cached_tokens": 0,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "List the files in the project root.",
+              "error": null,
+              "calls": [
+                "list_dir"
+              ],
+              "valid": true,
+              "wall_s": 0.377,
+              "ttft_s": 0.209,
+              "prompt_tokens": 7041,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Run the shell command `python --version` and report the version.",
+              "error": null,
+              "calls": [
+                "run_command"
+              ],
+              "valid": true,
+              "wall_s": 0.362,
+              "ttft_s": 0.21,
+              "prompt_tokens": 7047,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Create a file hello.txt containing exactly: strata ok",
+              "error": null,
+              "calls": [
+                "write_file"
+              ],
+              "valid": true,
+              "wall_s": 0.592,
+              "ttft_s": 0.206,
+              "prompt_tokens": 7044,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Search the project for the word beta.",
+              "error": null,
+              "calls": [
+                "search_files"
+              ],
+              "valid": true,
+              "wall_s": 0.355,
+              "ttft_s": 0.21,
+              "prompt_tokens": 7041,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Show the git status of the project.",
+              "error": null,
+              "calls": [
+                "git_status"
+              ],
+              "valid": true,
+              "wall_s": 0.278,
+              "ttft_s": 0.184,
+              "prompt_tokens": 7041,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Read notes.txt.",
+              "error": null,
+              "calls": [
+                "read_file"
+              ],
+              "valid": true,
+              "wall_s": 0.375,
+              "ttft_s": 0.187,
+              "prompt_tokens": 7037,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Write a file numbers.txt with the numbers 1 to 5, one per line.",
+              "error": null,
+              "calls": [
+                "write_file"
+              ],
+              "valid": true,
+              "wall_s": 0.482,
+              "ttft_s": 0.184,
+              "prompt_tokens": 7051,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            }
+          ],
+          "scenario_wall_s": 4.134
+        },
+        "agent": {
+          "ok": true,
+          "status": "FINAL",
+          "final_text": "The review is complete: `list_task_changes` confirms exactly one file was modified (`target.py`), matching the requested scope; the step-update call failed only because this task plan was set with a goal but no numbered steps, so there was nothing to update — the validation was already recorded as p",
+          "tools": [
+            "read_file",
+            "apply_patch",
+            "start_project_check",
+            "poll_command",
+            "list_task_changes",
+            "task_plan"
+          ],
+          "wall_s": 6.505,
+          "requests": [
+            {
+              "wall_s": 1.646,
+              "prompt_tokens": 8712,
+              "cached_tokens": 0,
+              "timings": null,
+              "tools": [
+                "read_file"
+              ]
+            },
+            {
+              "wall_s": 0.41,
+              "prompt_tokens": 8862,
+              "cached_tokens": 8786,
+              "timings": null,
+              "tools": [
+                "apply_patch"
+              ]
+            },
+            {
+              "wall_s": 0.252,
+              "prompt_tokens": 9088,
+              "cached_tokens": 8934,
+              "timings": null,
+              "tools": [
+                "start_project_check"
+              ]
+            },
+            {
+              "wall_s": 0.24,
+              "prompt_tokens": 9181,
+              "cached_tokens": 9117,
+              "timings": null,
+              "tools": [
+                "poll_command"
+              ]
+            },
+            {
+              "wall_s": 1.086,
+              "prompt_tokens": 9445,
+              "cached_tokens": 9215,
+              "timings": null,
+              "tools": []
+            },
+            {
+              "wall_s": 0.742,
+              "prompt_tokens": 9771,
+              "cached_tokens": 9444,
+              "timings": null,
+              "tools": [
+                "list_task_changes",
+                "task_plan"
+              ]
+            },
+            {
+              "wall_s": 1.29,
+              "prompt_tokens": 10423,
+              "cached_tokens": 9770,
+              "timings": null,
+              "tools": []
+            }
+          ],
+          "scenario_wall_s": 6.598
+        },
+        "long_context": {
+          "ok": true,
+          "input_tokens": 245796,
+          "codes_found": [
+            "ORCHID-7731",
+            "GRANITE-2468",
+            "COMET-9054"
+          ],
+          "follow_up_codes_found": [
+            "ORCHID-7731",
+            "GRANITE-2468",
+            "COMET-9054"
+          ],
+          "first": {
+            "wall_s": 51.7,
+            "ttft_s": 51.572,
+            "error": null,
+            "progress_events": 135,
+            "content": "ORCHID-7731\nGRANITE-2468\nCOMET-9054",
+            "reasoning_chars": 0,
+            "tool_calls": [],
+            "prompt_tokens": 245823,
+            "completion_tokens": 26,
+            "cached_tokens": 0,
+            "client_decode_tok_s": 203.39,
+            "timings": {
+              "cache_n": null,
+              "prompt_n": null,
+              "prompt_ms": null,
+              "prompt_per_second": null,
+              "predicted_n": null,
+              "predicted_ms": null,
+              "predicted_per_second": null,
+              "draft_n": null,
+              "draft_n_accepted": null
+            }
+          },
+          "follow_up": {
+            "wall_s": 0.243,
+            "ttft_s": 0.146,
+            "error": null,
+            "content": "COMET-9054\nGRANITE-2468\nORCHID-7731",
+            "reasoning_chars": 0,
+            "tool_calls": [],
+            "prompt_tokens": 245874,
+            "completion_tokens": 26,
+            "cached_tokens": 245848,
+            "client_decode_tok_s": 269.33,
+            "timings": {
+              "cache_n": null,
+              "prompt_n": null,
+              "prompt_ms": null,
+              "prompt_per_second": null,
+              "predicted_n": null,
+              "predicted_ms": null,
+              "predicted_per_second": null,
+              "draft_n": null,
+              "draft_n_accepted": null
+            }
+          },
+          "scenario_wall_s": 52.082
+        },
+        "stop_prefill": {
+          "ok": true,
+          "prompt_tokens": 65539,
+          "stream_error": null,
+          "closed_after_s": 3.572,
+          "content_chars": 0,
+          "idle_after_close_s": 0.652,
+          "next_request_wall_s": 0.096,
+          "scenario_wall_s": 4.402
+        },
+        "stop_decode": {
+          "ok": true,
+          "closed_after_s": 0.337,
+          "content_chars": 400,
+          "idle_after_close_s": 0.123,
+          "next_request_wall_s": 0.094,
+          "scenario_wall_s": 0.555
+        }
+      },
+      "stop": {
+        "unload": {
+          "status": "unloaded"
+        },
+        "stop_s": 2.5
+      },
+      "resources": {
+        "load": {
+          "samples": 30,
+          "min_ram_available_mib": 36427,
+          "min_commit_headroom_mib": 79564,
+          "max_server_rss_mib": 12923,
+          "max_vram_used_mib": 25688
+        },
+        "warmup": {
+          "samples": 3,
+          "min_ram_available_mib": 35470,
+          "min_commit_headroom_mib": 78067,
+          "max_server_rss_mib": 12682,
+          "max_vram_used_mib": 29099
+        },
+        "decode_bench": {
+          "samples": 14,
+          "min_ram_available_mib": 33517,
+          "min_commit_headroom_mib": 75356,
+          "max_server_rss_mib": 13046,
+          "max_vram_used_mib": 30361
+        },
+        "tool_calls": {
+          "samples": 4,
+          "min_ram_available_mib": 33237,
+          "min_commit_headroom_mib": 75048,
+          "max_server_rss_mib": 13267,
+          "max_vram_used_mib": 30392
+        },
+        "agent": {
+          "samples": 6,
+          "min_ram_available_mib": 33067,
+          "min_commit_headroom_mib": 74831,
+          "max_server_rss_mib": 13383,
+          "max_vram_used_mib": 30432
+        },
+        "long_context": {
+          "samples": 50,
+          "min_ram_available_mib": 33137,
+          "min_commit_headroom_mib": 74914,
+          "max_server_rss_mib": 13582,
+          "max_vram_used_mib": 30432
+        },
+        "stop_prefill": {
+          "samples": 4,
+          "min_ram_available_mib": 35711,
+          "min_commit_headroom_mib": 79360,
+          "max_server_rss_mib": 13124,
+          "max_vram_used_mib": 29030
+        },
+        "stop_decode": {
+          "samples": 1,
+          "min_ram_available_mib": 35659,
+          "min_commit_headroom_mib": 79638,
+          "max_server_rss_mib": 13187,
+          "max_vram_used_mib": 29026
+        },
+        "stop": {
+          "samples": 2,
+          "min_ram_available_mib": 35881,
+          "min_commit_headroom_mib": 98196,
+          "max_server_rss_mib": 12992,
+          "max_vram_used_mib": 11187
+        }
+      }
+    },
+    "poly_q5_192k_q8_df2": {
+      "label": "poly_q5_192k_q8_df2",
+      "engine": "strata",
+      "model_family": "qwen4exp",
+      "context": 196608,
+      "argv": [
+        "C:\\Users\\Petr\\AppData\\Local\\QwenHarness\\runtime\\strata\\.venv\\Scripts\\python.exe",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\src\\terminal\\serve\\server.py",
+        "--engine",
+        "strata",
+        "--config",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\configs\\poly_q5_192k_q8_df2.json",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18082"
+      ],
+      "cwd": "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\src\\terminal",
+      "environment": {
+        "os": "Windows-11-10.0.26200-SP0",
+        "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+        "logical_cpus": 20,
+        "physical_cpus": 20,
+        "ram_total_mib": 65242,
+        "ram_available_mib_at_start": 49098,
+        "commit_headroom_mib_at_start": 109594,
+        "gpu": {
+          "name": "NVIDIA GeForce RTX 5090",
+          "driver": "610.88",
+          "total_mib": 32607,
+          "used_mib": 3208
+        },
+        "python": "3.12.9"
+      },
+      "load_s": 34.7,
+      "health": {
+        "status": "ok",
+        "max_context": 196608,
+        "model": "qwen4-poly_q5_192k_q8_df2",
+        "images": true,
+        "api_key": false,
+        "image_generation": false,
+        "api_monitor": false,
+        "loaded": true,
+        "service": "strata"
+      },
+      "models": {
+        "object": "list",
+        "data": [
+          {
+            "id": "qwen4-poly_q5_192k_q8_df2",
+            "object": "model",
+            "status": {
+              "value": "loaded"
+            },
+            "max_model_len": 196608,
+            "context_length": 196608,
+            "max_context_length": 196608,
+            "meta": {
+              "n_ctx": 196608
+            },
+            "architecture": {
+              "input_modalities": [
+                "text",
+                "image"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            }
+          }
+        ]
+      },
+      "scenarios": {
+        "warmup": {
+          "ok": true,
+          "wall_s": 0.835,
+          "ttft_s": 0.823,
+          "error": null,
+          "content": "OK",
+          "reasoning_chars": 0,
+          "tool_calls": [],
+          "prompt_tokens": 30,
+          "completion_tokens": 2,
+          "cached_tokens": 0,
+          "client_decode_tok_s": null,
+          "timings": {
+            "cache_n": null,
+            "prompt_n": null,
+            "prompt_ms": null,
+            "prompt_per_second": null,
+            "predicted_n": null,
+            "predicted_ms": null,
+            "predicted_per_second": null,
+            "draft_n": null,
+            "draft_n_accepted": null
+          },
+          "scenario_wall_s": 2.243
+        },
+        "decode_bench": {
+          "ok": true,
+          "runs": {
+            "prose": {
+              "wall_s": 2.327,
+              "ttft_s": 0.203,
+              "error": null,
+              "content": "Establishing an HTTP/1.1 connection begins at the transport layer with a TCP three-way handshake. The client sends a SYN segment to the server's listening port (typically 80 or 443), the server responds with a SYN-ACK, and the client completes the exchange with a final ACK. Only after this handshake",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 79,
+              "completion_tokens": 506,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 238.22,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true
+            },
+            "code": {
+              "wall_s": 10.874,
+              "ttft_s": 0.105,
+              "error": null,
+              "content": "```python\n\"\"\"\nthreadsafe_lru_cache.py — Thread-safe LRU cache with per-entry TTL, statistics,\ndecorator helper, and a built-in unittest suite.\n\nRequires Python 3.12+.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport functools\nimport threading\nimport time\nimport unittest\nfrom collections import Ordere",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 81,
+              "completion_tokens": 3400,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 315.73,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true
+            }
+          },
+          "scenario_wall_s": 13.203
+        },
+        "chat": {
+          "ok": true,
+          "runs": {
+            "off": {
+              "wall_s": 0.104,
+              "ttft_s": 0.096,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 39,
+              "completion_tokens": 4,
+              "cached_tokens": 0,
+              "client_decode_tok_s": null,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            },
+            "low": {
+              "wall_s": 0.15,
+              "ttft_s": 0.102,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 14,
+              "tool_calls": [],
+              "prompt_tokens": 38,
+              "completion_tokens": 17,
+              "cached_tokens": 0,
+              "client_decode_tok_s": null,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            },
+            "high": {
+              "wall_s": 0.114,
+              "ttft_s": 0.037,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 14,
+              "tool_calls": [],
+              "prompt_tokens": 38,
+              "completion_tokens": 17,
+              "cached_tokens": 37,
+              "client_decode_tok_s": 221.08,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            }
+          },
+          "scenario_wall_s": 0.37
+        },
+        "image": {
+          "ok": true,
+          "wall_s": 0.179,
+          "ttft_s": 0.16,
+          "error": null,
+          "content": "4271",
+          "reasoning_chars": 0,
+          "tool_calls": [],
+          "prompt_tokens": 347,
+          "completion_tokens": 5,
+          "cached_tokens": 0,
+          "client_decode_tok_s": null,
+          "timings": {
+            "cache_n": null,
+            "prompt_n": null,
+            "prompt_ms": null,
+            "prompt_per_second": null,
+            "predicted_n": null,
+            "predicted_ms": null,
+            "predicted_per_second": null,
+            "draft_n": null,
+            "draft_n_accepted": null
+          },
+          "scenario_wall_s": 0.225
+        },
+        "tool_calls": {
+          "ok": true,
+          "valid_calls": 8,
+          "requests": 8,
+          "malformed_errors": 0,
+          "tool_count": 43,
+          "runs": [
+            {
+              "ask": "Read notes.txt and tell me its second line.",
+              "error": null,
+              "calls": [
+                "read_file"
+              ],
+              "valid": true,
+              "wall_s": 1.272,
+              "ttft_s": 1.037,
+              "prompt_tokens": 7042,
+              "cached_tokens": 0,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "List the files in the project root.",
+              "error": null,
+              "calls": [
+                "list_dir"
+              ],
+              "valid": true,
+              "wall_s": 0.367,
+              "ttft_s": 0.204,
+              "prompt_tokens": 7040,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Run the shell command `python --version` and report the version.",
+              "error": null,
+              "calls": [
+                "run_command"
+              ],
+              "valid": true,
+              "wall_s": 0.329,
+              "ttft_s": 0.203,
+              "prompt_tokens": 7046,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Create a file hello.txt containing exactly: strata ok",
+              "error": null,
+              "calls": [
+                "write_file"
+              ],
+              "valid": true,
+              "wall_s": 0.718,
+              "ttft_s": 0.217,
+              "prompt_tokens": 7043,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Search the project for the word beta.",
+              "error": null,
+              "calls": [
+                "search_project"
+              ],
+              "valid": true,
+              "wall_s": 0.363,
+              "ttft_s": 0.216,
+              "prompt_tokens": 7040,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Show the git status of the project.",
+              "error": null,
+              "calls": [
+                "git_status"
+              ],
+              "valid": true,
+              "wall_s": 0.294,
+              "ttft_s": 0.199,
+              "prompt_tokens": 7040,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Read notes.txt.",
+              "error": null,
+              "calls": [
+                "read_file"
+              ],
+              "valid": true,
+              "wall_s": 0.398,
+              "ttft_s": 0.208,
+              "prompt_tokens": 7036,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Write a file numbers.txt with the numbers 1 to 5, one per line.",
+              "error": null,
+              "calls": [
+                "write_file"
+              ],
+              "valid": true,
+              "wall_s": 0.497,
+              "ttft_s": 0.217,
+              "prompt_tokens": 7050,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            }
+          ],
+          "scenario_wall_s": 4.38
+        },
+        "agent": {
+          "ok": true,
+          "status": "FINAL",
+          "final_text": "✅ Done\n- Change review complete: `list_task_changes` shows exactly one modified file (`target.py`), and reading the file confirms it now contains `VALUE = \"after\"`.\n- The project check (`tests/test_core.py`) already passed earlier with exit code 0 (`CODING-WORKFLOW-TEST-OK`), so no re-run is needed ",
+          "tools": [
+            "apply_patch",
+            "start_project_check",
+            "poll_command",
+            "list_task_changes",
+            "read_file"
+          ],
+          "wall_s": 5.51,
+          "requests": [
+            {
+              "wall_s": 2.238,
+              "prompt_tokens": 8707,
+              "cached_tokens": 0,
+              "timings": null,
+              "tools": [
+                "apply_patch"
+              ]
+            },
+            {
+              "wall_s": 0.184,
+              "prompt_tokens": 9083,
+              "cached_tokens": 8931,
+              "timings": null,
+              "tools": [
+                "start_project_check"
+              ]
+            },
+            {
+              "wall_s": 0.243,
+              "prompt_tokens": 9162,
+              "cached_tokens": 9098,
+              "timings": null,
+              "tools": [
+                "poll_command"
+              ]
+            },
+            {
+              "wall_s": 0.797,
+              "prompt_tokens": 9426,
+              "cached_tokens": 9196,
+              "timings": null,
+              "tools": []
+            },
+            {
+              "wall_s": 0.54,
+              "prompt_tokens": 9712,
+              "cached_tokens": 9425,
+              "timings": null,
+              "tools": [
+                "list_task_changes",
+                "read_file"
+              ]
+            },
+            {
+              "wall_s": 1.026,
+              "prompt_tokens": 10167,
+              "cached_tokens": 9805,
+              "timings": null,
+              "tools": []
+            }
+          ],
+          "scenario_wall_s": 5.575
+        },
+        "long_context": {
+          "ok": true,
+          "input_tokens": 180323,
+          "codes_found": [
+            "ORCHID-7731",
+            "GRANITE-2468",
+            "COMET-9054"
+          ],
+          "follow_up_codes_found": [
+            "ORCHID-7731",
+            "GRANITE-2468",
+            "COMET-9054"
+          ],
+          "first": {
+            "wall_s": 41.009,
+            "ttft_s": 40.87,
+            "error": null,
+            "progress_events": 94,
+            "content": "ORCHID-7731\nGRANITE-2468\nCOMET-9054",
+            "reasoning_chars": 0,
+            "tool_calls": [],
+            "prompt_tokens": 180350,
+            "completion_tokens": 26,
+            "cached_tokens": 0,
+            "client_decode_tok_s": 187.18,
+            "timings": {
+              "cache_n": null,
+              "prompt_n": null,
+              "prompt_ms": null,
+              "prompt_per_second": null,
+              "predicted_n": null,
+              "predicted_ms": null,
+              "predicted_per_second": null,
+              "draft_n": null,
+              "draft_n_accepted": null
+            }
+          },
+          "follow_up": {
+            "wall_s": 0.51,
+            "ttft_s": 0.348,
+            "error": null,
+            "content": "COMET-9054\nGRANITE-2468\nORCHID-7731",
+            "reasoning_chars": 0,
+            "tool_calls": [],
+            "prompt_tokens": 180401,
+            "completion_tokens": 26,
+            "cached_tokens": 180375,
+            "client_decode_tok_s": 160.19,
+            "timings": {
+              "cache_n": null,
+              "prompt_n": null,
+              "prompt_ms": null,
+              "prompt_per_second": null,
+              "predicted_n": null,
+              "predicted_ms": null,
+              "predicted_per_second": null,
+              "draft_n": null,
+              "draft_n_accepted": null
+            }
+          },
+          "scenario_wall_s": 41.65
+        },
+        "stop_prefill": {
+          "ok": true,
+          "prompt_tokens": 65543,
+          "stream_error": null,
+          "closed_after_s": 3.299,
+          "content_chars": 0,
+          "idle_after_close_s": 0.77,
+          "next_request_wall_s": 0.515,
+          "scenario_wall_s": 4.685
+        },
+        "stop_decode": {
+          "ok": true,
+          "closed_after_s": 0.683,
+          "content_chars": 402,
+          "idle_after_close_s": 0.15,
+          "next_request_wall_s": 0.091,
+          "scenario_wall_s": 0.925
+        }
+      },
+      "stop": {
+        "unload": {
+          "status": "unloaded"
+        },
+        "stop_s": 3.2
+      },
+      "resources": {
+        "load": {
+          "samples": 34,
+          "min_ram_available_mib": 34596,
+          "min_commit_headroom_mib": 73869,
+          "max_server_rss_mib": 16704,
+          "max_vram_used_mib": 31997
+        },
+        "warmup": {
+          "samples": 2,
+          "min_ram_available_mib": 35122,
+          "min_commit_headroom_mib": 80030,
+          "max_server_rss_mib": 16100,
+          "max_vram_used_mib": 30300
+        },
+        "decode_bench": {
+          "samples": 13,
+          "min_ram_available_mib": 34338,
+          "min_commit_headroom_mib": 77964,
+          "max_server_rss_mib": 16652,
+          "max_vram_used_mib": 30367
+        },
+        "tool_calls": {
+          "samples": 4,
+          "min_ram_available_mib": 34022,
+          "min_commit_headroom_mib": 77585,
+          "max_server_rss_mib": 16921,
+          "max_vram_used_mib": 30432
+        },
+        "agent": {
+          "samples": 6,
+          "min_ram_available_mib": 33828,
+          "min_commit_headroom_mib": 77372,
+          "max_server_rss_mib": 17043,
+          "max_vram_used_mib": 30509
+        },
+        "long_context": {
+          "samples": 40,
+          "min_ram_available_mib": 30203,
+          "min_commit_headroom_mib": 76686,
+          "max_server_rss_mib": 20957,
+          "max_vram_used_mib": 31412
+        },
+        "stop_prefill": {
+          "samples": 4,
+          "min_ram_available_mib": 30210,
+          "min_commit_headroom_mib": 78197,
+          "max_server_rss_mib": 20905,
+          "max_vram_used_mib": 31319
+        },
+        "stop_decode": {
+          "samples": 1,
+          "min_ram_available_mib": 31402,
+          "min_commit_headroom_mib": 79960,
+          "max_server_rss_mib": 19431,
+          "max_vram_used_mib": 31319
+        },
+        "stop": {
+          "samples": 3,
+          "min_ram_available_mib": 31691,
+          "min_commit_headroom_mib": 93591,
+          "max_server_rss_mib": 19124,
+          "max_vram_used_mib": 18089
+        }
+      }
+    },
+    "poly_q5_256k_basinkv_df2": {
+      "label": "poly_q5_256k_basinkv_df2",
+      "engine": "strata",
+      "model_family": "qwen4exp",
+      "context": 262144,
+      "argv": [
+        "C:\\Users\\Petr\\AppData\\Local\\QwenHarness\\runtime\\strata\\.venv\\Scripts\\python.exe",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\src\\terminal\\serve\\server.py",
+        "--engine",
+        "strata",
+        "--config",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\configs\\poly_q5_256k_basinkv_df2.json",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18082"
+      ],
+      "cwd": "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\src\\terminal",
+      "environment": {
+        "os": "Windows-11-10.0.26200-SP0",
+        "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+        "logical_cpus": 20,
+        "physical_cpus": 20,
+        "ram_total_mib": 65242,
+        "ram_available_mib_at_start": 51213,
+        "commit_headroom_mib_at_start": 113876,
+        "gpu": {
+          "name": "NVIDIA GeForce RTX 5090",
+          "driver": "610.88",
+          "total_mib": 32607,
+          "used_mib": 1585
+        },
+        "python": "3.12.9"
+      },
+      "load_s": 18.3,
+      "health": {
+        "status": "ok",
+        "max_context": 262144,
+        "model": "qwen4-poly_q5_256k_basinkv_df2",
+        "images": true,
+        "api_key": false,
+        "image_generation": false,
+        "api_monitor": false,
+        "loaded": true,
+        "service": "strata"
+      },
+      "models": {
+        "object": "list",
+        "data": [
+          {
+            "id": "qwen4-poly_q5_256k_basinkv_df2",
+            "object": "model",
+            "status": {
+              "value": "loaded"
+            },
+            "max_model_len": 262144,
+            "context_length": 262144,
+            "max_context_length": 262144,
+            "meta": {
+              "n_ctx": 262144
+            },
+            "architecture": {
+              "input_modalities": [
+                "text",
+                "image"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            }
+          }
+        ]
+      },
+      "scenarios": {
+        "warmup": {
+          "ok": true,
+          "wall_s": 0.768,
+          "ttft_s": 0.751,
+          "error": null,
+          "content": "OK",
+          "reasoning_chars": 0,
+          "tool_calls": [],
+          "prompt_tokens": 30,
+          "completion_tokens": 2,
+          "cached_tokens": 0,
+          "client_decode_tok_s": null,
+          "timings": {
+            "cache_n": null,
+            "prompt_n": null,
+            "prompt_ms": null,
+            "prompt_per_second": null,
+            "predicted_n": null,
+            "predicted_ms": null,
+            "predicted_per_second": null,
+            "draft_n": null,
+            "draft_n_accepted": null
+          },
+          "scenario_wall_s": 1.779
+        },
+        "decode_bench": {
+          "ok": true,
+          "runs": {
+            "prose": {
+              "wall_s": 2.826,
+              "ttft_s": 0.176,
+              "error": null,
+              "content": "Before any HTTP communication can occur, a TCP three-way handshake must complete between client and server. The client sends a SYN segment to the server's listening port (typically 80 or 443), the server responds with a SYN-ACK, and the client replies with an ACK. Only after this handshake finishes ",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 79,
+              "completion_tokens": 504,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 190.16,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true
+            },
+            "code": {
+              "wall_s": 19.361,
+              "ttft_s": 0.09,
+              "error": null,
+              "content": "```python\n\"\"\"Thread-safe LRU cache with per-entry TTL expiration.\"\"\"\n\nfrom __future__ import annotations\n\nimport functools\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom dataclasses import dataclass, field\nfrom typing import Any, Callable, Hashable, TypeVar, ParamSpec\n\nP = Par",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 81,
+              "completion_tokens": 4246,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 220.33,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true
+            }
+          },
+          "scenario_wall_s": 22.19
+        },
+        "chat": {
+          "ok": true,
+          "runs": {
+            "off": {
+              "wall_s": 0.106,
+              "ttft_s": 0.092,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 39,
+              "completion_tokens": 4,
+              "cached_tokens": 0,
+              "client_decode_tok_s": null,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            },
+            "low": {
+              "wall_s": 0.176,
+              "ttft_s": 0.095,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 14,
+              "tool_calls": [],
+              "prompt_tokens": 38,
+              "completion_tokens": 17,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 208.62,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            },
+            "high": {
+              "wall_s": 0.118,
+              "ttft_s": 0.027,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 14,
+              "tool_calls": [],
+              "prompt_tokens": 38,
+              "completion_tokens": 17,
+              "cached_tokens": 37,
+              "client_decode_tok_s": 186.61,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            }
+          },
+          "scenario_wall_s": 0.403
+        },
+        "image": {
+          "ok": true,
+          "wall_s": 0.171,
+          "ttft_s": 0.149,
+          "error": null,
+          "content": "4271",
+          "reasoning_chars": 0,
+          "tool_calls": [],
+          "prompt_tokens": 347,
+          "completion_tokens": 5,
+          "cached_tokens": 0,
+          "client_decode_tok_s": null,
+          "timings": {
+            "cache_n": null,
+            "prompt_n": null,
+            "prompt_ms": null,
+            "prompt_per_second": null,
+            "predicted_n": null,
+            "predicted_ms": null,
+            "predicted_per_second": null,
+            "draft_n": null,
+            "draft_n_accepted": null
+          },
+          "scenario_wall_s": 0.217
+        },
+        "tool_calls": {
+          "ok": true,
+          "valid_calls": 8,
+          "requests": 8,
+          "malformed_errors": 0,
+          "tool_count": 43,
+          "runs": [
+            {
+              "ask": "Read notes.txt and tell me its second line.",
+              "error": null,
+              "calls": [
+                "read_file"
+              ],
+              "valid": true,
+              "wall_s": 1.163,
+              "ttft_s": 0.879,
+              "prompt_tokens": 7044,
+              "cached_tokens": 0,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "List the files in the project root.",
+              "error": null,
+              "calls": [
+                "list_dir"
+              ],
+              "valid": true,
+              "wall_s": 0.399,
+              "ttft_s": 0.201,
+              "prompt_tokens": 7042,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Run the shell command `python --version` and report the version.",
+              "error": null,
+              "calls": [
+                "run_command"
+              ],
+              "valid": true,
+              "wall_s": 0.342,
+              "ttft_s": 0.248,
+              "prompt_tokens": 7048,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Create a file hello.txt containing exactly: strata ok",
+              "error": null,
+              "calls": [
+                "write_file"
+              ],
+              "valid": true,
+              "wall_s": 0.509,
+              "ttft_s": 0.213,
+              "prompt_tokens": 7045,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Search the project for the word beta.",
+              "error": null,
+              "calls": [
+                "search_files"
+              ],
+              "valid": true,
+              "wall_s": 0.345,
+              "ttft_s": 0.245,
+              "prompt_tokens": 7042,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Show the git status of the project.",
+              "error": null,
+              "calls": [
+                "git_status"
+              ],
+              "valid": true,
+              "wall_s": 0.348,
+              "ttft_s": 0.193,
+              "prompt_tokens": 7042,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Read notes.txt.",
+              "error": null,
+              "calls": [
+                "read_file"
+              ],
+              "valid": true,
+              "wall_s": 0.41,
+              "ttft_s": 0.202,
+              "prompt_tokens": 7038,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Write a file numbers.txt with the numbers 1 to 5, one per line.",
+              "error": null,
+              "calls": [
+                "write_file"
+              ],
+              "valid": true,
+              "wall_s": 0.512,
+              "ttft_s": 0.198,
+              "prompt_tokens": 7052,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            }
+          ],
+          "scenario_wall_s": 4.139
+        },
+        "agent": {
+          "ok": true,
+          "status": "FINAL",
+          "final_text": "Review confirmed: exactly one file was modified in this task — `target.py` — which matches the requested scope, and the core test check already passed (exit code 0, `CODING-WORKFLOW-TEST-OK`). No further action is needed.\n\n✅ Done/Changed\n- `target.py` — replaced `VALUE = \"before\"` with `VALUE = \"aft",
+          "tools": [
+            "task_plan",
+            "read_file",
+            "apply_patch",
+            "task_plan",
+            "start_project_check",
+            "poll_command",
+            "task_plan",
+            "task_plan",
+            "list_task_changes"
+          ],
+          "wall_s": 8.503,
+          "requests": [
+            {
+              "wall_s": 2.247,
+              "prompt_tokens": 8714,
+              "cached_tokens": 0,
+              "timings": null,
+              "tools": [
+                "task_plan",
+                "read_file"
+              ]
+            },
+            {
+              "wall_s": 0.47,
+              "prompt_tokens": 9417,
+              "cached_tokens": 8930,
+              "timings": null,
+              "tools": [
+                "apply_patch"
+              ]
+            },
+            {
+              "wall_s": 0.639,
+              "prompt_tokens": 9632,
+              "cached_tokens": 9477,
+              "timings": null,
+              "tools": [
+                "task_plan",
+                "start_project_check"
+              ]
+            },
+            {
+              "wall_s": 0.404,
+              "prompt_tokens": 10249,
+              "cached_tokens": 9631,
+              "timings": null,
+              "tools": [
+                "poll_command"
+              ]
+            },
+            {
+              "wall_s": 0.507,
+              "prompt_tokens": 10526,
+              "cached_tokens": 10283,
+              "timings": null,
+              "tools": [
+                "task_plan"
+              ]
+            },
+            {
+              "wall_s": 0.398,
+              "prompt_tokens": 11239,
+              "cached_tokens": 10525,
+              "timings": null,
+              "tools": [
+                "task_plan"
+              ]
+            },
+            {
+              "wall_s": 1.253,
+              "prompt_tokens": 11920,
+              "cached_tokens": 11291,
+              "timings": null,
+              "tools": []
+            },
+            {
+              "wall_s": 0.519,
+              "prompt_tokens": 12230,
+              "cached_tokens": 11919,
+              "timings": null,
+              "tools": [
+                "list_task_changes"
+              ]
+            },
+            {
+              "wall_s": 1.315,
+              "prompt_tokens": 12623,
+              "cached_tokens": 12297,
+              "timings": null,
+              "tools": []
+            }
+          ],
+          "scenario_wall_s": 8.572
+        },
+        "long_context": {
+          "ok": true,
+          "input_tokens": 245691,
+          "codes_found": [
+            "ORCHID-7731",
+            "GRANITE-2468",
+            "COMET-9054"
+          ],
+          "follow_up_codes_found": [
+            "ORCHID-7731",
+            "GRANITE-2468",
+            "COMET-9054"
+          ],
+          "first": {
+            "wall_s": 107.047,
+            "ttft_s": 106.918,
+            "error": null,
+            "progress_events": 263,
+            "content": "ORCHID-7731\nGRANITE-2468\nCOMET-9054",
+            "reasoning_chars": 0,
+            "tool_calls": [],
+            "prompt_tokens": 245718,
+            "completion_tokens": 26,
+            "cached_tokens": 0,
+            "client_decode_tok_s": 202.16,
+            "timings": {
+              "cache_n": null,
+              "prompt_n": null,
+              "prompt_ms": null,
+              "prompt_per_second": null,
+              "predicted_n": null,
+              "predicted_ms": null,
+              "predicted_per_second": null,
+              "draft_n": null,
+              "draft_n_accepted": null
+            }
+          },
+          "follow_up": {
+            "wall_s": 0.947,
+            "ttft_s": 0.808,
+            "error": null,
+            "content": "COMET-9054\nGRANITE-2468\nORCHID-7731",
+            "reasoning_chars": 0,
+            "tool_calls": [],
+            "prompt_tokens": 245769,
+            "completion_tokens": 26,
+            "cached_tokens": 245743,
+            "client_decode_tok_s": 186.55,
+            "timings": {
+              "cache_n": null,
+              "prompt_n": null,
+              "prompt_ms": null,
+              "prompt_per_second": null,
+              "predicted_n": null,
+              "predicted_ms": null,
+              "predicted_per_second": null,
+              "draft_n": null,
+              "draft_n_accepted": null
+            }
+          },
+          "scenario_wall_s": 108.156
+        },
+        "stop_prefill": {
+          "ok": true,
+          "prompt_tokens": 65552,
+          "stream_error": null,
+          "closed_after_s": 3.658,
+          "content_chars": 0,
+          "idle_after_close_s": 0.635,
+          "next_request_wall_s": 0.098,
+          "scenario_wall_s": 4.487
+        },
+        "stop_decode": {
+          "ok": true,
+          "closed_after_s": 0.479,
+          "content_chars": 403,
+          "idle_after_close_s": 0.026,
+          "next_request_wall_s": 0.104,
+          "scenario_wall_s": 0.609
+        }
+      },
+      "stop": {
+        "unload": {
+          "status": "unloaded"
+        },
+        "stop_s": 3.1
+      },
+      "resources": {
+        "load": {
+          "samples": 18,
+          "min_ram_available_mib": 31827,
+          "min_commit_headroom_mib": 78477,
+          "max_server_rss_mib": 19362,
+          "max_vram_used_mib": 30582
+        },
+        "warmup": {
+          "samples": 2,
+          "min_ram_available_mib": 32218,
+          "min_commit_headroom_mib": 78396,
+          "max_server_rss_mib": 18759,
+          "max_vram_used_mib": 30580
+        },
+        "decode_bench": {
+          "samples": 21,
+          "min_ram_available_mib": 31835,
+          "min_commit_headroom_mib": 78054,
+          "max_server_rss_mib": 19135,
+          "max_vram_used_mib": 30583
+        },
+        "image": {
+          "samples": 1,
+          "min_ram_available_mib": 31859,
+          "min_commit_headroom_mib": 78092,
+          "max_server_rss_mib": 19135,
+          "max_vram_used_mib": 30583
+        },
+        "tool_calls": {
+          "samples": 4,
+          "min_ram_available_mib": 31644,
+          "min_commit_headroom_mib": 77861,
+          "max_server_rss_mib": 19363,
+          "max_vram_used_mib": 30583
+        },
+        "agent": {
+          "samples": 8,
+          "min_ram_available_mib": 31570,
+          "min_commit_headroom_mib": 77733,
+          "max_server_rss_mib": 19431,
+          "max_vram_used_mib": 30585
+        },
+        "long_context": {
+          "samples": 103,
+          "min_ram_available_mib": 31277,
+          "min_commit_headroom_mib": 77211,
+          "max_server_rss_mib": 19693,
+          "max_vram_used_mib": 30594
+        },
+        "stop_prefill": {
+          "samples": 5,
+          "min_ram_available_mib": 31386,
+          "min_commit_headroom_mib": 77586,
+          "max_server_rss_mib": 19443,
+          "max_vram_used_mib": 30585
+        },
+        "stop": {
+          "samples": 3,
+          "min_ram_available_mib": 34032,
+          "min_commit_headroom_mib": 80712,
+          "max_server_rss_mib": 16691,
+          "max_vram_used_mib": 29864
+        }
+      }
+    },
+    "poly_q5_256k_q8_df2": {
+      "label": "poly_q5_256k_q8_df2",
+      "engine": "strata",
+      "model_family": "qwen4exp",
+      "context": 262144,
+      "argv": [
+        "C:\\Users\\Petr\\AppData\\Local\\QwenHarness\\runtime\\strata\\.venv\\Scripts\\python.exe",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\src\\terminal\\serve\\server.py",
+        "--engine",
+        "strata",
+        "--config",
+        "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\configs\\poly_q5_256k_q8_df2.json",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "18082"
+      ],
+      "cwd": "C:\\Users\\Petr\\AppData\\Local\\EngineEval\\polystrata\\src\\terminal",
+      "environment": {
+        "os": "Windows-11-10.0.26200-SP0",
+        "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+        "logical_cpus": 20,
+        "physical_cpus": 20,
+        "ram_total_mib": 65242,
+        "ram_available_mib_at_start": 50888,
+        "commit_headroom_mib_at_start": 113567,
+        "gpu": {
+          "name": "NVIDIA GeForce RTX 5090",
+          "driver": "610.88",
+          "total_mib": 32607,
+          "used_mib": 1608
+        },
+        "python": "3.12.9"
+      },
+      "load_s": 35.6,
+      "health": {
+        "status": "ok",
+        "max_context": 262144,
+        "model": "qwen4-poly_q5_256k_q8_df2",
+        "images": true,
+        "api_key": false,
+        "image_generation": false,
+        "api_monitor": false,
+        "loaded": true,
+        "service": "strata"
+      },
+      "models": {
+        "object": "list",
+        "data": [
+          {
+            "id": "qwen4-poly_q5_256k_q8_df2",
+            "object": "model",
+            "status": {
+              "value": "loaded"
+            },
+            "max_model_len": 262144,
+            "context_length": 262144,
+            "max_context_length": 262144,
+            "meta": {
+              "n_ctx": 262144
+            },
+            "architecture": {
+              "input_modalities": [
+                "text",
+                "image"
+              ],
+              "output_modalities": [
+                "text"
+              ]
+            }
+          }
+        ]
+      },
+      "scenarios": {
+        "warmup": {
+          "ok": true,
+          "wall_s": 0.918,
+          "ttft_s": 0.906,
+          "error": null,
+          "content": "OK",
+          "reasoning_chars": 0,
+          "tool_calls": [],
+          "prompt_tokens": 30,
+          "completion_tokens": 2,
+          "cached_tokens": 0,
+          "client_decode_tok_s": null,
+          "timings": {
+            "cache_n": null,
+            "prompt_n": null,
+            "prompt_ms": null,
+            "prompt_per_second": null,
+            "predicted_n": null,
+            "predicted_ms": null,
+            "predicted_per_second": null,
+            "draft_n": null,
+            "draft_n_accepted": null
+          },
+          "scenario_wall_s": 2.442
+        },
+        "decode_bench": {
+          "ok": true,
+          "runs": {
+            "prose": {
+              "wall_s": 2.169,
+              "ttft_s": 0.223,
+              "error": null,
+              "content": "Establishing an HTTP/1.1 connection begins at the transport layer with a TCP three-way handshake. The client sends a SYN segment to the server, the server responds with a SYN-ACK, and the client completes the exchange with an ACK. Only after this handshake succeeds does the client transmit its first",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 79,
+              "completion_tokens": 507,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 260.57,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true
+            },
+            "code": {
+              "wall_s": 9.562,
+              "ttft_s": 0.115,
+              "error": null,
+              "content": "```python\n\"\"\"Thread-safe LRU cache with per-entry TTL expiration.\"\"\"\n\nfrom __future__ import annotations\n\nimport functools\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom dataclasses import dataclass, field\nfrom typing import Any, Callable, Hashable, TypeVar, Generic\n\nK = TypeV",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 81,
+              "completion_tokens": 3257,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 344.77,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true
+            }
+          },
+          "scenario_wall_s": 11.732
+        },
+        "chat": {
+          "ok": true,
+          "runs": {
+            "off": {
+              "wall_s": 0.106,
+              "ttft_s": 0.099,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 0,
+              "tool_calls": [],
+              "prompt_tokens": 39,
+              "completion_tokens": 4,
+              "cached_tokens": 0,
+              "client_decode_tok_s": null,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            },
+            "low": {
+              "wall_s": 0.161,
+              "ttft_s": 0.104,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 14,
+              "tool_calls": [],
+              "prompt_tokens": 38,
+              "completion_tokens": 17,
+              "cached_tokens": 0,
+              "client_decode_tok_s": 300.0,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            },
+            "high": {
+              "wall_s": 0.117,
+              "ttft_s": 0.039,
+              "error": null,
+              "content": "391",
+              "reasoning_chars": 14,
+              "tool_calls": [],
+              "prompt_tokens": 38,
+              "completion_tokens": 17,
+              "cached_tokens": 37,
+              "client_decode_tok_s": 219.14,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              },
+              "ok": true,
+              "reasoning_separate": true
+            }
+          },
+          "scenario_wall_s": 0.387
+        },
+        "image": {
+          "ok": true,
+          "wall_s": 0.184,
+          "ttft_s": 0.168,
+          "error": null,
+          "content": "4271",
+          "reasoning_chars": 0,
+          "tool_calls": [],
+          "prompt_tokens": 347,
+          "completion_tokens": 5,
+          "cached_tokens": 0,
+          "client_decode_tok_s": null,
+          "timings": {
+            "cache_n": null,
+            "prompt_n": null,
+            "prompt_ms": null,
+            "prompt_per_second": null,
+            "predicted_n": null,
+            "predicted_ms": null,
+            "predicted_per_second": null,
+            "draft_n": null,
+            "draft_n_accepted": null
+          },
+          "scenario_wall_s": 0.286
+        },
+        "tool_calls": {
+          "ok": true,
+          "valid_calls": 8,
+          "requests": 8,
+          "malformed_errors": 0,
+          "tool_count": 43,
+          "runs": [
+            {
+              "ask": "Read notes.txt and tell me its second line.",
+              "error": null,
+              "calls": [
+                "read_file"
+              ],
+              "valid": true,
+              "wall_s": 1.248,
+              "ttft_s": 1.045,
+              "prompt_tokens": 7042,
+              "cached_tokens": 0,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "List the files in the project root.",
+              "error": null,
+              "calls": [
+                "list_dir"
+              ],
+              "valid": true,
+              "wall_s": 0.365,
+              "ttft_s": 0.211,
+              "prompt_tokens": 7040,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Run the shell command `python --version` and report the version.",
+              "error": null,
+              "calls": [
+                "run_command"
+              ],
+              "valid": true,
+              "wall_s": 0.37,
+              "ttft_s": 0.216,
+              "prompt_tokens": 7046,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Create a file hello.txt containing exactly: strata ok",
+              "error": null,
+              "calls": [
+                "write_file"
+              ],
+              "valid": true,
+              "wall_s": 0.728,
+              "ttft_s": 0.229,
+              "prompt_tokens": 7043,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Search the project for the word beta.",
+              "error": null,
+              "calls": [
+                "search_files"
+              ],
+              "valid": true,
+              "wall_s": 0.381,
+              "ttft_s": 0.218,
+              "prompt_tokens": 7040,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Show the git status of the project.",
+              "error": null,
+              "calls": [
+                "git_status"
+              ],
+              "valid": true,
+              "wall_s": 0.344,
+              "ttft_s": 0.221,
+              "prompt_tokens": 7040,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Read notes.txt.",
+              "error": null,
+              "calls": [
+                "read_file"
+              ],
+              "valid": true,
+              "wall_s": 0.341,
+              "ttft_s": 0.267,
+              "prompt_tokens": 7036,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            },
+            {
+              "ask": "Write a file numbers.txt with the numbers 1 to 5, one per line.",
+              "error": null,
+              "calls": [
+                "write_file"
+              ],
+              "valid": true,
+              "wall_s": 0.425,
+              "ttft_s": 0.204,
+              "prompt_tokens": 7050,
+              "cached_tokens": 6144,
+              "timings": {
+                "cache_n": null,
+                "prompt_n": null,
+                "prompt_ms": null,
+                "prompt_per_second": null,
+                "predicted_n": null,
+                "predicted_ms": null,
+                "predicted_per_second": null,
+                "draft_n": null,
+                "draft_n_accepted": null
+              }
+            }
+          ],
+          "scenario_wall_s": 4.378
+        },
+        "agent": {
+          "ok": true,
+          "status": "FINAL",
+          "final_text": "Review complete — `list_task_changes` confirms exactly one modified file (`target.py`), matching the requested scope. The apply_patch diff already showed the single-line replacement, and the check passed with exit code 0 (`CODING-WORKFLOW-TEST-OK`). No further verification is needed.\n\n✅ Done/Changed",
+          "tools": [
+            "read_file",
+            "task_plan",
+            "apply_patch",
+            "task_plan",
+            "start_project_check",
+            "poll_command",
+            "task_plan",
+            "task_plan",
+            "list_task_changes"
+          ],
+          "wall_s": 7.688,
+          "requests": [
+            {
+              "wall_s": 2.25,
+              "prompt_tokens": 8710,
+              "cached_tokens": 0,
+              "timings": null,
+              "tools": [
+                "read_file",
+                "task_plan"
+              ]
+            },
+            {
+              "wall_s": 0.46,
+              "prompt_tokens": 9428,
+              "cached_tokens": 8954,
+              "timings": null,
+              "tools": [
+                "apply_patch"
+              ]
+            },
+            {
+              "wall_s": 0.566,
+              "prompt_tokens": 9664,
+              "cached_tokens": 9511,
+              "timings": null,
+              "tools": [
+                "task_plan",
+                "start_project_check"
+              ]
+            },
+            {
+              "wall_s": 0.525,
+              "prompt_tokens": 10284,
+              "cached_tokens": 9663,
+              "timings": null,
+              "tools": [
+                "poll_command"
+              ]
+            },
+            {
+              "wall_s": 0.389,
+              "prompt_tokens": 10600,
+              "cached_tokens": 10357,
+              "timings": null,
+              "tools": [
+                "task_plan"
+              ]
+            },
+            {
+              "wall_s": 0.371,
+              "prompt_tokens": 11303,
+              "cached_tokens": 10678,
+              "timings": null,
+              "tools": [
+                "task_plan"
+              ]
+            },
+            {
+              "wall_s": 1.022,
+              "prompt_tokens": 12009,
+              "cached_tokens": 11372,
+              "timings": null,
+              "tools": []
+            },
+            {
+              "wall_s": 0.443,
+              "prompt_tokens": 12308,
+              "cached_tokens": 12008,
+              "timings": null,
+              "tools": [
+                "list_task_changes"
+              ]
+            },
+            {
+              "wall_s": 0.893,
+              "prompt_tokens": 12699,
+              "cached_tokens": 12369,
+              "timings": null,
+              "tools": []
+            }
+          ],
+          "scenario_wall_s": 7.767
+        },
+        "long_context": {
+          "ok": true,
+          "input_tokens": 245709,
+          "codes_found": [
+            "ORCHID-7731",
+            "GRANITE-2468",
+            "COMET-9054"
+          ],
+          "follow_up_codes_found": [
+            "ORCHID-7731",
+            "GRANITE-2468",
+            "COMET-9054"
+          ],
+          "first": {
+            "wall_s": 59.953,
+            "ttft_s": 59.771,
+            "error": null,
+            "progress_events": 133,
+            "content": "ORCHID-7731\nGRANITE-2468\nCOMET-9054",
+            "reasoning_chars": 0,
+            "tool_calls": [],
+            "prompt_tokens": 245736,
+            "completion_tokens": 26,
+            "cached_tokens": 0,
+            "client_decode_tok_s": 142.48,
+            "timings": {
+              "cache_n": null,
+              "prompt_n": null,
+              "prompt_ms": null,
+              "prompt_per_second": null,
+              "predicted_n": null,
+              "predicted_ms": null,
+              "predicted_per_second": null,
+              "draft_n": null,
+              "draft_n_accepted": null
+            }
+          },
+          "follow_up": {
+            "wall_s": 0.496,
+            "ttft_s": 0.354,
+            "error": null,
+            "content": "COMET-9054\nGRANITE-2468\nORCHID-7731",
+            "reasoning_chars": 0,
+            "tool_calls": [],
+            "prompt_tokens": 245787,
+            "completion_tokens": 26,
+            "cached_tokens": 245761,
+            "client_decode_tok_s": 183.11,
+            "timings": {
+              "cache_n": null,
+              "prompt_n": null,
+              "prompt_ms": null,
+              "prompt_per_second": null,
+              "predicted_n": null,
+              "predicted_ms": null,
+              "predicted_per_second": null,
+              "draft_n": null,
+              "draft_n_accepted": null
+            }
+          },
+          "scenario_wall_s": 60.61
+        },
+        "stop_prefill": {
+          "ok": true,
+          "prompt_tokens": 65562,
+          "stream_error": null,
+          "closed_after_s": 3.425,
+          "content_chars": 0,
+          "idle_after_close_s": 0.878,
+          "next_request_wall_s": 0.3,
+          "scenario_wall_s": 4.698
+        },
+        "stop_decode": {
+          "ok": true,
+          "closed_after_s": 0.708,
+          "content_chars": 403,
+          "idle_after_close_s": 0.137,
+          "next_request_wall_s": 0.103,
+          "scenario_wall_s": 0.949
+        }
+      },
+      "stop": {
+        "unload": {
+          "status": "unloaded"
+        },
+        "stop_s": 3.5
+      },
+      "resources": {
+        "load": {
+          "samples": 35,
+          "min_ram_available_mib": 34447,
+          "min_commit_headroom_mib": 78028,
+          "max_server_rss_mib": 16741,
+          "max_vram_used_mib": 30480
+        },
+        "warmup": {
+          "samples": 2,
+          "min_ram_available_mib": 34769,
+          "min_commit_headroom_mib": 77967,
+          "max_server_rss_mib": 16118,
+          "max_vram_used_mib": 30451
+        },
+        "decode_bench": {
+          "samples": 11,
+          "min_ram_available_mib": 34205,
+          "min_commit_headroom_mib": 77333,
+          "max_server_rss_mib": 16662,
+          "max_vram_used_mib": 30515
+        },
+        "chat": {
+          "samples": 1,
+          "min_ram_available_mib": 34264,
+          "min_commit_headroom_mib": 77329,
+          "max_server_rss_mib": 16667,
+          "max_vram_used_mib": 30517
+        },
+        "tool_calls": {
+          "samples": 4,
+          "min_ram_available_mib": 33966,
+          "min_commit_headroom_mib": 77026,
+          "max_server_rss_mib": 16938,
+          "max_vram_used_mib": 30577
+        },
+        "agent": {
+          "samples": 7,
+          "min_ram_available_mib": 33814,
+          "min_commit_headroom_mib": 76826,
+          "max_server_rss_mib": 17055,
+          "max_vram_used_mib": 30641
+        },
+        "long_context": {
+          "samples": 59,
+          "min_ram_available_mib": 29113,
+          "min_commit_headroom_mib": 75412,
+          "max_server_rss_mib": 21746,
+          "max_vram_used_mib": 31957
+        },
+        "stop_prefill": {
+          "samples": 4,
+          "min_ram_available_mib": 29290,
+          "min_commit_headroom_mib": 76737,
+          "max_server_rss_mib": 21586,
+          "max_vram_used_mib": 31477
+        },
+        "stop_decode": {
+          "samples": 1,
+          "min_ram_available_mib": 30877,
+          "min_commit_headroom_mib": 78981,
+          "max_server_rss_mib": 20002,
+          "max_vram_used_mib": 31471
+        },
+        "stop": {
+          "samples": 3,
+          "min_ram_available_mib": 31265,
+          "min_commit_headroom_mib": 92740,
+          "max_server_rss_mib": 19660,
+          "max_vram_used_mib": 18431
+        }
+      }
+    }
+  }
+}

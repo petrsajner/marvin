@@ -334,7 +334,7 @@ class IndexesShellAndTelemetryTests(unittest.TestCase):
         self.assertIn("q4_0_256k", cfg.kv_cache_profiles("bonsai25"))
 
     def test_qwen4_model_profiles_and_medium_to_high_effort_mapping(self):
-        from harness.llm import _template_kwargs
+        from harness.llm import _template_kwargs, resolve_reasoning_effort
         from harness.model_files import receipt_file
         tmp = Path(tempfile.mkdtemp(prefix="marvin-qwen4-"))
         self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
@@ -352,17 +352,80 @@ class IndexesShellAndTelemetryTests(unittest.TestCase):
             self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"reasoning_effort": "xhigh"}})
             cfg.data["reasoning_effort"] = "low"
             self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"reasoning_effort": "low"}})
+            # Auto thinking adapts by work mode on Qwen4: low in discussion/writing, high in research/dev/computer.
+            cfg.data["reasoning_effort"] = "auto"
+            for mode, expected in (("discussion", "low"), ("writing", "low"),
+                                   ("research", "high"), ("development", "high"), ("computer", "high")):
+                cfg.data["work_mode"] = mode
+                self.assertEqual(resolve_reasoning_effort(cfg), expected)
+                self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"reasoning_effort": expected}})
             cfg.data["thinking"] = False
             self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"enable_thinking": False}})
             model = cfg.model(key)
-            self.assertTrue(model.get("embedded_mtp"))
+            self.assertEqual(cfg.backend(key), "strata")
+            self.assertEqual(model["strata"]["engine"], "poly")
+            self.assertEqual(model["strata"]["reasoning_loop_recovery"], "recover")
             self.assertTrue(model.get("uses_system_ram"))
-            self.assertIn("--cache-ram", model.get("server_args", []))
+            self.assertEqual(cfg.model_root(key), cfg.path("paths.models_dir"))
+        # Non-Qwen4 models keep xhigh under "auto" so existing defaults stay unchanged.
+        cfg.data["default_model"] = "q5"
+        cfg.data["thinking"] = True
+        cfg.data["reasoning_effort"] = "auto"
+        cfg.data["work_mode"] = "discussion"
+        self.assertEqual(resolve_reasoning_effort(cfg), "xhigh")
         # Both variants share the same directory and vision projector with distinct receipts.
         iq4, q5 = cfg.model("qwen4_iq4"), cfg.model("qwen4_q5")
         self.assertEqual(iq4["download_dir"], q5["download_dir"])
         self.assertEqual(cfg.mmproj_file("qwen4_iq4"), cfg.mmproj_file("qwen4_q5"))
         self.assertNotEqual(receipt_file(Path("d"), iq4), receipt_file(Path("d"), q5))
+
+    def test_auto_thinking_in_application_service_and_effort_aware_loop_guard(self):
+        from fastapi.testclient import TestClient
+        from harness.application import ApplicationService
+        from harness.llm import ReasoningLoopGuard
+        from harness.web_api import create_app
+        from tests import test_workspace as helpers
+
+        tmp = Path(tempfile.mkdtemp(prefix="marvin-auto-think-"))
+        self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
+        cfg = _make_cfg(tmp)
+        service = ApplicationService(cfg, llm_factory=helpers.Model, manage_model=False)
+        self.addCleanup(lambda: (service.close(), service.models.wait(2)))
+        client = TestClient(create_app(cfg, service=service))
+        # /api/settings accepts "auto" and persists it.
+        client.patch("/api/settings", json={"model": "qwen4_q5", "thinking": "auto"}).raise_for_status()
+        self.assertEqual(service.preferences["thinking"], "auto")
+        disc = service.new_session(work_mode="discussion")
+        dev = service.new_session(work_mode="development")
+        self.assertEqual(service.config_for(disc).data["reasoning_effort"], "low")
+        self.assertEqual(service.config_for(dev).data["reasoning_effort"], "high")
+        # Explicit xhigh overrides auto in every mode.
+        self.assertEqual(service.config_for(disc, {"thinking": "xhigh"}).data["reasoning_effort"], "xhigh")
+        # Classic Qwen3.8 Q5 resolves auto to xhigh.
+        self.assertEqual(service.config_for(disc, {"model": "q5", "thinking": "auto"}).data["reasoning_effort"], "xhigh")
+
+        # Effort-aware ReasoningLoopGuard: low catches non-verbatim self-doubt circling and soft cap,
+        # while explicit xhigh never triggers a length cap on non-repeating thought.
+        low_guard = ReasoningLoopGuard.for_effort("low")
+        triggered = False
+        for i in range(120):
+            if low_guard.feed(f"Wait, let me double-check assumption #{i}. Actually, hold on — checking unique variant {i * 19} carefully. "):
+                triggered = True
+                break
+        self.assertTrue(triggered)
+        self.assertEqual(low_guard.reason, "circling")
+
+        cap_guard = ReasoningLoopGuard.for_effort("low")
+        for i in range(250):
+            if cap_guard.feed(f"Step {i}: analyzing unique factor {i * 17} without repeating anything. "):
+                break
+        self.assertTrue(cap_guard.triggered)
+        self.assertEqual(cap_guard.reason, "overthinking")
+
+        xhigh_guard = ReasoningLoopGuard.for_effort("xhigh")
+        for i in range(600):
+            self.assertFalse(xhigh_guard.feed(f"Wait, step {i}: distinct reasoning clause #{i * 31}. "))
+        self.assertFalse(xhigh_guard.triggered)
 
 
 if __name__ == "__main__":

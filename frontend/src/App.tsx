@@ -1515,23 +1515,26 @@ export function App() {
                     </button>
                     <select
                       aria-label={tr("Thinking")}
+                      title={tr("Auto adjusts reasoning depth by work mode (Light in Discussion/Writing, Balanced in Research/Development/Computer on Qwen 4).")}
                       value={app.preferences.thinking}
                       onChange={(e) =>
                         settings({ thinking: e.target.value }).catch(error)
                       }
                     >
-                      {(["xhigh", "medium", "low", "off"] as const).map(
+                      {(["auto", "xhigh", "medium", "low", "off"] as const).map(
                         (value) => (
                           <option key={value} value={value}>
                             {tr("Thinking")}:{" "}
                             {tr(
-                              value === "xhigh"
-                                ? "Deep"
-                                : value === "medium"
-                                  ? "Balanced"
-                                  : value === "low"
-                                    ? "Light"
-                                    : "None",
+                              value === "auto"
+                                ? "Auto"
+                                : value === "xhigh"
+                                  ? "Deep"
+                                  : value === "medium"
+                                    ? "Balanced"
+                                    : value === "low"
+                                      ? "Light"
+                                      : "None",
                             )}
                           </option>
                         ),

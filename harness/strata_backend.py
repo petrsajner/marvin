@@ -36,7 +36,17 @@ UNLOAD_TIMEOUT = 120   # Seconds; the engine frees tens of gigabytes of pinned R
 LOG_TAIL_BYTES = 65536
 
 
-def program_dir(cfg: Config) -> Path:
+def is_poly(cfg: Config, key: str | None = None) -> bool:
+    """Whether `key` runs on the PolyStrata engine (strata-poly) rather than classic Strata."""
+    try:
+        return str(settings(cfg, key or cfg.model_key()).get("engine") or "").lower() == "poly"
+    except KeyError:
+        return False
+
+
+def program_dir(cfg: Config, key: str | None = None) -> Path:
+    if is_poly(cfg, key):
+        return cfg.path("paths.polystrata_dir")
     return cfg.path("paths.strata_dir")
 
 
@@ -44,21 +54,38 @@ def data_dir(cfg: Config) -> Path:
     return cfg.path("paths.strata_data_dir")
 
 
-def python_exe(cfg: Config) -> Path:
-    venv = program_dir(cfg) / ".venv"
+def python_exe(cfg: Config, key: str | None = None) -> Path:
+    venv = program_dir(cfg, key) / ".venv"
     return venv / ("Scripts/python.exe" if WINDOWS else "bin/python")
 
 
-def server_script(cfg: Config) -> Path:
-    return program_dir(cfg) / "serve" / "server.py"
+def server_script(cfg: Config, key: str | None = None) -> Path:
+    return program_dir(cfg, key) / "serve" / "server.py"
 
 
-def engine_exe(cfg: Config) -> Path:
-    return program_dir(cfg) / "engine" / ("strata.exe" if WINDOWS else "strata")
+def engine_exe(cfg: Config, key: str | None = None) -> Path:
+    if is_poly(cfg, key):
+        return program_dir(cfg, key) / "engine-poly" / ("strata-poly.exe" if WINDOWS else "strata-poly")
+    return program_dir(cfg, key) / "engine" / ("strata.exe" if WINDOWS else "strata")
 
 
-def vision_exe(cfg: Config) -> Path:
-    return program_dir(cfg) / "engine" / ("strata-vision.exe" if WINDOWS else "strata-vision")
+def vision_exe(cfg: Config, key: str | None = None) -> Path:
+    if is_poly(cfg, key):
+        return program_dir(cfg, key) / "engine-poly" / ("strata-vision.exe" if WINDOWS else "strata-vision")
+    return program_dir(cfg, key) / "engine" / ("strata-vision.exe" if WINDOWS else "strata-vision")
+
+
+def expert_profile_path(cfg: Config, key: str) -> Path:
+    if is_poly(cfg, key):
+        return run_dir(cfg) / f"strata-{key}-expert-profile.txt"
+    return program_dir(cfg, key) / settings(cfg, key).get("expert_profile", "data/expert-profile.bin")
+
+
+def tokenizer_dir(cfg: Config, key: str) -> Path:
+    s = settings(cfg, key)
+    if is_poly(cfg, key):
+        return cfg.model_root(key) / s.get("tokenizer", "Qwen4-35B-A3B/tokenizer")
+    return data_dir(cfg) / s["pack"] / "tokenizer"
 
 
 def run_dir(cfg: Config) -> Path:
@@ -87,9 +114,9 @@ def settings(cfg: Config, key: str) -> dict:
     return cfg.model(key).get("strata") or {}
 
 
-def lib_dirs(cfg: Config) -> list[str]:
-    """Folders with the CUDA libraries the prebuilt engine loads: its BUILD.json's, engine/, else the venv's NVIDIA wheels."""
-    engine = engine_exe(cfg).parent
+def lib_dirs(cfg: Config, key: str | None = None) -> list[str]:
+    """Folders with the CUDA libraries the prebuilt engine loads: its BUILD.json's, engine/, shared llama CUDA 13 DLLs, else the venv's NVIDIA wheels."""
+    engine = engine_exe(cfg, key).parent
     try:
         meta = json.loads((engine / "BUILD.json").read_text(encoding="utf-8"))
         listed = meta.get("lib_dirs") or meta.get("cuda_dirs") or []
@@ -98,9 +125,23 @@ def lib_dirs(cfg: Config) -> list[str]:
     except (OSError, ValueError, TypeError, AttributeError):
         pass
     pattern = "cublas64_13.dll" if WINDOWS else "libcublas.so.13*"
-    if any(engine.glob(pattern)):
+    if engine.is_dir() and any(engine.glob(pattern)):
         return [str(engine)]
-    venv = program_dir(cfg) / ".venv"
+    if is_poly(cfg, key):
+        # PolyStrata ships only its engine binaries (~90 MB) and reuses Marvin's
+        # existing CUDA 13 runtime DLLs from runtime/llama (or classic Strata).
+        llama_exe = cfg.llama_server_exe()
+        if llama_exe is not None and any(llama_exe.parent.glob(pattern)):
+            return [str(llama_exe.parent)]
+        llama_dir = cfg.path("paths.llama_dir")
+        if llama_dir.is_dir():
+            hit = next(iter(sorted(llama_dir.rglob(pattern))), None)
+            if hit is not None:
+                return [str(hit.parent)]
+        classic_engine = cfg.path("paths.strata_dir") / "engine"
+        if classic_engine.is_dir() and any(classic_engine.glob(pattern)):
+            return [str(classic_engine)]
+    venv = program_dir(cfg, key) / ".venv"
     dirs: list[str] = []
     for site in (venv / "Lib" / "site-packages", *sorted((venv / "lib").glob("python3*/site-packages"))):
         nvidia = site / "nvidia"
@@ -125,32 +166,53 @@ def pool_workers(hardware) -> int | None:
     return max(1, performance - 1 + efficiency // 2)
 
 
+def vision_mode(cfg: Config, key: str) -> str:
+    profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+    return str(profile.get("vision") or settings(cfg, key).get("vision", "gpu"))
+
+
 def uses_vision(cfg: Config, key: str) -> bool:
     mmproj = cfg.mmproj_file(key)
-    return settings(cfg, key).get("vision", "gpu") in ("gpu", "cpu") and mmproj is not None and mmproj.exists()
+    return vision_mode(cfg, key) in ("gpu", "cpu") and mmproj is not None and mmproj.exists()
 
 
 def runtime_problems(cfg: Config, key: str) -> list[str]:
     """What the Strata program folder lacks for a launch; checked before any model download."""
-    needed = [("the Python environment", python_exe(cfg)), ("the server", server_script(cfg)),
-              ("the engine", engine_exe(cfg)),
-              ("the expert profile", program_dir(cfg) / settings(cfg, key).get("expert_profile",
-                                                                                "data/expert-profile.bin"))]
+    needed = [("the Python environment", python_exe(cfg, key)),
+              ("the server", server_script(cfg, key)),
+              ("the engine", engine_exe(cfg, key))]
+    if not is_poly(cfg, key):
+        needed.append(("the expert profile", expert_profile_path(cfg, key)))
     return [f"{label}: {path}" for label, path in needed if not path.exists()]
 
 
 def dflash2_pack(cfg: Config, key: str) -> Path | None:
-    """Path to the tuned DFlash2 drafter pack if configured and present on disk."""
+    """Path to the tuned DFlash2 drafter pack/directory if configured and present on disk."""
     rel = settings(cfg, key).get("dflash2")
     if not rel:
         return None
+    if is_poly(cfg, key):
+        profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+        if str(profile.get("draft") or "").lower() in ("mtp", "none", "off"):
+            return None
+        path = cfg.model_root(key) / rel
+        return path if (path / "model.safetensors").is_file() and (path / "config.json").is_file() else None
     path = data_dir(cfg) / rel
     return path if path.is_file() else None
 
 
 def model_problems(cfg: Config, key: str) -> list[str]:
     """What the Strata data folder lacks for a launch, once the weights are verified."""
-    s, data = settings(cfg, key), data_dir(cfg)
+    s = settings(cfg, key)
+    if is_poly(cfg, key):
+        profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+        needed = [("the model weights", cfg.model_file(key)),
+                  ("the model tokenizer", tokenizer_dir(cfg, key) / "vocab.json")]
+        if str(profile.get("draft") or "dflash2").lower() == "dflash2" and s.get("dflash2"):
+            if dflash2_pack(cfg, key) is None:
+                needed.append(("the DFlash2 drafter", cfg.model_root(key) / s["dflash2"] / "model.safetensors"))
+        return [f"{label}: {path}" for label, path in needed if not path.exists()]
+    data = data_dir(cfg)
     needed = [("the model weights", cfg.model_file(key)), ("the n-gram table", data / s["ple_gguf"]),
               ("the prepared weights index", data / s["pack"] / "native_experts.txt"),
               ("the pack's tokenizer", data / s["pack"] / "tokenizer" / "vocab.json")]
@@ -175,6 +237,20 @@ def placement(cfg: Config, key: str) -> dict:
     pin; a fixed cache is."""
     frozen = cfg.data.get("_recovery_placement", {})
     profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+    if is_poly(cfg, key):
+        reserve = int(profile.get("vram_reserve_mib") or settings(cfg, key).get("vram_reserve_mib", 1100))
+        if frozen.get("model") == key:
+            return {"model": key, "vram_reserve_mib": int(frozen.get("vram_reserve_mib", reserve))}
+        # When the user manually constrains hardware.vram_gb below the physical GPU,
+        # increase --vram-reserve-mib by the delta so strata-poly's VRAM pool obeys the cap.
+        vram_setting = (cfg.data.get("hardware", {}) or {}).get("vram_gb", "auto")
+        if vram_setting != "auto":
+            from harness.gpu import effective_vram_gb, vram_total_gb
+            detected = vram_total_gb()
+            budget = effective_vram_gb(cfg)
+            if detected and budget and budget < detected - 0.5:
+                reserve += int(round((detected - budget) * 1024))
+        return {"model": key, "vram_reserve_mib": reserve}
     reserve = int(profile.get("vram_reserve_mib") or settings(cfg, key).get("vram_reserve_mib", 700))
     if frozen.get("model") == key:
         cache = frozen.get("expert_cache_slots") or frozen.get("expert_cache") or "auto"
@@ -183,11 +259,29 @@ def placement(cfg: Config, key: str) -> dict:
 
 
 def engine_args(cfg: Config, key: str, context: int, where: dict, hardware=None) -> list[str]:
-    s, data = settings(cfg, key), data_dir(cfg)
+    s = settings(cfg, key)
+    profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+    if is_poly(cfg, key):
+        args = [
+            "--model", str(cfg.model_file(key)),
+            "--max-context", str(int(context)),
+            "--expert-profile", str(expert_profile_path(cfg, key)),
+            "--vram-pool",
+            "--vram-reserve-mib", str(where.get("vram_reserve_mib", s.get("vram_reserve_mib", 1100))),
+        ]
+        args += [str(a) for a in profile.get("engine_args", [])]
+        df2 = dflash2_pack(cfg, key)
+        if df2 is not None:
+            args += ["--draft-model", str(df2)]
+        threads = pool_workers(hardware)
+        if threads:
+            args += ["--threads", str(threads)]
+        return args
+    data = data_dir(cfg)
     args = ["--pack", str(data / s["pack"]),
             "--native", str(cfg.model_file(key)),
             "--ple-gguf", str(data / s["ple_gguf"]),
-            "--expert-profile", str(program_dir(cfg) / s.get("expert_profile", "data/expert-profile.bin")),
+            "--expert-profile", str(expert_profile_path(cfg, key)),
             "--expert-cache", str(where.get("expert_cache", "auto")),
             "--prefill", "auto"]
     df2 = dflash2_pack(cfg, key)
@@ -195,7 +289,7 @@ def engine_args(cfg: Config, key: str, context: int, where: dict, hardware=None)
         args += ["--draft", "dflash2",
                  "--draft-model", str(df2),
                  "--draft-fallback", "none"]
-        vocab = program_dir(cfg) / s.get("draft_vocab", "data/draft_vocab.bin")
+        vocab = program_dir(cfg, key) / s.get("draft_vocab", "data/draft_vocab.bin")
         if vocab.is_file():
             args += ["--mtp-draft-vocab", str(vocab)]
         args += ["--spec", str(s.get("dflash2_spec", 6)),
@@ -208,7 +302,6 @@ def engine_args(cfg: Config, key: str, context: int, where: dict, hardware=None)
              "--kv", str(s.get("kv", "int8"))]
     if s.get("resident_experts"):
         args.append("--resident-experts")
-    profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
     args += [str(a) for a in profile.get("engine_args", [])]
     if uses_vision(cfg, key):
         args.append("--vision")
@@ -221,34 +314,45 @@ def engine_args(cfg: Config, key: str, context: int, where: dict, hardware=None)
 
 def build_config(cfg: Config, key: str, context: int, where: dict, hardware=None) -> dict:
     """The server config, in the format of the strata-<model>.json Strata's setup writes."""
-    s, data = settings(cfg, key), data_dir(cfg)
-    config = {"exe": str(engine_exe(cfg)),
+    s = settings(cfg, key)
+    poly = is_poly(cfg, key)
+    vmode = vision_mode(cfg, key)
+    config = {"exe": str(engine_exe(cfg, key)),
               "args": engine_args(cfg, key, context, where, hardware),
-              "cwd": str(program_dir(cfg)),
-              "tokenizer": str(data / s["pack"] / "tokenizer"),
+              "cwd": str(program_dir(cfg, key)),
+              "tokenizer": str(tokenizer_dir(cfg, key)),
               "model_name": s.get("model_name", key),
               "log": str(engine_log(cfg, key)),
-              "lib_dirs": lib_dirs(cfg),
+              "lib_dirs": lib_dirs(cfg, key),
               "port": int(cfg.data["server"]["port"]),
               "open_browser": False}
+    if s.get("arch"):
+        config["arch"] = s["arch"]
+    if s.get("reasoning_loop_recovery"):
+        config["reasoning_loop_recovery"] = s["reasoning_loop_recovery"]
     df2 = dflash2_pack(cfg, key)
     if df2 is not None:
         config["drafting"] = "dflash2"
-        config["user_args"] = ["--draft-model", str(df2)]
+        if not poly:
+            config["user_args"] = ["--draft-model", str(df2)]
+    elif poly:
+        profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+        if str(profile.get("draft") or "").lower() == "mtp":
+            config["drafting"] = "mtp"
     if s.get("effort_position"):
         config["effort_position"] = s["effort_position"]
     if uses_vision(cfg, key):
-        config["vision"] = {"exe": str(vision_exe(cfg)), "mmproj": str(cfg.mmproj_file(key)),
-                            "model": str(cfg.model_file(key)), "gpu": s.get("vision", "gpu") == "gpu",
+        config["vision"] = {"exe": str(vision_exe(cfg, key)), "mmproj": str(cfg.mmproj_file(key)),
+                            "model": str(cfg.model_file(key)), "gpu": vmode == "gpu",
                             "max_tokens": int(s.get("vision_max_tokens", 1024))}
-        if s.get("vision") == "cpu":
+        if vmode == "cpu":
             config["vision"]["threads"] = max(1, (os.cpu_count() or 8) // 2)
     return config
 
 
 def server_argv(cfg: Config, key: str) -> list[str]:
     srv = cfg.data["server"]
-    return [str(python_exe(cfg)), str(server_script(cfg)), "--engine", "strata",
+    return [str(python_exe(cfg, key)), str(server_script(cfg, key)), "--engine", "strata",
             "--config", str(config_path(cfg, key)), "--host", str(srv["host"]), "--port", str(srv["port"])]
 
 
@@ -286,7 +390,7 @@ def prepare(cfg: Config, key: str, context: int, hardware=None) -> Prepared:
     # Defaults saved from Strata's web page would fill in what Marvin's requests leave out.
     shared_settings_path(cfg, key).unlink(missing_ok=True)
     log = engine_log(cfg, key)
-    return Prepared(server_argv(cfg, key), program_dir(cfg), server_env(), config, where,
+    return Prepared(server_argv(cfg, key), program_dir(cfg, key), server_env(), config, where,
                     run={"backend": "strata", "engine_log": str(log),
                          "engine_log_offset": log.stat().st_size if log.exists() else 0})
 
@@ -311,8 +415,8 @@ def owns_process(cfg: Config, key: str, proc) -> bool:
         index = argv.index(flag) if flag in argv else -1
         return argv[index + 1] if 0 <= index < len(argv) - 1 else None
 
-    return (_same_path(exe, python_exe(cfg))
-            and any(_same_path(arg, server_script(cfg)) for arg in argv[1:])
+    return (_same_path(exe, python_exe(cfg, key))
+            and any(_same_path(arg, server_script(cfg, key)) for arg in argv[1:])
             and _same_path(value("--config"), config_path(cfg, key))
             and value("--port") == str(cfg.data["server"]["port"]))
 

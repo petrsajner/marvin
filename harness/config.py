@@ -90,7 +90,7 @@ DEFAULTS: dict[str, Any] = {
         "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "presence_penalty": 1.5},
     },
     "thinking": True,
-    "reasoning_effort": "xhigh",   # xhigh | medium | low (Qwen reasoning effort)
+    "reasoning_effort": "auto",    # auto | xhigh | medium | low (Qwen reasoning effort)
     "agent": {
         "mode": "agent",
         "autonomy": "supervised",
@@ -142,8 +142,9 @@ DEFAULTS: dict[str, Any] = {
         "models_dir": "runtime/models",
         "sessions_dir": "sessions",
         # Strata's program folder (serve/, data/, engine/, .venv) and its data
-        # folder (models/, packs/, mtp/).
+        # folder (models/, packs/, mtp/). PolyStrata lives alongside it for Qwen4.
         "strata_dir": "runtime/strata",
+        "polystrata_dir": "runtime/polystrata",
         "strata_data_dir": "runtime/models/strata",
         # Infernix's program folder (infernix-serve.exe, chat_templates/) and
         # its model artifacts (Blackwell RTX 50-series only).
@@ -266,6 +267,9 @@ class Config:
 
     def model_root(self, key: str | None = None) -> Path:
         """The folder a model's file, projector and download paths are relative to."""
+        explicit = self.model(key).get("models_root")
+        if explicit:
+            return self.path(str(explicit))
         backend = self.backend(key)
         if backend == "strata":
             return self.path("paths.strata_data_dir")

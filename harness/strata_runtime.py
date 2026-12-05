@@ -52,6 +52,23 @@ LOCK = ROOT / "requirements-strata-py312.lock"
 BUNDLED = ROOT / "runtime" / "strata-offline"
 MARKER = ".marvin-strata.json"
 DRAFT_VOCAB = "draft_vocab.bin"      # Strata setup's default subset for the draft head
+
+# PolyStrata (simplexai-labs/PolyStrata) serves Qwen4-35B-A3B natively with
+# DFlash2 and --vram-pool alongside classic Strata v0.2.17 (Flash-Next).
+POLY_VERSION = "0.2.20-poly.10-hotfix"
+POLY_ENGINE_VERSION = "0.1.66"
+POLY_SOURCE = {
+    "url": f"https://github.com/simplexai-labs/PolyStrata/archive/refs/tags/v{POLY_VERSION}.zip",
+    "name": "polystrata-source.zip", "subtree": "terminal/", "strip_subtree": True,
+    "content": "9b9a797e33c2272c04e9e68ec14458a0a8cf306b82cac542be58f9f878868f1e",
+}
+POLY_ENGINE = {
+    "url": f"https://github.com/simplexai-labs/PolyStrata/releases/download/v{POLY_VERSION}/strata-poly-windows-x64-ba2ae79b8a871167.zip",
+    "name": "strata-poly-windows-x64-ba2ae79b8a871167.zip",
+    "sha256": "b06e211d0471cafe0e1afe3cb228fbc7453e6a2e0810b843b15eb290cc530297",
+}
+POLY_BUNDLED = ROOT / "runtime" / "polystrata-offline"
+POLY_MARKER = ".marvin-polystrata.json"
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 
@@ -77,12 +94,12 @@ def _check(path: Path, spec: dict) -> bool:
         return False
 
 
-def _fetch(spec: dict, cache: Path, *, cancelled=None, progress=print) -> Path:
+def _fetch(spec: dict, cache: Path, *, bundled_dir: Path | None = None, cancelled=None, progress=print) -> Path:
     import requests
     path = cache / spec["name"]
     if path.is_file() and _check(path, spec):
         return path
-    bundled = BUNDLED / spec["name"]
+    bundled = (bundled_dir or BUNDLED) / spec["name"]
     if bundled.is_file() and _check(bundled, spec):
         return bundled
     progress(f"Downloading {spec['url']}")
@@ -181,9 +198,9 @@ def _run(argv: list, *, cwd: Path, env: dict | None = None, cancelled=None, prog
         raise RuntimeError(f"{what} failed (exit code {code}): " + " | ".join(tail[-4:]))
 
 
-def tool_env(cfg: Config) -> dict:
+def tool_env(cfg: Config, key: str | None = None) -> dict:
     env = strata_backend.server_env()
-    env["STRATA_GGUF_PY"] = str(strata_backend.program_dir(cfg) / "third_party" / "llama.cpp" / "gguf-py")
+    env["STRATA_GGUF_PY"] = str(strata_backend.program_dir(cfg, key) / "third_party" / "llama.cpp" / "gguf-py")
     return env
 
 
@@ -191,9 +208,10 @@ def _lock_digest() -> str:
     return sha256(LOCK)
 
 
-def installed_record(cfg: Config) -> dict:
+def installed_record(cfg: Config, key: str | None = None) -> dict:
+    marker = POLY_MARKER if strata_backend.is_poly(cfg, key) else MARKER
     try:
-        return json.loads((strata_backend.program_dir(cfg) / MARKER).read_text(encoding="utf-8"))
+        return json.loads((strata_backend.program_dir(cfg, key) / marker).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -203,8 +221,9 @@ def runtime_current(cfg: Config, key: str) -> bool:
     installed it, the pinned version. A folder Strata's setup prepared has no record and is kept."""
     if strata_backend.runtime_problems(cfg, key):
         return False
-    record = installed_record(cfg)
-    return not record or (record.get("version") == VERSION and record.get("lock") == _lock_digest())
+    record = installed_record(cfg, key)
+    expected = POLY_VERSION if strata_backend.is_poly(cfg, key) else VERSION
+    return not record or (record.get("version") == expected and record.get("lock") == _lock_digest())
 
 
 def install(cfg: Config, *, cancelled=None, progress=print, on_phase=None) -> Path:
@@ -271,19 +290,114 @@ def _driver_version() -> int | None:
         return None
 
 
+def _offline_wheels() -> Path | None:
+    for folder in (POLY_BUNDLED / "wheels", BUNDLED / "wheels"):
+        if folder.is_dir() and any(folder.glob("*.whl")):
+            return folder
+    return None
+
+
+def install_poly(cfg: Config, *, cancelled=None, progress=print, on_phase=None) -> Path:
+    """Stage the pinned PolyStrata engine, server, tools and Python environment, check and activate them."""
+    target = cfg.path("paths.polystrata_dir")
+    runtime = cfg.path("paths.runtime_dir")
+    cache = runtime / "runtime-archives" / f"polystrata-{POLY_VERSION}"
+    cache.mkdir(parents=True, exist_ok=True)
+    if on_phase:
+        on_phase("downloading")
+    archives = {
+        "source": _fetch(POLY_SOURCE, cache, bundled_dir=POLY_BUNDLED, cancelled=cancelled, progress=progress),
+        "engine": _fetch(POLY_ENGINE, cache, bundled_dir=POLY_BUNDLED, cancelled=cancelled, progress=progress),
+    }
+    if on_phase:
+        on_phase("preparing")
+    stage = runtime / "polystrata-candidates" / f"{POLY_VERSION}-{time.time_ns()}"
+    stage.mkdir(parents=True)
+    try:
+        progress(f"Preparing the PolyStrata model engine {POLY_VERSION}")
+        _extract_stripped(archives["source"], stage, POLY_SOURCE.get("subtree", ""),
+                          strip_subtree=bool(POLY_SOURCE.get("strip_subtree")))
+        (stage / "engine-poly").mkdir(exist_ok=True)
+        _extract_engine(archives["engine"], stage / "engine-poly")
+        venv_python = stage / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        _run([_base_python(), "-m", "venv", stage / ".venv"], cwd=stage, cancelled=cancelled, progress=progress,
+             what="Creating the PolyStrata Python environment")
+        wheels = _offline_wheels()
+        offline = ["--no-index", "--find-links", wheels] if wheels else []
+        _run([venv_python, "-m", "pip", "install", "--require-hashes", "--no-deps", "--disable-pip-version-check",
+              "--no-input", *offline, "-r", LOCK], cwd=stage, cancelled=cancelled, progress=progress,
+             what="Installing the PolyStrata Python packages")
+        build = json.loads((stage / "engine-poly" / "BUILD.json").read_text(encoding="utf-8"))
+        if build.get("version") != POLY_ENGINE_VERSION:
+            raise RuntimeError(
+                f"The downloaded PolyStrata engine reports version {build.get('version')}, not {POLY_ENGINE_VERSION}.")
+        cuda_roots = (stage / "engine-poly", cfg.path("paths.llama_dir"),
+                      cfg.path("paths.strata_dir") / "engine", stage / ".venv")
+        has_cublas = any(root.is_dir() and any(root.rglob("cublas64_13.dll")) for root in cuda_roots)
+        if not has_cublas:
+            raise RuntimeError("CUDA 13 libraries (cublas64_13.dll) were not found in runtime/llama or engine-poly.")
+        driver = _driver_version()
+        if driver and driver < 580:
+            progress(f"[WARNING] The NVIDIA driver is {driver}; the engine needs 580 or newer (CUDA 13).")
+        (stage / POLY_MARKER).write_text(json.dumps({
+            "version": POLY_VERSION, "engine_version": POLY_ENGINE_VERSION, "source": POLY_SOURCE["url"],
+            "engine": POLY_ENGINE["sha256"], "lock": _lock_digest(),
+            "python": str(_base_python()), "installed": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }, indent=2), encoding="utf-8")
+        if cancelled and cancelled():
+            raise InterruptedError("Model preparation cancelled")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        backup = activate_runtime(stage, target)
+        if backup:
+            progress(f"Previous PolyStrata engine preserved at {backup}")
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    return target
+
+
 def ensure_runtime(cfg: Config, key: str, *, cancelled=None, progress=print, on_phase=None) -> None:
     if not runtime_current(cfg, key):
-        install(cfg, cancelled=cancelled, progress=progress, on_phase=on_phase)
+        if strata_backend.is_poly(cfg, key):
+            install_poly(cfg, cancelled=cancelled, progress=progress, on_phase=on_phase)
+        else:
+            install(cfg, cancelled=cancelled, progress=progress, on_phase=on_phase)
 
 
 def _mtp_complete(rt: Path) -> bool:
     return all((rt / name).is_file() for name in ("experts.bin", "dense.bin", "dense.txt"))
 
 
-def prepare_model(cfg: Config, key: str, *, cancelled=None, progress=print, on_phase=None) -> None:
-    """The pack and the MTP draft layer for a model whose weights are verified."""
-    settings, data = strata_backend.settings(cfg, key), strata_backend.data_dir(cfg)
-    program, python, env = strata_backend.program_dir(cfg), strata_backend.python_exe(cfg), tool_env(cfg)
+def prepare_model(cfg: Config, key: str, *, cancelled=None, progress=print, on_phase=None,
+                  on_download_progress=None) -> None:
+    """Prepare derived files for a Strata or PolyStrata model whose weights are verified."""
+    settings = strata_backend.settings(cfg, key)
+    program, python, env = strata_backend.program_dir(cfg, key), strata_backend.python_exe(cfg, key), tool_env(cfg, key)
+    if strata_backend.is_poly(cfg, key):
+        tok = strata_backend.tokenizer_dir(cfg, key)
+        if not (tok / "vocab.json").is_file() or not (tok / "chat_template.jinja").is_file():
+            if on_phase:
+                on_phase("preparing")
+            progress(f"Extracting model tokenizer into {tok}")
+            tok.parent.mkdir(parents=True, exist_ok=True)
+            _run([python, program / "tools" / "strata_tokenizer.py",
+                  "--gguf", cfg.model_file(key), "--out", tok.parent],
+                 cwd=program, env=env, cancelled=cancelled, progress=progress,
+                 what="Extracting the model tokenizer")
+        profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+        catalog_name = settings.get("dflash2_catalog")
+        if catalog_name and str(profile.get("draft") or "dflash2").lower() == "dflash2":
+            from harness import model_catalog
+            from harness.model_files import download_pinned_model, model_ready
+            spec = getattr(model_catalog, str(catalog_name), None)
+            if spec and not model_ready(cfg.model_root(key), spec):
+                if on_phase:
+                    on_phase("downloading")
+                progress("Downloading the DFlash2 drafter for faster answers")
+                download_pinned_model(cfg.model_root(key), spec, should_stop=cancelled,
+                                      on_progress=on_download_progress, on_phase=on_phase)
+        return
+    data = strata_backend.data_dir(cfg)
     pack = data / settings["pack"]
     if not (pack / "native_experts.txt").is_file() or not (pack / "tokenizer" / "vocab.json").is_file():
         if on_phase:

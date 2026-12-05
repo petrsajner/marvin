@@ -20,6 +20,7 @@ class AssistantResult:
     tool_calls: list[dict] = field(default_factory=list)
     stopped: bool = False
     reasoning_loop_detected: bool = False
+    reasoning_loop_reason: str = ""
     usage: dict = field(default_factory=dict)
 
     @property
@@ -27,20 +28,56 @@ class AssistantResult:
         return bool(self.tool_calls)
 
 
+_BASE_SELF_DOUBT_PATTERN = (
+    r"(?:^|[\n.!?]\s*)(?:"
+    r"wait\b|hold on\b|actually[, ]|on second thought\b|no[, ] wait\b|hmm\b|"
+    r"let me (?:re-?check|re-?read|double[- ]check|reconsider|verify again|think again)\b)"
+)
+
+
+def _self_doubt_regex() -> re.Pattern[str]:
+    from harness.i18n import locale_data
+    extra = str(locale_data("thinking_circling_pattern", "") or "").strip()
+    pattern = f"{_BASE_SELF_DOUBT_PATTERN}|{extra}" if extra else _BASE_SELF_DOUBT_PATTERN
+    return re.compile(pattern, re.IGNORECASE)
+
+
 class ReasoningLoopGuard:
-    """Detect pathological verbatim repetition inside a local model's <think> stream.
+    """Detect runaway or repetitive reasoning inside a local model's <think> stream.
 
-    Activates only after substantial reasoning (>= min_chars) and requires multiple
-    consecutive identical windows so genuine deep reasoning is never interrupted."""
+    Always detects 4x consecutive verbatim repetition after `min_chars`.
+    When configured via `for_effort()` for `low`, `medium`, or `high` effort,
+    also detects non-verbatim self-doubt circling and enforces a generous soft
+    character ceiling so fast modes never stall in multi-minute overthinking.
+    Explicit `xhigh` (Deep) keeps only the exact verbatim-loop detector."""
 
-    def __init__(self, *, min_chars: int = 6000, window: int = 180, repeats: int = 4) -> None:
+    _DOUBT_RE: re.Pattern[str] | None = None
+
+    def __init__(self, *, min_chars: int = 6000, window: int = 180, repeats: int = 4,
+                 max_chars: int = 0, doubt_min_chars: int = 0, max_doubts: int = 0) -> None:
         self.min_chars = min_chars
         self.window = window
         self.repeats = repeats
+        self.max_chars = max_chars
+        self.doubt_min_chars = doubt_min_chars
+        self.max_doubts = max_doubts
         self._buf = ""
         self._total = 0
         self._since_check = 0
+        self._doubt_tail = ""
+        self._doubt_count = 0
         self.triggered = False
+        self.reason = ""
+
+    @classmethod
+    def for_effort(cls, effort: str | None) -> ReasoningLoopGuard:
+        if effort == "low":
+            return cls(min_chars=4000, window=180, repeats=4,
+                       max_chars=9000, doubt_min_chars=4500, max_doubts=10)
+        if effort in ("medium", "high"):
+            return cls(min_chars=6000, window=180, repeats=4,
+                       max_chars=26000, doubt_min_chars=12000, max_doubts=18)
+        return cls()
 
     def feed(self, chunk: str) -> bool:
         if not chunk or self.triggered:
@@ -49,6 +86,23 @@ class ReasoningLoopGuard:
         self._since_check += len(chunk)
         keep = max(self.window * (self.repeats + 2), 2048)
         self._buf = (self._buf + chunk)[-keep:]
+        if self.max_doubts:
+            if ReasoningLoopGuard._DOUBT_RE is None:
+                ReasoningLoopGuard._DOUBT_RE = _self_doubt_regex()
+            prefix_len = len(self._doubt_tail)
+            combined = self._doubt_tail + chunk
+            for match in ReasoningLoopGuard._DOUBT_RE.finditer(combined):
+                if match.end() > prefix_len:
+                    self._doubt_count += 1
+            self._doubt_tail = combined[-48:]
+            if self._total >= self.doubt_min_chars and self._doubt_count >= self.max_doubts:
+                self.triggered = True
+                self.reason = "circling"
+                return True
+        if self.max_chars and self._total >= self.max_chars:
+            self.triggered = True
+            self.reason = "overthinking"
+            return True
         if self._total < self.min_chars or self._since_check < 120:
             return False
         self._since_check = 0
@@ -66,6 +120,7 @@ class ReasoningLoopGuard:
                 continue
             if tail[-span:] == unit * self.repeats:
                 self.triggered = True
+                self.reason = "verbatim"
                 return True
         return False
 
@@ -90,6 +145,32 @@ def _backend_fields(cfg: Config) -> dict:
     return {}
 
 
+def resolve_reasoning_effort(cfg: Config, raw_effort: str | None = None,
+                             *, work_mode: str | None = None) -> str | None:
+    """Resolve the active reasoning effort for the model and work mode.
+
+    "auto" looks up the model's `auto_reasoning_by_mode` map (e.g. Qwen4 uses
+    `low` for Discussion/Writing and `high` for Research/Development/Computer),
+    falling back to `xhigh` for models without a per-mode map so existing
+    behavior stays unchanged."""
+    if not cfg.data.get("thinking", True):
+        return None
+    model = cfg.model()
+    if not model.get("supports_reasoning_effort", True):
+        return None
+    effort = cfg.data.get("reasoning_effort") if raw_effort is None else raw_effort
+    if effort == "auto":
+        mode = str(work_mode or cfg.data.get("work_mode") or "discussion").strip().lower()
+        by_mode = model.get("auto_reasoning_by_mode") or {}
+        effort = by_mode.get(mode, "xhigh")
+    allowed = tuple(model.get("reasoning_efforts") or REASONING_EFFORTS)
+    if effort == "high" and "high" not in allowed and "xhigh" in allowed:
+        effort = "xhigh"
+    elif effort == "medium" and "medium" not in allowed and "high" in allowed:
+        effort = "high"
+    return effort if effort in allowed else None
+
+
 def _template_kwargs(cfg: Config) -> dict:
     """Configure thinking and reasoning effort through chat-template parameters."""
     if not cfg.data.get("thinking", True):
@@ -97,13 +178,8 @@ def _template_kwargs(cfg: Config) -> dict:
     model = cfg.model()
     if not model.get("supports_reasoning_effort", True):
         return {"chat_template_kwargs": {"enable_thinking": True}}
-    effort = cfg.data.get("reasoning_effort")
-    allowed = tuple(model.get("reasoning_efforts") or REASONING_EFFORTS)
-    if effort == "high" and "high" not in allowed and "xhigh" in allowed:
-        effort = "xhigh"
-    elif effort == "medium" and "medium" not in allowed and "high" in allowed:
-        effort = "high"
-    if effort in allowed:
+    effort = resolve_reasoning_effort(cfg)
+    if effort:
         return {"chat_template_kwargs": {"reasoning_effort": effort}}
     return {}
 
@@ -230,7 +306,7 @@ class LLMClient:
                may_abort_prefill: Callable[[], bool] | None = None) -> AssistantResult:
         """Stream a model response and return the assembled text and tool calls."""
         on_prompt_progress = on_prompt_progress or getattr(self, "on_prompt_progress", None)
-        s = dict(sampling or self.cfg.sampling())
+        s = dict(sampling or self.cfg.sampling(thinking))
         extra_body = _template_kwargs(self.cfg)
         if on_prompt_progress:
             extra_body["return_progress"] = True
@@ -260,7 +336,8 @@ class LLMClient:
         stop_started = None
         generation_started = False
         parser = ThinkStreamParser(on_text=on_text, on_reasoning=on_reasoning)
-        reasoning_guard = ReasoningLoopGuard()
+        effective_effort = None if thinking is False else resolve_reasoning_effort(self.cfg)
+        reasoning_guard = ReasoningLoopGuard.for_effort(effective_effort)
         if should_stop and should_stop():
             res.stopped = True
             return res
@@ -383,6 +460,7 @@ class LLMClient:
                         on_reasoning(r)
                     if reasoning_guard.feed(r):
                         res.reasoning_loop_detected = True
+                        res.reasoning_loop_reason = reasoning_guard.reason
                         break
                 if delta.content:
                     tp, rp = parser.feed(delta.content)
@@ -392,6 +470,7 @@ class LLMClient:
                         reasoning_parts.extend(rp)
                         if reasoning_guard.feed("".join(rp)):
                             res.reasoning_loop_detected = True
+                            res.reasoning_loop_reason = reasoning_guard.reason
                             break
                 for tc in delta.tool_calls or []:
                     if tc.index is None:
@@ -443,7 +522,7 @@ class LLMClient:
         """Make a non-streaming call for short requests.
 
         thinking=None follows configuration; False explicitly disables thinking for operations such as summarization."""
-        s = dict(sampling or self.cfg.sampling())
+        s = dict(sampling or self.cfg.sampling(thinking))
         extra_body: dict[str, Any] = {}
         if "top_k" in s:
             extra_body["top_k"] = s.pop("top_k")

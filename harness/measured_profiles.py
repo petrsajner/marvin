@@ -64,6 +64,7 @@ PROFILES_12GB_MEASUREMENT = "profiles-12gb-2026-11-22"
 INFERNIX_MEASUREMENT_ID = "infernix-profiles-2026-11-22"
 BONSAI25_MEASUREMENT = "bonsai25-profiles-2026-11-27"
 QWEN4_35B_MEASUREMENT = "qwen4-35b-profiles-2026-12-04"
+POLYSTRATA_QWEN4_MEASUREMENT = "polystrata-qwen4-2026-12-06"
 
 # Strata (docs/design/2026-10-05-strata-backend.md), approved by the owner on
 # 2026-10-07 from docs/design/strata-qualification-2026-10-07.md.
@@ -135,6 +136,40 @@ def strata_menu(rows):
                 context, gpu, ram, measured, mode=mode, kv_resident=kv_resident,
                 expert_cache=cache, measurement=measurement)
     return menu
+
+
+def polystrata_profile(context, gpu_class, measured, *, cache_type="q8_0", basinkv=False,
+                       vision="gpu", draft="dflash2", min_ram_gb=None,
+                       measurement=POLYSTRATA_QWEN4_MEASUREMENT):
+    """One measured PolyStrata placement for Qwen4-35B-A3B.
+
+    `--vram-pool` and `--vram-reserve-mib` are supplied by strata_backend.engine_args so
+    Windows never triggers DXGI pressure-guard thrashing. BasinKV profiles carry
+    `cache_type="basinkv"` so recovery stays within one KV mode and automatic selection
+    always prefers exact Q8 KV when both fit."""
+    if basinkv:
+        effective_cache = "basinkv"
+        engine_args = ["--basinkv"]
+        label = f"BasinKV · {context}k"
+    else:
+        effective_cache = cache_type
+        engine_args = ["--kv", cache_type] if cache_type != "f16" else []
+        label = f"{SHORT.get(cache_type, cache_type)} · {context}k"
+    spec = {
+        "cache_type": effective_cache,
+        "ctx_size": context * 1024,
+        "gpu_class": gpu_class,
+        "min_vram_gb": measured,
+        "label": label,
+        "measurement_id": measurement,
+        "engine_args": engine_args,
+        "vision": vision,
+        "draft": draft,
+        "vram_reserve_mib": AUTO_CACHE_VRAM_RESERVE_MIB,
+    }
+    if min_ram_gb:
+        spec["min_ram_gb"] = min_ram_gb
+    return spec
 
 PROFILES = {
     # The smallest quant. Covers 12 GB cards (all layers on GPU with CPU vision)
@@ -226,43 +261,32 @@ PROFILES = {
         "q8_0_96k": profile(96, 24, 21.923, cpu_vision=True),
         "q8_0_compact": profile(64, 24, 20.723, cpu_vision=True),
     },
-    # Qwen4-35B-A3B UD-IQ4_XS (Unsloth Dynamic 2.0, embedded MTP, mmap Engram on CPU).
-    # Measured 2026-12-04 on llama.cpp b12974 (docs/design/measurements/2026-12-04-qwen4-35b-phase0.json).
-    # Full VRAM on 32 GB (and up to 128k on 24 GB); --n-cpu-moe outperforms -cmoe/--moe-cache-mib
-    # by 1.5-2.7x on prefill across 12-24 GB cards. Embedded MTP is offered only on full-VRAM
-    # placements because draft verification stalls when routed through CPU MoE layers.
+    # Qwen4-35B-A3B UD-IQ4_XS on PolyStrata (strata-poly + DFlash2 / embedded MTP).
+    # Measured 2026-12-06 (docs/design/measurements/2026-12-06-polystrata-qwen4-phase0.json):
+    # - 32 GB: 256k Q8 + DFlash2 at 263/366 tok/s (23.7 GiB VRAM, 13.6 GiB RSS), or F16 256k at 283/343 tok/s.
+    # - 24 GB: 256k Q8 + DFlash2 + GPU vision at 252/313 tok/s (22.6 GiB VRAM).
+    # - 16 GB: 128k Q8 + DFlash2 + CPU vision at 157/183 tok/s, or opt-in BasinKV 256k at 132/137 tok/s.
+    # - 12 GB: 128k Q8 + embedded MTP + CPU vision at 139/127 tok/s, or opt-in BasinKV 256k + DFlash2 at 114/102 tok/s.
     "qwen4_iq4": {
-        "q8_0": profile(256, 32, 24.769, measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_mtp": profile(256, 32, 26.153, speculative=True, measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_192k": profile(192, 32, 23.220, measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_192k_mtp": profile(192, 32, 24.877, speculative=True, measurement=QWEN4_35B_MEASUREMENT),
-        "f16_128k": profile(128, 32, 23.217, precision="f16", measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_256k_g24": profile(256, 24, 22.037, cpu_layers=6, min_ram_gb=32,
-                                 measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_128k_g24": profile(128, 24, 21.120, cpu_vision=True,
-                                 measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_64k_vision_g24": profile(64, 24, 20.973, gpu_vision=True,
-                                       measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_128k_g16": profile(128, 16, 13.810, cpu_layers=18, cpu_vision=True, min_ram_gb=32,
-                                 measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_64k_g16": profile(64, 16, 12.745, cpu_layers=18, cpu_vision=True, min_ram_gb=32,
-                                measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_128k_g12": profile(128, 12, 9.816, cpu_layers=28, cpu_vision=True, min_ram_gb=32,
-                                 measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_64k_g12": profile(64, 12, 9.443, cpu_layers=26, cpu_vision=True, min_ram_gb=32,
-                                measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_32k_g12": profile(32, 12, 9.008, cpu_layers=26, cpu_vision=True, min_ram_gb=32,
-                                measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_256k": polystrata_profile(256, 32, 23.675),
+        "q8_0_192k": polystrata_profile(192, 32, 22.900),
+        "f16_256k": polystrata_profile(256, 32, 26.528, cache_type="f16"),
+        "q8_0_256k_g24": polystrata_profile(256, 24, 22.579),
+        "q8_0_128k_g24": polystrata_profile(128, 24, 21.200),
+        "q8_0_128k_g16": polystrata_profile(128, 16, 13.956, vision="cpu", min_ram_gb=32),
+        "q8_0_64k_g16": polystrata_profile(64, 16, 13.200, vision="cpu", min_ram_gb=32),
+        "basinkv_256k_g16": polystrata_profile(256, 16, 13.719, basinkv=True, vision="cpu", min_ram_gb=32),
+        "q8_0_128k_g12": polystrata_profile(128, 12, 9.837, vision="cpu", draft="mtp", min_ram_gb=32),
+        "q8_0_64k_g12": polystrata_profile(64, 12, 9.400, vision="cpu", draft="mtp", min_ram_gb=32),
+        "basinkv_256k_g12": polystrata_profile(256, 12, 9.703, basinkv=True, vision="cpu", min_ram_gb=32),
     },
-    # Qwen4-35B-A3B UD-Q5_K_M (highest-quality 32 GB+ model, 192k full VRAM + GPU vision at
-    # 160-163 tok/s, or 256k with 4 CPU MoE layers at 28.15 GiB / 128 tok/s).
+    # Qwen4-35B-A3B UD-Q5_K_M on PolyStrata (highest-quality 32 GB+ model):
+    # 256k Q8 + DFlash2 + GPU vision at 261/345 tok/s, 4,111 tok/s prefill, 3/3 needles at 246k.
     "qwen4_q5": {
-        "q8_0": profile(192, 32, 29.200, measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_256k": profile(256, 32, 28.146, cpu_layers=4, min_ram_gb=32,
-                             measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_128k": profile(128, 32, 28.204, measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_128k_mtp": profile(128, 32, 29.819, speculative=True, measurement=QWEN4_35B_MEASUREMENT),
-        "q8_0_64k": profile(64, 32, 27.105, measurement=QWEN4_35B_MEASUREMENT),
+        "q8_0_256k": polystrata_profile(256, 32, 29.770),
+        "q8_0_192k": polystrata_profile(192, 32, 29.590),
+        "q8_0_128k": polystrata_profile(128, 32, 28.800),
+        "basinkv_256k": polystrata_profile(256, 32, 29.880, basinkv=True),
     },
     # Measured server VRAM and the cache budgets of the 2026-10-07 record (16-32 GB)
     # and the 2026-11-22 record (12 GB). Below 64 GB of RAM the resident mode won
@@ -346,12 +370,6 @@ def larger_card_profiles(gpu):
         "q5": {"q8_0_256k": derived(256, 28.97), "q8_0_256k_mtp": derived(256, 31.52, speculative=True),
                "q8_0_192k": derived(192, 26.58), "q8_0_192k_mtp": derived(192, 29.126, speculative=True),
                "f16_256k": derived(256, 36.65, precision="f16"), "f16_128k": derived(128, 27.654, precision="f16")},
-        "qwen4_iq4": {"q8_0_256k": derived(256, 24.769), "q8_0_256k_mtp": derived(256, 26.153, speculative=True),
-                      "q8_0_192k": derived(192, 23.220), "q8_0_192k_mtp": derived(192, 24.877, speculative=True),
-                      "f16_256k": derived(256, 29.4, precision="f16"), "f16_128k": derived(128, 23.217, precision="f16")},
-        "qwen4_q5": {"q8_0_256k": derived(256, 29.830), "q8_0_256k_mtp": derived(256, 31.45, speculative=True),
-                     "q8_0_192k": derived(192, 29.200), "q8_0_192k_mtp": derived(192, 30.82, speculative=True),
-                     "f16_256k": derived(256, 35.1, precision="f16"), "f16_128k": derived(128, 31.1, precision="f16")},
     }
     return {model: {f"{name}_g{gpu}": spec for name, spec in profiles.items()} for model, profiles in menu.items()}
 
@@ -369,6 +387,16 @@ def larger_card_strata(rows_32):
 for _gpu in LARGER_CARDS:
     for _model, _profiles in larger_card_profiles(_gpu).items():
         PROFILES[_model].update(_profiles)
+    PROFILES["qwen4_iq4"].update({
+        f"q8_0_256k_g{_gpu}": polystrata_profile(256, _gpu, 23.675, measurement=DERIVED_MEASUREMENT_ID),
+        f"q8_0_192k_g{_gpu}": polystrata_profile(192, _gpu, 22.900, measurement=DERIVED_MEASUREMENT_ID),
+        f"f16_256k_g{_gpu}": polystrata_profile(256, _gpu, 26.528, cache_type="f16", measurement=DERIVED_MEASUREMENT_ID),
+    })
+    PROFILES["qwen4_q5"].update({
+        f"q8_0_256k_g{_gpu}": polystrata_profile(256, _gpu, 29.770, measurement=DERIVED_MEASUREMENT_ID),
+        f"q8_0_192k_g{_gpu}": polystrata_profile(192, _gpu, 29.590, measurement=DERIVED_MEASUREMENT_ID),
+        f"f16_256k_g{_gpu}": polystrata_profile(256, _gpu, 34.500, cache_type="f16", measurement=DERIVED_MEASUREMENT_ID),
+    })
     PROFILES["qwen27b_infernix"].update({
         f"int8_256k_g{_gpu}": infernix_profile(256, _gpu, 27.638, kv_capacity="auto", measurement=DERIVED_MEASUREMENT_ID),
         f"int8_192k_g{_gpu}": infernix_profile(192, _gpu, 25.575, kv_capacity="auto", measurement=DERIVED_MEASUREMENT_ID),

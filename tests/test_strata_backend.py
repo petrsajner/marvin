@@ -1141,5 +1141,108 @@ class WebStateTests(unittest.TestCase):
         self.assertEqual([p["id"] for p in entry["profiles"]], [P256, P128])
 
 
+class PolyStrataTests(unittest.TestCase):
+    """Qwen4-35B-A3B running on PolyStrata (strata-poly + DFlash2 / embedded MTP)."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.cfg = strata_config(self.root)
+        self.addCleanup(self.temp.cleanup)
+        # Populate minimal PolyStrata runtime, shared llama CUDA 13 DLLs, weights, tokenizer, and DFlash2.
+        for key in ("qwen4_iq4", "qwen4_q5"):
+            for path in (
+                strata_backend.python_exe(self.cfg, key),
+                strata_backend.server_script(self.cfg, key),
+                strata_backend.engine_exe(self.cfg, key),
+                strata_backend.vision_exe(self.cfg, key),
+                self.cfg.model_file(key),
+                self.cfg.mmproj_file(key),
+                strata_backend.tokenizer_dir(self.cfg, key) / "vocab.json",
+                strata_backend.tokenizer_dir(self.cfg, key) / "chat_template.jinja",
+                self.cfg.model_root(key) / "Qwen4-35B-A3B/dflash2/config.json",
+                self.cfg.model_root(key) / "Qwen4-35B-A3B/dflash2/model.safetensors",
+            ):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"x")
+        llama_dir = self.cfg.path("paths.llama_dir")
+        llama_dir.mkdir(parents=True, exist_ok=True)
+        (llama_dir / "llama-server.exe").write_bytes(b"llama")
+        (llama_dir / ("cublas64_13.dll" if strata_backend.WINDOWS else "libcublas.so.13")).write_bytes(b"cuda")
+
+    def test_polystrata_paths_reuse_models_dir_and_llama_cuda_libs(self):
+        self.assertTrue(strata_backend.is_poly(self.cfg, "qwen4_q5"))
+        self.assertFalse(strata_backend.is_poly(self.cfg, KEY))
+        self.assertEqual(strata_backend.program_dir(self.cfg, "qwen4_q5"), self.cfg.path("paths.polystrata_dir"))
+        self.assertEqual(strata_backend.program_dir(self.cfg, KEY), self.cfg.path("paths.strata_dir"))
+        self.assertEqual(self.cfg.model_root("qwen4_q5"), self.cfg.path("paths.models_dir"))
+        self.assertEqual(strata_backend.lib_dirs(self.cfg, "qwen4_q5"), [str(self.cfg.path("paths.llama_dir"))])
+        self.assertEqual(strata_backend.runtime_problems(self.cfg, "qwen4_q5"), [])
+        self.assertEqual(strata_backend.model_problems(self.cfg, "qwen4_q5"), [])
+
+    def test_polystrata_config_vram_pool_kv_basinkv_and_drafting(self):
+        # 32 GB Q5 default: Q8 256k + DFlash2 + GPU vision + loop recovery.
+        where = strata_backend.placement(self.cfg, "qwen4_q5")
+        cfg_json = strata_backend.build_config(self.cfg, "qwen4_q5", 262144, where, HYBRID)
+        args = cfg_json["args"]
+        self.assertEqual(cfg_json["arch"], "qwen4exp")
+        self.assertEqual(cfg_json["reasoning_loop_recovery"], "recover")
+        self.assertEqual(cfg_json["drafting"], "dflash2")
+        self.assertNotIn("user_args", cfg_json)
+        self.assertNotIn("effort_position", cfg_json)
+        self.assertIn("--vram-pool", args)
+        self.assertEqual(args[args.index("--vram-reserve-mib") + 1], "1100")
+        self.assertEqual(args[args.index("--kv") + 1], "q8_0")
+        self.assertIn("--draft-model", args)
+        self.assertEqual(args[args.index("--threads") + 1], "13")
+        self.assertTrue(cfg_json["vision"]["gpu"])
+
+        # BasinKV 256k replaces --kv q8_0 with --basinkv.
+        self.cfg.set_kv_cache_mode("qwen4_q5", "basinkv_256k")
+        bk_args = strata_backend.build_config(self.cfg, "qwen4_q5", 262144, where, UNIFORM)["args"]
+        self.assertIn("--basinkv", bk_args)
+        self.assertNotIn("--kv", bk_args)
+        self.assertNotIn("--threads", bk_args)
+
+        # 12 GB IQ4 Q8 uses embedded MTP (no --draft-model) and CPU vision.
+        self.cfg.set_kv_cache_mode("qwen4_iq4", "q8_0_128k_g12")
+        g12 = strata_backend.build_config(self.cfg, "qwen4_iq4", 131072,
+                                          strata_backend.placement(self.cfg, "qwen4_iq4"))
+        self.assertEqual(g12["drafting"], "mtp")
+        self.assertNotIn("--draft-model", g12["args"])
+        self.assertFalse(g12["vision"]["gpu"])
+        self.assertGreaterEqual(g12["vision"]["threads"], 1)
+
+    def test_manual_vram_budget_increases_polystrata_reserve(self):
+        self.cfg.data["hardware"]["vram_gb"] = 16
+        with patch("harness.gpu.vram_total_gb", return_value=32.0):
+            where = strata_backend.placement(self.cfg, "qwen4_iq4")
+        self.assertEqual(where["vram_reserve_mib"], 1100 + 16 * 1024)
+        self.cfg.data["hardware"]["vram_gb"] = "auto"
+        with patch("harness.gpu.vram_total_gb", return_value=16.0):
+            where_auto = strata_backend.placement(self.cfg, "qwen4_iq4")
+        self.assertEqual(where_auto["vram_reserve_mib"], 1100)
+
+    def test_polystrata_recovery_ladder_keeps_kv_mode_and_owns_process(self):
+        from harness import gpu
+        self.cfg.set_kv_cache_mode("qwen4_q5", "q8_0_256k")
+        self.assertEqual(gpu.lower_memory_profiles(self.cfg, "qwen4_q5"), ["q8_0_192k", "q8_0_128k"])
+        self.cfg.set_kv_cache_mode("qwen4_q5", "basinkv_256k")
+        self.assertEqual(gpu.lower_memory_profiles(self.cfg, "qwen4_q5"), [])
+
+        argv = strata_backend.server_argv(self.cfg, "qwen4_q5")
+        fake_proc = SimpleNamespace(exe=lambda: argv[0], cmdline=lambda: argv)
+        self.assertTrue(strata_backend.owns_process(self.cfg, "qwen4_q5", fake_proc))
+        self.assertFalse(strata_backend.owns_process(self.cfg, KEY, fake_proc))
+
+    def test_speculative_badge_distinguishes_dflash2_and_12gb_mtp(self):
+        from harness.web_api import _speculative_label
+        prof_q5 = self.cfg.kv_cache_profiles("qwen4_q5")["q8_0_256k"]
+        self.assertEqual(_speculative_label(self.cfg, "qwen4_q5", prof_q5, live=True), "DFlash2")
+        self.cfg.set_kv_cache_mode("qwen4_iq4", "q8_0_128k_g12")
+        prof_12 = self.cfg.kv_cache_profiles("qwen4_iq4")["q8_0_128k_g12"]
+        self.assertEqual(_speculative_label(self.cfg, "qwen4_iq4", prof_12, live=True), "MTP")
+
+
 if __name__ == "__main__":
     unittest.main()

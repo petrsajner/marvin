@@ -163,6 +163,10 @@ THINKING_LOOP_NOTE = (
     "[THINKING LOOP INTERRUPTED] Your previous internal reasoning repeated itself verbatim and was "
     "stopped to save time. Take a concise next tool action or provide a direct final answer."
 )
+OVERTHINKING_NOTE = (
+    "[THINKING LIMIT REACHED] Your previous internal reasoning spent too long circling without "
+    "committing to an answer and was stopped. Give a direct, concise answer or call the next tool now."
+)
 _LOCAL_DOCUMENT_PATTERN = input_pattern("document_operation_pattern")
 DOCUMENT_OPERATION_RE = re.compile(
     r"(?:save|export|create).{0,80}(?:pdf|docx|markdown|file)|"
@@ -920,15 +924,20 @@ class Agent:
             self.emit("usage", res.usage)
 
         if getattr(res, "reasoning_loop_detected", False) and not res.stopped:
+            reason = getattr(res, "reasoning_loop_reason", "") or "verbatim"
+            overthinking = reason in ("circling", "overthinking")
             if not self._reasoning_loop_retried:
                 self._reasoning_loop_retried = True
-                self.emit("info", t("Repetitive thinking loop interrupted; retrying concisely..."))
-                self.session.add("user", THINKING_LOOP_NOTE)
+                info_msg = ("Thinking took too long; retrying concisely..." if overthinking
+                            else "Repetitive thinking loop interrupted; retrying concisely...")
+                self.emit("info", t(info_msg))
+                self.session.add("user", OVERTHINKING_NOTE if overthinking else THINKING_LOOP_NOTE)
                 self._save_task_state("running")
-                return StepResult(Status.CONTINUE,
-                                  text="Repetitive thinking loop interrupted; retrying concisely.")
-            self._save_task_state("error", result="Model repeated its internal reasoning in a loop.")
-            return StepResult(Status.ERROR, text="Model repeated its internal reasoning in a loop.")
+                return StepResult(Status.CONTINUE, text=info_msg)
+            err_msg = ("Model spent too long reasoning without producing an answer." if overthinking
+                       else "Model repeated its internal reasoning in a loop.")
+            self._save_task_state("error", result=err_msg)
+            return StepResult(Status.ERROR, text=err_msg)
 
         if res.stopped:
             if (res.content or "").strip():

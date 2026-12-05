@@ -348,7 +348,8 @@ def _start_locked(cfg: Config, model_key: str | None = None,
         on_phase("preparing")
     if strata:
         from harness import strata_runtime
-        strata_runtime.prepare_model(cfg, model_key, cancelled=cancelled, on_phase=on_phase)
+        strata_runtime.prepare_model(cfg, model_key, cancelled=cancelled, on_phase=on_phase,
+                                     on_download_progress=on_download_progress)
         return _start_strata(cfg, model_key, requested_context, cancelled=cancelled, on_phase=on_phase)
     if infernix:
         from harness import infernix_runtime

@@ -52,9 +52,9 @@ These are product decisions, not postponed roadmap items.
   Last used folder is remembered.
 - 🖼️ **Image analysis** — native vision (mmproj), including screenshots
 - 🖱️ **Computer control** — screenshot → clicking, typing, keys (pyautogui + mss)
-- 🔀 **Switchable models** — **Qwen4-35B-A3B** (`UD-IQ4_XS` for 12–96 GB GPUs and `UD-Q5_K_M` for 32–96 GB GPUs on `llama.cpp b12974`, hybrid MoE + embedded MTP up to 204 tok/s), Qwen3.8-27B (Q2/IQ3/Q4/Q5, plus NVFP4 via Infernix on RTX 50-series), **Bonsai 2.5 27B Ternary** (8.6 GB on `llama.cpp`, 2× context & faster agentic coding on 12–16 GB GPUs alongside Q2 for cleaner Czech prose), and Qwen3.8-Flash-Next (IQ3_S/IQ2_XS on Strata, plus IQ3_S via Infernix on RTX 50-series)
-- 🎚️ **KV cache precision** — Q8 by default, with optional F16 on 32 GB+ cards and compact Q4 profiles on 12–16 GB cards
-- 🧠 **Thinking on/off** — model reasoning mode (switchable at runtime)
+- 🔀 **Switchable models** — **Qwen4-35B-A3B** (`UD-IQ4_XS` for 12–96 GB GPUs and `UD-Q5_K_M` for 32–96 GB GPUs on **PolyStrata** + DFlash2, hybrid MoE up to **263 / 366 tok/s** with 256k Q8), Qwen3.8-27B (Q2/IQ3/Q4/Q5, plus NVFP4 via Infernix on RTX 50-series), **Bonsai 2.5 27B Ternary** (8.6 GB on `llama.cpp`, 2× context & faster agentic coding on 12–16 GB GPUs alongside Q2 for cleaner Czech prose), and Qwen3.8-Flash-Next (IQ3_S/IQ2_XS on Strata, plus IQ3_S via Infernix on RTX 50-series)
+- 🎚️ **KV cache precision** — Q8 by default, with optional F16 on 32 GB+ cards, BasinKV 256k on Qwen4, and compact Q4 profiles on 12–16 GB cards
+- 🧠 **Adaptive thinking (`auto` / deep / balanced / light / off)** — mode-adaptive reasoning effort (prevents Qwen4 overthinking in chat/writing while keeping deep thinking for research/coding; switchable anytime)
 - 🛡️ **Three autonomy levels** — supervised / semi / auto (switchable anytime);
   read-only commands (`ls`, `cat`, `grep`, `git log`…) need no confirmation even
   in supervised mode
@@ -287,7 +287,7 @@ installer/build_installer.bat     # builds dist/Marvin-Setup-<version>.exe
 /work <mode>            discussion | research | writing | development | computer
 /mode chat|agent|computer     compatibility shortcut
 /autonomy supervised|semi|auto   autonomy level
-/thinking xhigh|medium|low|off   model reasoning depth
+/thinking auto|xhigh|medium|low|off   model reasoning depth
 /memory                 show persistent memory (global + mode + project)
 /img <path>             attach an image to the next message
 /screenshot             attach a screen capture
@@ -378,21 +378,21 @@ project layers too.
 
 ## Benchmark (RTX 5090 32 GB, 64 GB RAM — November–December 2026)
 
-Measured through Marvin's real `LLMClient` and `Agent` loop (`scripts/engine_eval.py`, 9/9 scenarios including 8-tool JSON calling, vision OCR, end-to-end coding agent, and near-ceiling needle-in-a-haystack; see [engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md) and [Qwen4-35B-A3B evaluation](docs/design/2026-12-04-qwen4-35b-a3b-evaluation.md)):
+Measured through Marvin's real `LLMClient` and `Agent` loop (`scripts/engine_eval.py`, 9/9 scenarios including 8-tool JSON calling, vision OCR, end-to-end coding agent, and near-ceiling needle-in-a-haystack; see [engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md) and [PolyStrata Qwen4 evaluation](docs/design/2026-12-06-polystrata-qwen4-evaluation.md)):
 
 | Model & Engine | GPU Support | Context | Load | Prose / Code Decode | Long Prefill | Agent e2e | Peak RAM |
 |---|---|---|---:|---:|---:|---:|---:|
+| **Qwen4-35B-A3B · UD-Q5_K_M** (`PolyStrata` + DFlash2) | All NVIDIA 32–96 GB | **256k Q8** *(192k / 128k / BasinKV 256k)* | 35.6 s | **261 / 345 tok/s** | 4,111 tok/s | **7.7 s** *(5.5 s @ 192k)* | **21.7 GiB** |
+| **Qwen4-35B-A3B · UD-IQ4_XS** (`PolyStrata` + DFlash2) | All NVIDIA 12–96 GB | **256k Q8 / F16** *(12–24 GB: 128k Q8 / 256k BasinKV)* | 30.5 s | **263 / 366 tok/s** | **4,766 tok/s** | **6.5 s** | **13.6 GiB** |
 | **Qwen3.8-27B · NVFP4** (`Infernix 2026.11.20` + DFlash2) | RTX 50-series (Blackwell) | 256k INT8 | **6.6 s** | **184 / 448 tok/s** | 5,087 tok/s | **11.6 s** | **8.4 GiB** |
 | **Qwen3.8-Flash-Next · IQ3_S** (`Infernix 2026.11.20` + DFlash2) | RTX 50-series (Blackwell) | 256k INT8 | 22.1 s | **197 / 282 tok/s** | **7,288 tok/s** | **11.4 s** | 44.2 GiB |
-| **Qwen4-35B-A3B · UD-Q5_K_M** (`llama.cpp b12974`) | All NVIDIA 32–96 GB | 192k Q8 *(256k via offload; 128k + MTP)* | 12.8 s | **160 / 163 tok/s** *(202 w/ MTP)* | 6,539 tok/s | 14.2 s | 26.3 GiB |
-| **Qwen4-35B-A3B · UD-IQ4_XS + MTP** (`llama.cpp b12974`) | All NVIDIA 12–96 GB | 256k Q8 *(12–24 GB via offload)* | 11.7 s | **162 / 191 tok/s** *(204 at 192k)* | 5,636–6,484 tok/s | **8.8–12.0 s** | 21.1 GiB |
 | **Qwen3.8-Flash-Next · IQ3_S** (`Strata 0.2.17` + DFlash2) | All NVIDIA 12–96 GB | 256k Q8 | 24.4 s | 152 / 209 tok/s | 6,810 tok/s | 16.7 s | 50.5 GiB |
 | **Qwen3.8-27B · Q5_K_M + MTP** (`llama.cpp b12974`) | All NVIDIA 24–96 GB | 192k Q8 | 22.9 s | 113 / 150 tok/s | 1,477 tok/s | 19.3 s | 27.7 GiB |
 | **Bonsai 2.5 27B · Ternary Q2_0** (`llama.cpp b12974`) | All NVIDIA 12–96 GB | 64k Q8 / 128k Q4 *(12 GB)*; 256k Q4 *(16 GB)* | **4.6 s** | 111 / 111 tok/s | 3,177 tok/s | 55.0 s *(3-bug hard)* | 17.3 GiB |
 | **Qwen3.8-27B · Q2_K_XL** (`llama.cpp b12974`) | All NVIDIA 12–96 GB | 32k Q8 / 64k Q4 *(12 GB)*; 192k Q4 *(16 GB)* | ~10–35 s | 95 / 96 tok/s | 2,894 tok/s | 67.3 s *(3-bug hard)* | 20.4 GiB |
 | **Qwen3.8-27B · Q4_K_M / Q5_K_M** (`llama.cpp`, plain) | All NVIDIA 12–96 GB | Q8 256k / 192k *(F16 128k / 96k)* | ~20 s | ~70–82 tok/s | ~1,400 tok/s | — | ~26 GiB |
 
-Cached follow-up turns at 180k–246k context return in **0.14 s** (Infernix 27B), **0.50–0.58 s** (Qwen4-35B-A3B on `llama.cpp b12974`), **0.56 s** (Strata Flash-Next), and **0.72 s** (Qwen3.8-27B on `llama.cpp`). Custom benchmark: `.venv/Scripts/python scripts/bench.py [--model q5]` or `scripts/engine_eval.py`.
+Cached follow-up turns at 180k–246k context return in **0.14 s** (Infernix 27B), **0.24–0.50 s** (Qwen4-35B-A3B on PolyStrata), **0.56 s** (Strata Flash-Next), and **0.72 s** (Qwen3.8-27B on `llama.cpp`). Custom benchmark: `.venv/Scripts/python scripts/bench.py [--model q5]` or `scripts/engine_eval.py`.
 
 ## Tests
 
@@ -499,4 +499,4 @@ sessions/         development conversation history (gitignored)
 
 The [approved profile table and 55-case qualification](docs/design/profile-remeasurement-2026-09-15.md) and the [November 2026 engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md) include reusable JSON/CSV measurements, exact arguments, long-input coverage, and smaller-card (down to 12 GB VRAM) profiles. [Memory selection and recovery](docs/design/memory-profiles.md) documents the current behavior. Q8 is the default; F16 is optional only for Qwen Q4/Q5 on 32 GB-class GPUs.
 
-Qwen3.8 Q4/Q5 and **Qwen4-35B-A3B** additionally offer opt-in **MTP speculative variants** (e.g. "Q8 · 192k · MTP" or "Q8 · 256k · MTP"). Qwen3.8 Q4/Q5 generate about 2–3× faster through a pinned 1.4 GB MTP draft model (downloaded automatically on first start) at 1.9–2.8 GiB of extra VRAM; **Qwen4-35B-A3B** uses its **embedded MTP head** directly (no separate draft download, ~1.4–1.7 GiB extra VRAM, reaching 193–204 tok/s on 32 GB). Under memory pressure a session started on MTP first drops the draft at the same context, then lowers the context with MTP, then without. See [MTP profiles](docs/design/mtp-profiles.md) and [Qwen4-35B-A3B evaluation](docs/design/2026-12-04-qwen4-35b-a3b-evaluation.md).
+Qwen3.8 Q4/Q5 additionally offer opt-in **MTP speculative variants** (e.g. "Q8 · 192k · MTP" or "Q8 · 256k · MTP") that generate about 2–3× faster through a pinned 1.4 GB MTP draft model (downloaded automatically on first start) at 1.9–2.8 GiB of extra VRAM. **Qwen4-35B-A3B** runs on **PolyStrata** with **DFlash2** speculative decoding (790 MB companion drafter downloaded automatically, reaching 261–366 tok/s at 256k Q8 on 32 GB, or embedded MTP on 12 GB Q8 profiles). Under memory pressure a session started on MTP first drops the draft at the same context, then lowers the context with MTP, then without. See [MTP profiles](docs/design/mtp-profiles.md) and [PolyStrata Qwen4 evaluation](docs/design/2026-12-06-polystrata-qwen4-evaluation.md).

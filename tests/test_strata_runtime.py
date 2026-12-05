@@ -277,5 +277,107 @@ class PrepareModelTests(unittest.TestCase):
         self.assertEqual(self.commands, [], "a second preparation has nothing to do")
 
 
+class PolyStrataRuntimeTests(unittest.TestCase):
+    """PolyStrata runtime installation, tokenizer extraction, DFlash2 fetch, and offline backup."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.cfg = strata_config(self.root)
+        self.addCleanup(self.temp.cleanup)
+        self.cache = (self.cfg.path("paths.runtime_dir") / "runtime-archives"
+                      / f"polystrata-{strata_runtime.POLY_VERSION}")
+        self.cache.mkdir(parents=True)
+        src_files = {
+            "PolyStrata-test/terminal/serve/server.py": b"poly-server",
+            "PolyStrata-test/terminal/tools/strata_tokenizer.py": b"tokenizer-tool",
+            "PolyStrata-test/README.md": b"ignored",
+        }
+        eng_files = {
+            "strata-poly.exe": b"poly-engine",
+            "strata-vision.exe": b"poly-vision",
+            "BUILD.json": json.dumps({"version": strata_runtime.POLY_ENGINE_VERSION}).encode(),
+        }
+        src_bytes = zip_bytes(src_files)
+        eng_bytes = zip_bytes(eng_files)
+        (self.cache / strata_runtime.POLY_SOURCE["name"]).write_bytes(src_bytes)
+        (self.cache / strata_runtime.POLY_ENGINE["name"]).write_bytes(eng_bytes)
+        with zipfile.ZipFile(io.BytesIO(src_bytes)) as archive:
+            self.src_spec = {**strata_runtime.POLY_SOURCE,
+                             "content": strata_runtime._content_digest(archive, "terminal/")}
+        self.eng_spec = {**strata_runtime.POLY_ENGINE,
+                         "sha256": __import__("hashlib").sha256(eng_bytes).hexdigest()}
+        llama_dir = self.cfg.path("paths.llama_dir")
+        llama_dir.mkdir(parents=True, exist_ok=True)
+        (llama_dir / "cublas64_13.dll").write_bytes(b"cuda13")
+        self.commands = []
+
+    def fake_run(self, argv, *, cwd, env=None, cancelled=None, progress=print, what):
+        argv = [str(a) for a in argv]
+        self.commands.append(argv)
+        if argv[1:3] == ["-m", "venv"]:
+            py = Path(argv[3]) / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+            py.parent.mkdir(parents=True, exist_ok=True)
+            py.write_bytes(b"python")
+        elif argv[1].endswith("strata_tokenizer.py"):
+            out = Path(argv[argv.index("--out") + 1]) / "tokenizer"
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "vocab.json").write_text("{}", encoding="utf-8")
+            (out / "chat_template.jinja").write_text("{{ messages }}", encoding="utf-8")
+
+    def test_install_poly_and_prepare_model_extracts_tokenizer_and_fetches_dflash2(self):
+        wheels = self.root / "strata-offline" / "wheels"
+        wheels.mkdir(parents=True)
+        (wheels / "numpy-2.5.3-cp312-cp312-win_amd64.whl").write_bytes(b"whl")
+        with patch.object(strata_runtime, "POLY_SOURCE", self.src_spec), \
+             patch.object(strata_runtime, "POLY_ENGINE", self.eng_spec), \
+             patch.object(strata_runtime, "BUNDLED", self.root / "strata-offline"), \
+             patch.object(strata_runtime, "POLY_BUNDLED", self.root / "polystrata-offline"), \
+             patch.object(strata_runtime, "_run", side_effect=self.fake_run), \
+             patch.object(strata_runtime, "_driver_version", return_value=591), \
+             patch.object(strata_runtime, "_base_python", return_value=Path("C:/Python312/python.exe")):
+            strata_runtime.ensure_runtime(self.cfg, "qwen4_q5", progress=lambda *_: None)
+            self.assertTrue(strata_runtime.runtime_current(self.cfg, "qwen4_q5"))
+            self.assertEqual(strata_runtime.installed_record(self.cfg, "qwen4_q5")["version"],
+                             strata_runtime.POLY_VERSION)
+            pip = next(c for c in self.commands if "pip" in c)
+            self.assertEqual(pip[pip.index("--find-links") + 1], str(wheels))
+
+            # Prepare model extracts tokenizer into Qwen4-35B-A3B/tokenizer and downloads QWEN4_DFLASH2.
+            self.cfg.model_file("qwen4_q5").parent.mkdir(parents=True, exist_ok=True)
+            self.cfg.model_file("qwen4_q5").write_bytes(b"gguf")
+            downloads = []
+            with patch("harness.model_files.download_pinned_model",
+                       side_effect=lambda root, spec, **kw: downloads.append((root, spec["download_dir"]))), \
+                 patch("harness.model_files.model_ready", return_value=False):
+                strata_runtime.prepare_model(self.cfg, "qwen4_q5", progress=lambda *_: None)
+            tok = strata_backend.tokenizer_dir(self.cfg, "qwen4_q5")
+            self.assertTrue((tok / "vocab.json").is_file())
+            self.assertEqual(downloads, [(self.cfg.path("paths.models_dir"), "Qwen4-35B-A3B/dflash2")])
+
+            # 12 GB MTP profile skips DFlash2 download.
+            downloads.clear()
+            self.cfg.set_kv_cache_mode("qwen4_iq4", "q8_0_128k_g12")
+            with patch("harness.model_files.download_pinned_model",
+                       side_effect=lambda root, spec, **kw: downloads.append(spec["download_dir"])), \
+                 patch("harness.model_files.model_ready", return_value=False):
+                strata_runtime.prepare_model(self.cfg, "qwen4_iq4", progress=lambda *_: None)
+            self.assertEqual(downloads, [])
+
+    def test_offline_backup_collects_and_fixes_polystrata_venv(self):
+        from scripts import offline_backup
+        poly_cfg = self.root / "runtime" / "polystrata" / ".venv" / "pyvenv.cfg"
+        poly_cfg.parent.mkdir(parents=True)
+        poly_cfg.write_text("home = C:\\OldPython\nversion = 3.12.10\n", encoding="utf-8")
+        (self.root / "runtime" / "python").mkdir(parents=True)
+        (self.root / "runtime" / "python" / "python.exe").write_bytes(b"py")
+        sources = offline_backup._runtime_sources(self.root)
+        rels = [rel.as_posix() for _, rel, comp in sources if comp == "strata"]
+        self.assertIn("payload/runtime/polystrata/.venv/pyvenv.cfg", rels)
+        res = offline_backup._fix_strata_environment(self.root)
+        self.assertIn("runtime", res)
+        self.assertIn(f"home = {self.root / 'runtime' / 'python'}", poly_cfg.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

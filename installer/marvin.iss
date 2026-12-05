@@ -68,6 +68,7 @@ Type: filesandordirs; Name: "{app}\ui_dist"
 #ifdef FullBuild
 Type: filesandordirs; Name: "{app}\runtime\llama"
 Type: filesandordirs; Name: "{app}\runtime\strata-offline"
+Type: filesandordirs; Name: "{app}\runtime\polystrata-offline"
 Type: filesandordirs; Name: "{app}\runtime\infernix-offline"
 #endif
 
@@ -110,6 +111,7 @@ Source: "..\build\full-payload-{#MyAppVersion}\python\*"; DestDir: "{app}\runtim
 Source: "..\build\full-payload-{#MyAppVersion}\packages\*"; DestDir: "{app}\runtime\python-packages"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\llama\*"; DestDir: "{app}\runtime\llama"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\strata-offline\*"; DestDir: "{app}\runtime\strata-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\full-payload-{#MyAppVersion}\polystrata-offline\*"; DestDir: "{app}\runtime\polystrata-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\infernix-offline\*"; DestDir: "{app}\runtime\infernix-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\manifest.json"; DestDir: "{app}\runtime"; DestName: "full-manifest.json"; Flags: ignoreversion
 #endif
@@ -194,8 +196,8 @@ begin
   ModelNames[2] := 'Qwen3.8-27B IQ3_S  (12.0 GB)  -  16/24 GB GPUs, Q8 64k/48k on 16 GB';
   ModelNames[3] := 'Qwen3.8-27B Q4_K_M  (16.5 GB)  -  24 GB+ GPUs';
   ModelNames[4] := 'Qwen3.8-27B Q5_K_M  (19.8 GB)  -  24 GB+ GPUs';
-  ModelNames[5] := 'Qwen4-35B-A3B UD-IQ4_XS  (32.9 GB)  -  12 GB+ GPU, fast MoE + embedded MTP, optional';
-  ModelNames[6] := 'Qwen4-35B-A3B UD-Q5_K_M  (43.3 GB)  -  32 GB+ GPU, top quality 192k-256k MoE, optional';
+  ModelNames[5] := 'Qwen4-35B-A3B UD-IQ4_XS  (32.9 GB)  -  12 GB+ GPU, fast MoE + DFlash2, optional';
+  ModelNames[6] := 'Qwen4-35B-A3B UD-Q5_K_M  (43.3 GB)  -  32 GB+ GPU, top quality 256k MoE + DFlash2, optional';
   ModelNames[7] := 'Qwen3.8-Flash-Next IQ3_S  (84.5 GB)  -  12 GB+ GPU & 32 GB+ RAM, optional';
   ModelNames[8] := 'Qwen3.8-Flash-Next IQ2_XS  (69 GB)  -  faster on 48/32 GB RAM, optional';
   ModelNames[9] := 'Qwen3.8-27B NVFP4 · Infernix  (22.2 GB)  -  24 GB+ RTX 50-series, optional';

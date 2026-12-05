@@ -256,22 +256,22 @@ Myšlení zůstává také u promptu, protože ho můžete měnit mezi otázkami
 |---|---|---|---|
 | 12 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 32k / 16k (Q8), 48k (Q8/Q4), 64k / 32k (Q4) |
 | 12 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **64k / 32k (Q8), 128k / 64k (Q4)** |
-| 12 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 | **128k / 64k / 32k** *(MoE offload do RAM)* |
+| 12 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 / BasinKV | **128k / 64k (Q8 + MTP)**, **256k (BasinKV + DFlash2)** |
 | 16 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 128k / 96k / 64k (Q8), 192k (Q4) |
 | 16 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **160k / 128k / 96k (Q8), 256k / 192k (Q4)** |
 | 16 GB | Qwen IQ3 | Q8 / Q4 | 64k / 48k (Q8), 96k (Q8/Q4), 128k (Q4) |
-| 16 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 | **128k / 64k** *(MoE offload do RAM)* |
+| 16 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 / BasinKV | **128k / 64k (Q8 + DFlash2)**, **256k (BasinKV + DFlash2)** |
 | 24 GB | Bonsai 2.5 27B (`Q2_0`) | Q8 | 256k / 192k |
 | 24 GB | Qwen IQ3 | Q8 | 128k / 96k |
 | 24 GB | Qwen Q4 | Q8 | 96k / 64k |
 | 24 GB | Qwen Q5 | Q8 | 96k / 64k |
-| 24 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 | **256k** *(32 GB+ RAM offload)* / **128k** / **64k** *(vidění na GPU)* |
+| 24 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 | **256k / 128k (Q8 + DFlash2, vidění na GPU)** |
 | 32 GB | Qwen Q4 | Q8 | 256k / 192k |
 | 32 GB | Qwen Q4 | F16 | 128k / 96k |
 | 32 GB | Qwen Q5 | Q8 | 192k / 128k |
 | 32 GB | Qwen Q5 | F16 | 128k / 96k |
-| 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 / F16 | **256k / 192k (Q8, + MTP)**, 128k (F16) |
-| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 | **192k** *(celý ve VRAM)* / **256k** *(32 GB+ RAM offload)* / **128k (+ MTP)** / 64k |
+| 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 / F16 | **256k / 192k (Q8 + DFlash2)**, **256k (F16 + DFlash2)** |
+| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 / BasinKV | **256k / 192k / 128k (Q8 + DFlash2)**, **256k (BasinKV + DFlash2)** |
 | 24–96 GB (RTX řady 50) | Qwen 27B NVFP4 (Infernix) | Q8 / NVFP4 | 256k / 192k / 128k (32 GB+); 64k Q8, 128k / 64k NVFP4 (24 GB) |
 | 12–96 GB (RTX řady 50) | Flash-Next IQ3_S (Infernix) | Q8 | 256k / 128k |
 
@@ -281,16 +281,16 @@ Modely **Infernix** vyžadují grafickou kartu NVIDIA RTX řady 50 (Blackwell, c
 
 Karty se 48 GB a více (včetně 64 a 72GB karet) používají vlastní profily **48 GB** a karty s 96 GB profily **96 GB**. Jsou odhadnuté ze změřených hodnot pro 32 GB, nikoli změřené, protože taková karta nebyla k dispozici: vše, co se vejde na 32GB kartu, a navíc Qwen Q4/Q5 s Q8 256k (i s MTP) a F16 256k. Qwen zůstává nejvýš na 256k.
 
-Qwen3.8 Q4/Q5 a **Qwen4-35B-A3B** nabízejí také volitelné **MTP varianty** svých Q8 profilů (například „Q8 · 192k · MTP" nebo „Q8 · 256k · MTP"). MTP varianta generuje výrazně rychleji pomocí spekulativního dekódování při zachování stejné kvality odpovědí. U Qwen3.8 Q4/Q5 potřebuje asi 2–2,9 GB dodatečné VRAM a při prvním spuštění automaticky stáhne 1,4 GB draft model; u **Qwen4-35B-A3B** je MTP hlava **přímo součástí vah modelu** (bez dalšího stahování, ~1,4–1,7 GB VRAM navíc, na 32 GB kartě dosahuje ~193–204 tok/s). Na kartách třídy 24 GB mají MTP varianty pouze Qwen3.8 Q4. Pokud při běhu MTP relace dojde paměť, Marvin nejprve přepne na stejný kontext bez MTP, poté zkusí nižší kontext s MTP a nakonec bez MTP.
+Qwen3.8 Q4/Q5 nabízejí také volitelné **MTP varianty** svých Q8 profilů (například „Q8 · 192k · MTP" nebo „Q8 · 256k · MTP"). MTP varianta generuje výrazně rychleji pomocí spekulativního dekódování při zachování stejné kvality odpovědí; potřebuje asi 2–2,9 GB dodatečné VRAM a při prvním spuštění automaticky stáhne 1,4 GB draft model. **Qwen4-35B-A3B** běží na enginu **PolyStrata** s automaticky zapnutým **DFlash2** (při prvním spuštění stáhne 790 MB draft model, na 32 GB kartě dosahuje ~261–366 tok/s; 12 GB Q8 profily využívají vestavěnou MTP hlavu). Na kartách třídy 24 GB mají volitelné MTP varianty pouze Qwen3.8 Q4. Pokud při běhu MTP relace dojde paměť, Marvin nejprve přepne na stejný kontext bez MTP, poté zkusí nižší kontext s MTP a nakonec bez MTP.
 
-Když běží spekulativní profil, záhlaví zobrazuje odznak **MTP** vedle názvu modelu. Stavový řádek generování pod konverzací ukazuje aktuální rychlost (tokeny za sekundu) spolu s odhadem tokenů, takže rozdíl mezi plain a MTP profily je při práci vidět.
+Když běží spekulativní profil, záhlaví zobrazuje odznak **MTP** nebo **DFlash2** vedle názvu modelu. Stavový řádek generování pod konverzací ukazuje aktuální rychlost (tokeny za sekundu) spolu s odhadem tokenů, takže rozdíl v rychlosti je při práci okamžitě vidět.
 
 **Sémantické vyhledávání** (Nastavení > Model a zařízení) přidává hledání podle významu v projektových souborech i minulých konverzacích — česky i anglicky, včetně parafrází — kombinované s klíčovým hledáním. Ve výchozím stavu je vypnuté; zapnutí stáhne malý embedding model (~635 MB), který běží jen na CPU a grafickou kartu vůbec nevyužívá. První hledání v projektu staví index na pozadí; agent vidí průběh a hledání podle potřeby zopakuje.
 
-**Qwen4-35B-A3B** je nová generace hybridního MoE modelu (~35B celkem, ~3B aktivních parametrů, nativní BF16 vision, vestavěná MTP hlava) běžící přes standardní `llama.cpp` na všech kartách NVIDIA. Druhý shard (Engram tabulka, 11,5–15,4 GB) se průběžně čte z SSD/RAM, takže VRAM zůstává volná pro experty a KV cache:
+**Qwen4-35B-A3B** je nová generace hybridního MoE modelu (~35B celkem, ~3B aktivních parametrů, nativní BF16 vision) běžící na enginu **PolyStrata (`strata-poly`) + DFlash2** na všech kartách NVIDIA. Druhý shard (Engram tabulka, 11,5–15,4 GB) se průběžně čte z SSD/RAM, zatímco `--vram-pool` drží aktivní experty a KV cache stabilně ve VRAM:
 
-- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43,3 GB)** — nejsilnější volba pro **32 GB+ GPU**: vejde se s **192k Q8 celý do VRAM i s GPU vision** (~160–163 tok/s, čtení přes 6 500 tok/s), nabízí **256k Q8** s lehkým offloadem 4 MoE vrstev do RAM (~128 tok/s, vyžaduje 32 GB+ RAM) i **128k Q8 + vestavěné MTP** (~202 tok/s).
-- **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32,9 GB)** — rychlý univerzál pro **12–96 GB GPU**: na 32 GB zvládá **256k Q8 + vestavěné MTP** (~193 tok/s), na 24 GB **128k ve VRAM / 256k s offloadem** a na 12–16 GB kartách **64k–128k** s offloadem do RAM (vyžaduje 32 GB+ RAM). Obě varianty sdílejí jeden soubor `mmproj-BF16.gguf`.
+- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43,3 GB)** — nejsilnější volba pro **32 GB+ GPU**: zvládá **256k Q8 + DFlash2 + GPU vision** rychlostí **~261 / 345 tok/s** (čtení přes 4 100 tok/s, navazující dotaz z cache za 0,50 s), nabízí 192k/128k záložní profily i volitelný **BasinKV · 256k** s plochou spotřebou VRAM.
+- **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32,9 GB)** — rychlý univerzál pro **12–96 GB GPU**: na 32 GB běží **256k Q8 + DFlash2** (~263 / 366 tok/s, případně **F16 · 256k** ~283 / 343 tok/s), na 24 GB **256k Q8 + DFlash2 + GPU vision** (~252 / 313 tok/s) a na 12–16 GB kartách **128k Q8** i volitelný **BasinKV · 256k** (vyžaduje 32 GB+ RAM). Obě varianty sdílejí jeden soubor `mmproj-BF16.gguf` a 790 MB DFlash2 draft model.
 
 Qwen3.8 Q5/Q4 zůstávají úspornější hustou alternativou (16,5–19,8 GB, menší nároky na RAM). Q5 používejte pro náročný vývoj, architekturu a finální kvalitu; Q4 je vhodný pro vyšší rychlost nebo kontext 256k.
 
@@ -347,7 +347,7 @@ Kvantizace vah a KV cache jsou dvě různé věci: **IQ3_S** u Flash-Next popisu
 
 ## Thinking
 
-U Qwenu jsou `xhigh`, `medium`, `low` nativní reasoning effort a `off` thinking vypíná.
+**Auto** (výchozí) automaticky přizpůsobuje hloubku přemýšlení pracovnímu režimu u **Qwen4-35B-A3B** (`low` v režimu Diskuse a Psaní, aby běžné odpovědi byly rychlé a bez zbytečného přemýšlení; `high` ve Výzkumu, Vývoji a Počítači), zatímco u Qwen 3.8, Bonsai 2.5 a Flash-Next ponechává `xhigh` (Hluboké). Ruční volba `xhigh` (Hluboké), `medium` (Vyvážené), `low` (Lehké) nebo `off` (Vypnuto) režim Auto vždy přepíše. Vestavěná ochrana proti cyklům a nadměrnému přemýšlení zastaví zaseknuté uvažování bez zneplatnění KV cache.
 
 Reasoning tokeny používají čas i kontext; UI je živě odhaduje. Uložené uvažování lze rozbalit u odpovědi. Odhad persistentního kontextu zahrnuje i uvažování předávané zpět modelu.
 
@@ -730,7 +730,7 @@ Instalátor přidá **Marvin (CLI)** do nabídky Start. Spouští `run_cli.bat` 
 | `/work discussion\|research\|writing\|development\|computer` | Zvolit pracovní režim. |
 | `/mode chat\|agent\|computer` | Legacy kompatibilní režimová zkratka. |
 | `/autonomy supervised\|semi\|auto` | Nastavit potvrzování. |
-| `/thinking xhigh\|medium\|low\|off` | Nastavit hloubku uvažování. |
+| `/thinking auto\|xhigh\|medium\|low\|off` | Nastavit hloubku uvažování. |
 | `/ws [cesta]` | Zobrazit nebo nastavit workspace. |
 | `/img <cesta>` | Přiložit obrázek k dalšímu promptu. |
 | `/screenshot` | Zachytit obrazovku. |

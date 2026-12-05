@@ -979,6 +979,10 @@
     "Saved GitHub / Git remote:": "Uložené propojení na GitHub / Git:",
     "🧹 Masked {count} older large tool output(s) - context ~{est} tokens; originals kept in history": "🧹 Zkráceno {count} starších velkých výstupů nástrojů – kontext ~{est} tokenů; originály zůstávají v historii",
     "Repetitive thinking loop interrupted; retrying concisely...": "Opakující se smyčka uvažování byla přerušena; zkouším stručněji…",
+    "Thinking took too long; retrying concisely...": "Přemýšlení trvalo příliš dlouho; zkouším stručněji…",
+    "Auto": "Auto",
+    "Auto adjusts reasoning depth by work mode (Light in Discussion/Writing, Balanced in Research/Development/Computer on Qwen 4).": "Auto přizpůsobuje hloubku přemýšlení pracovnímu režimu (u Qwen 4 Lehké pro Diskusi/Psaní, Vyvážené pro Výzkum/Vývoj/Počítač).",
+    "BasinKV · 256k": "BasinKV · 256k",
     "Prompt cache": "Mezipaměť promptu",
     "Masked tool outputs": "Zkrácené výstupy nástrojů"
   },
@@ -1001,5 +1005,6 @@
   "document_operation_examples": [
     "Ulož odpověď do PDF.",
     "Vytvoř soubor DOCX z předchozí odpovědi."
-  ]
+  ],
+  "thinking_circling_pattern": "(?:^|[\\n.!?]\\s*)(?:počkej(?:te)?\\b|vlastně\\b|moment\\b|raději\\s+(?:to\\s+)?(?:ještě\\s+)?(?:zkontroluj|ověř)|ne,\\s*počkej)"
 }

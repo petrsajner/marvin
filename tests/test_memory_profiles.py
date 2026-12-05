@@ -174,26 +174,21 @@ class MemoryProfileTests(unittest.TestCase):
 
     def test_approved_menu_is_exact_for_each_card_class(self):
         expected = {
-            # Measured on 2026-11-22 (Q2), 2026-11-27 (Bonsai 2.5) and 2026-12-04 (Qwen4-35B-A3B).
+            # Measured on 2026-11-22 (Q2) and 2026-11-27 (Bonsai 2.5).
             12: {"q2": {"q8_0": ["32k", "16k"], "q8_0/q4_0": ["48k"], "q4_0": ["64k", "32k"]},
-                 "bonsai25": {"q8_0": ["64k", "32k"], "q4_0": ["128k", "64k"]},
-                 "qwen4_iq4": {"q8_0": ["128k", "64k", "32k"]}},
-            # Approved on 2026-09-19 (Q2/IQ3), 2026-11-27 (Bonsai 2.5) and 2026-12-04 (Qwen4-35B-A3B).
+                 "bonsai25": {"q8_0": ["64k", "32k"], "q4_0": ["128k", "64k"]}},
+            # Approved on 2026-09-19 (Q2/IQ3) and 2026-11-27 (Bonsai 2.5).
             16: {"q2": {"q8_0": ["128k", "96k", "64k"], "q4_0": ["192k"]},
                  "bonsai25": {"q8_0": ["160k", "128k", "96k"], "q4_0": ["256k", "192k"]},
-                 "q3": {"q8_0": ["64k", "48k"], "q8_0/q4_0": ["96k"], "q4_0": ["128k"]},
-                 "qwen4_iq4": {"q8_0": ["128k", "64k"]}},
+                 "q3": {"q8_0": ["64k", "48k"], "q8_0/q4_0": ["96k"], "q4_0": ["128k"]}},
             24: {"bonsai25": {"q8_0": ["256k", "192k"]},
                  "q3": {"q8_0": ["128k", "96k"]},
                  "q4": {"q8_0": ["96k", "96k·MTP", "64k", "64k·MTP"]},
-                 "q5": {"q8_0": ["96k", "64k"]},
-                 "qwen4_iq4": {"q8_0": ["256k", "128k", "64k"]}},
+                 "q5": {"q8_0": ["96k", "64k"]}},
             32: {"q2": {"q8_0": ["256k"]},
                  "bonsai25": {"q8_0": ["256k"]},
                  "q4": {"q8_0": ["256k", "256k·MTP", "192k", "192k·MTP"], "f16": ["128k", "96k"]},
-                 "q5": {"q8_0": ["192k", "192k·MTP", "128k", "128k·MTP"], "f16": ["128k", "96k"]},
-                 "qwen4_iq4": {"q8_0": ["256k", "256k·MTP", "192k", "192k·MTP"], "f16": ["128k"]},
-                 "qwen4_q5": {"q8_0": ["256k", "192k", "128k", "128k·MTP", "64k"]}},
+                 "q5": {"q8_0": ["192k", "192k·MTP", "128k", "128k·MTP"], "f16": ["128k", "96k"]}},
         }
         with patch.object(gpu, "installed_ram_gib", return_value=64.0):
             for capacity, table in expected.items():
@@ -268,7 +263,7 @@ class MemoryProfileTests(unittest.TestCase):
         self.assertEqual(gpu.best_fit(self.cfg, 31.8), ("q4", "q8_0"))
 
     def test_speculative_profiles_pair_with_measured_plain_twins(self):
-        for key in ("q4", "q5", "qwen4_iq4", "qwen4_q5"):
+        for key in ("q4", "q5"):
             profiles = self.cfg.kv_cache_profiles(key)
             for name, values in profiles.items():
                 if values.get("speculative") != "mtp":
@@ -310,30 +305,30 @@ class MemoryProfileTests(unittest.TestCase):
         with patch.object(Config, "mtp_draft_ready", return_value=True):
             with self.assertRaisesRegex(RuntimeError, "MTP draft"):
                 servermgmt._mtp_draft_args(self.cfg)
-        # Models with an embedded MTP head (Qwen4-35B-A3B) never touch the external draft file.
+        # Models declaring an embedded MTP head never touch the external draft file.
+        self.cfg.data["models"]["embedded_test"] = {"alias": "Embedded", "file": "x.gguf", "embedded_mtp": True}
         with patch("harness.model_files.download_pinned_model",
                    side_effect=AssertionError("embedded MTP must not download an external draft")):
-            self.assertEqual(servermgmt._mtp_draft_args(self.cfg, "qwen4_iq4"),
-                             ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"])
-            self.assertEqual(servermgmt._mtp_draft_args(self.cfg, "qwen4_q5"),
+            self.assertEqual(servermgmt._mtp_draft_args(self.cfg, "embedded_test"),
                              ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"])
 
     def test_qwen4_offload_profiles_respect_min_ram_gb(self):
-        # On a 16 GB RAM machine, CPU-MoE offload profiles requiring 32 GB RAM are hidden,
-        # while full-VRAM profiles remain offered.
+        # On a 16 GB RAM machine, 12/16 GB PolyStrata profiles requiring 32 GB RAM are hidden,
+        # while 24/32 GB placements remain offered.
         with patch.object(gpu, "installed_ram_gib", return_value=15.8):
             self.assertEqual(list(gpu.offered_profiles(self.cfg, "qwen4_iq4", 11.84)), [])
             self.assertEqual(list(gpu.offered_profiles(self.cfg, "qwen4_iq4", 15.84)), [])
             g24 = gpu.offered_profiles(self.cfg, "qwen4_iq4", 23.84)
-            self.assertNotIn("q8_0_256k_g24", g24)
-            self.assertIn("q8_0_128k_g24", g24)
+            self.assertIn("q8_0_256k_g24", g24)
             g32_q5 = gpu.offered_profiles(self.cfg, "qwen4_q5", 31.84)
-            self.assertNotIn("q8_0_256k", g32_q5)
-            self.assertIn("q8_0", g32_q5)
+            self.assertIn("q8_0_256k", g32_q5)
         with patch.object(gpu, "installed_ram_gib", return_value=31.6):
-            self.assertIn("q8_0_128k_g12", gpu.offered_profiles(self.cfg, "qwen4_iq4", 11.84))
-            self.assertIn("q8_0_256k_g24", gpu.offered_profiles(self.cfg, "qwen4_iq4", 23.84))
-            self.assertIn("q8_0_256k", gpu.offered_profiles(self.cfg, "qwen4_q5", 31.84))
+            g12 = gpu.offered_profiles(self.cfg, "qwen4_iq4", 11.84)
+            self.assertIn("q8_0_128k_g12", g12)
+            self.assertIn("basinkv_256k_g12", g12)
+            g16 = gpu.offered_profiles(self.cfg, "qwen4_iq4", 15.84)
+            self.assertIn("q8_0_128k_g16", g16)
+            self.assertIn("basinkv_256k_g16", g16)
 
     def test_runtime_reports_running_profile_with_speculative_flag(self):
         self.app.models.cfg.set_kv_cache_mode("q5", "q8_0_mtp")
@@ -579,13 +574,13 @@ class MemoryProfileTests(unittest.TestCase):
                 "nemotron_q4": "q8_0_512k",
                 "nemotron_q5": "q8_0_256k",
                 "flash_next_q3": "q8_0_192k",
-                "qwen4_q5": "q8_0",
+                "qwen4_q5": "q8_0_256k",
             },
         }), encoding="utf-8")
         self.app = ApplicationService(self.cfg, llm_factory=helpers.Model, manage_model=False)
         self.assertEqual(self.app.preferences["kv_cache_modes"], {
             "q4": "q8_0_mtp",
-            "qwen4_q5": "q8_0",
+            "qwen4_q5": "q8_0_256k",
         })
         client = TestClient(create_app(self.cfg, service=self.app))
         # Single-model KV update preserves other models' saved profiles.
@@ -610,11 +605,11 @@ class MemoryProfileTests(unittest.TestCase):
                 "ornith_q5": "q8_0_256k",
                 "nemotron_q4": "q8_0_512k",
                 "flash_next_q3": "q8_0_192k",
-                "qwen4_q5": "q8_0_128k_mtp",
+                "qwen4_q5": "basinkv_256k",
             }
         })
         response.raise_for_status()
-        self.assertEqual(self.app.preferences["kv_cache_modes"]["qwen4_q5"], "q8_0_128k_mtp")
+        self.assertEqual(self.app.preferences["kv_cache_modes"]["qwen4_q5"], "basinkv_256k")
         self.assertNotIn("ornith_q5", self.app.preferences["kv_cache_modes"])
         # Genuinely unknown models, unknown profiles, or retired-only payloads still return 400.
         self.assertEqual(client.patch("/api/settings", json={

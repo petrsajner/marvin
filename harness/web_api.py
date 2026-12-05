@@ -47,6 +47,9 @@ def _builtin_speculative_label(cfg: Config, key: str, *, live: bool = False) -> 
         return None
     if backend == "strata":
         from harness import strata_backend
+        profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+        if str(profile.get("draft") or "").lower() == "mtp":
+            return "MTP"
         if strata_backend.dflash2_pack(cfg, key) is not None:
             return "DFlash2"
         s = model.get("strata") or {}
@@ -58,7 +61,7 @@ def _builtin_speculative_label(cfg: Config, key: str, *, live: bool = False) -> 
 
 def _speculative_label(cfg: Config, key: str, profile: dict, *, live: bool = False) -> str | None:
     """Return the active speculative decoding badge label for a model/profile pair."""
-    if profile.get("speculative") == "mtp":
+    if profile.get("speculative") == "mtp" or str(profile.get("draft") or "").lower() == "mtp":
         return "MTP"
     return _builtin_speculative_label(cfg, key, live=live)
 
@@ -643,7 +646,7 @@ def create_app(cfg=None, *, service=None):
                 available, unavailable_reason = model_availability(cfg, payload["model"])
                 if not available:
                     raise ValueError(unavailable_reason or "This model is not supported on this GPU")
-            if "thinking" in payload and payload["thinking"] not in ("off", "low", "medium", "xhigh"):
+            if "thinking" in payload and payload["thinking"] not in ("auto", "off", "low", "medium", "xhigh"):
                 raise ValueError("Unknown thinking profile")
             if "settings_mode" in payload and payload["settings_mode"] not in ("simple", "advanced"):
                 raise ValueError("Unknown settings view")

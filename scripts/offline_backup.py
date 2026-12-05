@@ -126,13 +126,14 @@ def _runtime_sources(root: Path, exclude: tuple[str, ...] = ()) -> list[tuple[Pa
             if source.is_file():
                 rel = Path("payload") / "runtime" / "openart" / source.relative_to(openart)
                 sources.append((source, rel, "openart"))
-    strata = runtime / "strata"
-    if strata.is_dir():
-        # Flash-Next's engine with its private Python environment, once prepared.
-        for source in sorted(strata.rglob("*")):
-            if source.is_file() and "__pycache__" not in source.parts:
-                rel = Path("payload") / "runtime" / "strata" / source.relative_to(strata)
-                sources.append((source, rel, "strata"))
+    for folder_name in ("strata", "polystrata"):
+        engine_dir = runtime / folder_name
+        if engine_dir.is_dir():
+            # Strata / PolyStrata engines with their private Python environments, once prepared.
+            for source in sorted(engine_dir.rglob("*")):
+                if source.is_file() and "__pycache__" not in source.parts:
+                    rel = Path("payload") / "runtime" / folder_name / source.relative_to(engine_dir)
+                    sources.append((source, rel, "strata"))
     infernix = runtime / "infernix"
     if infernix.is_dir():
         # Blackwell-accelerated Infernix engine, once prepared.
@@ -170,15 +171,20 @@ def _payload_target(root: Path, relative: str) -> Path:
 
 
 def _fix_strata_environment(root: Path) -> str:
-    """A restored engine environment points at the Python it was made from; point it at this one's."""
-    config = root / "runtime" / "strata" / ".venv" / "pyvenv.cfg"
+    """Restored engine environments point at the Python they were made from; point them at this one's."""
     base = root / "runtime" / "python"
-    if not config.is_file() or not (base / "python.exe").is_file():
+    if not (base / "python.exe").is_file():
         return "unchanged"
-    lines = config.read_text(encoding="utf-8").splitlines()
-    fixed = [f"home = {base}" if line.split("=", 1)[0].strip() == "home" else line for line in lines]
-    config.write_text("\n".join(fixed) + "\n", encoding="utf-8")
-    return f"home = {base}"
+    updated = False
+    for folder_name in ("strata", "polystrata"):
+        config = root / "runtime" / folder_name / ".venv" / "pyvenv.cfg"
+        if not config.is_file():
+            continue
+        lines = config.read_text(encoding="utf-8").splitlines()
+        fixed = [f"home = {base}" if line.split("=", 1)[0].strip() == "home" else line for line in lines]
+        config.write_text("\n".join(fixed) + "\n", encoding="utf-8")
+        updated = True
+    return f"home = {base}" if updated else "unchanged"
 
 
 def _write_readme(path: Path) -> None:
@@ -413,7 +419,8 @@ def restore_backup(root: Path, backup: Path,
     if components is None or "python-dependencies" in components:
         dependency_state = _restore_dependencies(root, backup, manifest)
     engine = _fix_strata_environment(root) if any(
-        str(path).replace("\\", "/").startswith("runtime/strata/") for path in restored) else "not-restored"
+        str(path).replace("\\", "/").startswith(("runtime/strata/", "runtime/polystrata/"))
+        for path in restored) else "not-restored"
     result = {"ok": True, "restored": restored, "skipped": skipped,
               "dependencies": dependency_state, "strata_environment": engine,
               "app_version": manifest.get("app_version")}

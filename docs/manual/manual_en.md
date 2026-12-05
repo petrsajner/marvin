@@ -289,22 +289,22 @@ Thinking depth also stays beside the prompt because it can change between questi
 |---|---|---|---|
 | 12 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 32k / 16k (Q8), 48k (Q8/Q4), 64k / 32k (Q4) |
 | 12 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **64k / 32k (Q8), 128k / 64k (Q4)** |
-| 12 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 | **128k / 64k / 32k** *(MoE RAM offload)* |
+| 12 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 / BasinKV | **128k / 64k (Q8 + MTP)**, **256k (BasinKV + DFlash2)** |
 | 16 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 128k / 96k / 64k (Q8), 192k (Q4) |
 | 16 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **160k / 128k / 96k (Q8), 256k / 192k (Q4)** |
 | 16 GB | Qwen IQ3 | Q8 / Q4 | 64k / 48k (Q8), 96k (Q8/Q4), 128k (Q4) |
-| 16 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 | **128k / 64k** *(MoE RAM offload)* |
+| 16 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 / BasinKV | **128k / 64k (Q8 + DFlash2)**, **256k (BasinKV + DFlash2)** |
 | 24 GB | Bonsai 2.5 27B (`Q2_0`) | Q8 | 256k / 192k |
 | 24 GB | Qwen IQ3 | Q8 | 128k / 96k |
 | 24 GB | Qwen Q4 | Q8 | 96k / 64k |
 | 24 GB | Qwen Q5 | Q8 | 96k / 64k |
-| 24 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 | **256k** *(32 GB+ RAM offload)* / **128k** / **64k** *(GPU vision)* |
+| 24 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 | **256k / 128k (Q8 + DFlash2, GPU vision)** |
 | 32 GB | Qwen Q4 | Q8 | 256k / 192k |
 | 32 GB | Qwen Q4 | F16 | 128k / 96k |
 | 32 GB | Qwen Q5 | Q8 | 192k / 128k |
 | 32 GB | Qwen Q5 | F16 | 128k / 96k |
-| 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 / F16 | **256k / 192k (Q8, + MTP)**, 128k (F16) |
-| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 | **192k** *(full GPU)* / **256k** *(32 GB+ RAM offload)* / **128k (+ MTP)** / 64k |
+| 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 / F16 | **256k / 192k (Q8 + DFlash2)**, **256k (F16 + DFlash2)** |
+| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 / BasinKV | **256k / 192k / 128k (Q8 + DFlash2)**, **256k (BasinKV + DFlash2)** |
 | 24–96 GB (RTX 50-series) | Qwen 27B NVFP4 (Infernix) | Q8 / NVFP4 | 256k / 192k / 128k (32 GB+); 64k Q8, 128k / 64k NVFP4 (24 GB) |
 | 12–96 GB (RTX 50-series) | Flash-Next IQ3_S (Infernix) | Q8 | 256k / 128k |
 
@@ -314,9 +314,9 @@ The **Infernix** models require an NVIDIA RTX 50-series (Blackwell, compute capa
 
 Cards with 48 GB or more (64 and 72 GB cards included) use their own **48 GB** profiles and cards with 96 GB the **96 GB** ones. They are estimated from the 32 GB measurements, not measured, because no such card was available: everything that fits a 32 GB card, plus Qwen Q4/Q5 at Q8 256k (also with MTP) and F16 256k. Qwen stays at most at 256k.
 
-Qwen3.8 Q4/Q5 and **Qwen4-35B-A3B** also offer opt-in **MTP variants** of their Q8 profiles (for example "Q8 · 192k · MTP" or "Q8 · 256k · MTP"). An MTP variant generates much faster using speculative decoding while keeping answer quality identical. For Qwen3.8 Q4/Q5 it needs about 2–2.9 GB of extra GPU memory and automatically downloads a 1.4 GB draft model on first start; for **Qwen4-35B-A3B** the MTP head is **built directly into the model weights** (no separate draft download, ~1.4–1.7 GB extra VRAM, reaching ~193–204 tok/s on 32 GB). On 24 GB-class cards only Qwen3.8 Q4 has MTP variants. If memory runs out during an MTP session, Marvin first switches to the same context without MTP, then tries the next lower context with MTP, and finally that context without MTP.
+Qwen3.8 Q4/Q5 also offer opt-in **MTP variants** of their Q8 profiles (for example "Q8 · 192k · MTP" or "Q8 · 256k · MTP"). An MTP variant generates much faster using speculative decoding while keeping answer quality identical; it needs about 2–2.9 GB of extra GPU memory and automatically downloads a 1.4 GB draft model on first start. **Qwen4-35B-A3B** runs on **PolyStrata** with **DFlash2** speculative decoding enabled automatically (downloading its pinned 790 MB drafter on first start, reaching ~261–366 tok/s on 32 GB; 12 GB Q8 profiles use its built-in MTP head). On 24 GB-class cards only Qwen3.8 Q4 has opt-in MTP variants. If memory runs out during an MTP session, Marvin first switches to the same context without MTP, then tries the next lower context with MTP, and finally that context without MTP.
 
-While a speculative profile is running, the header shows an **MTP** badge next to the model name. The generation status line under the conversation shows the live token rate (tokens per second) together with the token estimate, so the speed difference between plain and MTP profiles is visible while you work.
+While a speculative profile is running, the header shows an **MTP** or **DFlash2** badge next to the model name. The generation status line under the conversation shows the live token rate (tokens per second) together with the token estimate, so the speed difference is visible while you work.
 
 **Semantic search** (Settings > Model and device) adds meaning-based retrieval over the project files and past conversations — Czech and English, including paraphrases — combined with keyword search. It is off by default; enabling it downloads a small embedding model (~635 MB) that runs only on the CPU, without touching the graphics card. The first search in a project builds the index in the background; the agent sees the progress and repeats the search when needed.
 
@@ -369,10 +369,10 @@ On 24 GB and 32 GB GPUs, **Qwen Q4 / Q5** (or **Qwen 27B NVFP4 on Infernix** and
 
 ## Choosing Qwen4-35B-A3B vs. Qwen3.8 Q5 or Q4
 
-**Qwen4-35B-A3B** is a hybrid Mixture-of-Experts model (~35B total, ~3B active per token, native BF16 vision, embedded MTP) running on standard `llama.cpp` across all NVIDIA GPUs. Its second shard (the 11.5–15.4 GB Engram n-gram table) streams lazily from SSD/RAM so GPU memory stays dedicated to experts and KV cache:
+**Qwen4-35B-A3B** is a hybrid Mixture-of-Experts model (~35B total, ~3B active per token, native BF16 vision) running on **PolyStrata (`strata-poly`) + DFlash2** across all NVIDIA GPUs. Its second shard (the 11.5–15.4 GB Engram n-gram table) streams lazily from SSD/RAM while `--vram-pool` keeps hot experts and the KV cache resident in GPU memory:
 
-- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43.3 GB)** — top-quality choice on **32 GB+ GPUs**: runs **192k Q8 completely in VRAM with GPU vision** at ~160–163 tok/s (6,500+ tok/s prefill), offers **256k Q8** via light 4-layer CPU offload (~128 tok/s, 32 GB+ RAM), and **128k Q8 + embedded MTP** (~202 tok/s).
-- **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32.9 GB)** — fast all-rounder across **12–96 GB GPUs**: fits **256k Q8 + embedded MTP** in 32 GB VRAM (~193 tok/s), **128k full-VRAM / 256k offload** on 24 GB, and **64k–128k** via RAM offload on 12–16 GB cards (requires 32 GB+ RAM). Both Qwen4 variants share a single `mmproj-BF16.gguf` file.
+- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43.3 GB)** — top-quality choice on **32 GB+ GPUs**: runs **256k Q8 + DFlash2 + GPU vision** at **~261 / 345 tok/s** (4,111 tok/s long prefill, 0.50 s cached follow-up), with 192k/128k recovery profiles and an opt-in **BasinKV · 256k** flat-VRAM profile.
+- **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32.9 GB)** — fast all-rounder across **12–96 GB GPUs**: runs **256k Q8 + DFlash2** at **~263 / 366 tok/s** (or **F16 · 256k** at ~283 / 343 tok/s) on 32 GB, **256k Q8 + DFlash2 + GPU vision** (~252 / 313 tok/s) on 24 GB, and **128k Q8** (plus opt-in **BasinKV · 256k**) on 12–16 GB cards (requires 32 GB+ RAM). Both Qwen4 variants share a single `mmproj-BF16.gguf` and the 790 MB DFlash2 drafter.
 - **Qwen3.8-27B Q5 / Q4 (`q5` / `q4`)** remain great compact dense alternatives (16.5–19.8 GB, smaller RAM footprint). Use Qwen Q5 for serious development, architecture, difficult reasoning, and final-quality writing, or Q4 when speed and 256k matter most.
 
 Q5 with Q8 is a strong general default. On 32 GB-class cards, the optional F16 choices are 128k and 96k.
@@ -390,7 +390,7 @@ Changing KV precision restarts the server. It does not delete or reset the chat.
 
 ## Thinking levels
 
-For Qwen, `xhigh`, `medium`, and `low` are sent through the model's native reasoning-effort control. `off` disables the thinking block. The setting can be changed between prompts in the same chat.
+**Auto** (the default) adjusts reasoning depth automatically to the active work mode on **Qwen4-35B-A3B** (`low` in Discussion and Writing so everyday replies stay crisp and fast; `high` in Research, Development, and Computer) while keeping `xhigh` (Deep) on Qwen 3.8, Bonsai 2.5, and Flash-Next. Choosing `xhigh` (Deep), `medium` (Balanced), `low` (Light), or `off` (None) explicitly always overrides Auto and can be changed between prompts in the same chat. Built-in loop recovery and effort-aware overthinking protection stop runaway thinking loops without invalidating the KV prompt cache.
 
 Reasoning tokens consume generation time and temporary context while the response is being produced. The UI shows a live estimate. Reasoning is saved with the answer and can be expanded in history. Persistent context estimates include reasoning sent back to the model; measured usage refers to the last completed request.
 
@@ -984,7 +984,7 @@ The installer creates **Marvin (CLI)** in the Start Menu. It opens `run_cli.bat`
 | `/work discussion\|research\|writing\|development\|computer` | Select work mode. |
 | `/mode chat\|agent\|computer` | Compatibility shortcut for legacy agent mode. |
 | `/autonomy supervised\|semi\|auto` | Set confirmation behavior. |
-| `/thinking xhigh\|medium\|low\|off` | Set reasoning depth. |
+| `/thinking auto\|xhigh\|medium\|low\|off` | Set reasoning depth. |
 | `/ws [path]` | Show or set workspace. |
 | `/img <path>` | Attach an image to the next prompt. |
 | `/screenshot` | Capture and attach the screen. |

@@ -38,7 +38,7 @@ HELP = t("[bold]Commands:[/bold]\n"
          "  /work discussion|research|writing|development|computer   work mode\n"
          "  /mode chat|agent|computer     compatibility shortcut\n"
          "  /autonomy supervised|semi|auto   autonomy level\n"
-         "  /thinking xhigh|medium|low|off   model reasoning depth\n"
+         "  /thinking auto|xhigh|medium|low|off   model reasoning depth\n"
          "  /img <path>           attach an image to the next message\n"
          "  /screenshot            attach a screen capture\n"
          "  /new                   new session   /sessions  list   /load <id>\n"
@@ -56,7 +56,7 @@ class TUIApp:
         self.mode = WORK_MODES[self.work_mode].agent_mode
         self.autonomy = self.cfg.agent.get("autonomy", "supervised")
         self.thinking = bool(self.cfg.data.get("thinking", True))
-        self.reasoning_effort = self.cfg.data.get("reasoning_effort", "xhigh")
+        self.reasoning_effort = self.cfg.data.get("reasoning_effort", "auto")
         self.auto_approve = False  # Confirmation choice 'a' approves subsequent actions in this task.
         self.session: Session | None = None
         self.agent: Agent | None = None
@@ -278,20 +278,20 @@ class TUIApp:
                             console.print(f"[red]{t('Usage: /autonomy supervised|semi|auto')}[/red]")
                     elif cmd == "/thinking":
                         arg_l = arg.strip().lower()
-                        if arg_l in ("xhigh", "medium", "low", "on", "off", ""):
+                        if arg_l in ("auto", "xhigh", "medium", "low", "on", "off", ""):
                             if arg_l == "":
                                 cur = "off" if not self.thinking else self.reasoning_effort
-                                console.print(t("Thinking: {level} (options: xhigh | medium | low | off)",
+                                console.print(t("Thinking: {level} (options: auto | xhigh | medium | low | off)",
                                                 level=f"[bold]{cur}[/bold]"))
                             elif arg_l == "off":
                                 self.thinking = False
                             else:
                                 self.thinking = True
-                                self.reasoning_effort = arg_l if arg_l != "on" else "xhigh"
+                                self.reasoning_effort = arg_l if arg_l != "on" else "auto"
                                 self.cfg.data["reasoning_effort"] = self.reasoning_effort
                             console.print(self.status_line())
                         else:
-                            console.print(f"[red]{t('Usage: /thinking xhigh|medium|low|off')}[/red]")
+                            console.print(f"[red]{t('Usage: /thinking auto|xhigh|medium|low|off')}[/red]")
                     elif cmd == "/ws":
                         if arg:
                             try:

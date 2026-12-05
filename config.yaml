@@ -21,7 +21,7 @@ sampling:
     top_k: 20
     presence_penalty: 1.5
 thinking: true
-reasoning_effort: xhigh
+reasoning_effort: auto
 work_mode: development
 agent:
   mode: agent

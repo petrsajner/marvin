@@ -62,7 +62,7 @@ class ApplicationService:
         self.preferences = {
             "model": legacy.get("model", cfg.model_key()),
             "thinking": "off" if legacy.get("thinking", cfg.data.get("thinking", True)) is False
-                        else legacy.get("reasoning_effort", cfg.data.get("reasoning_effort", "xhigh")),
+                        else legacy.get("reasoning_effort", cfg.data.get("reasoning_effort", "auto")),
             "language": legacy.get("language", "en"), "theme": "dark", "density": "comfortable",
             "autonomy": legacy.get("autonomy", cfg.agent.get("autonomy", "supervised")),
             "work_mode": legacy.get("work_mode", cfg.data.get("work_mode", "discussion")),
@@ -661,6 +661,9 @@ class ApplicationService:
         data["agent"]["mode"] = WORK_MODES[data["work_mode"]].agent_mode
         data.setdefault("hardware", {})["vram_gb"] = preferences.get("vram_gb", "auto")
         cfg = Config(data, self.cfg.root)
+        if data["thinking"] and preferences["thinking"] == "auto":
+            from harness.llm import resolve_reasoning_effort
+            cfg.data["reasoning_effort"] = resolve_reasoning_effort(cfg, "auto", work_mode=data["work_mode"]) or "xhigh"
         for model, profile in preferences.get("kv_cache_modes", {}).items():
             if model in data["models"] and profile in cfg.kv_cache_profiles(model):
                 cfg.set_kv_cache_mode(model, profile)
