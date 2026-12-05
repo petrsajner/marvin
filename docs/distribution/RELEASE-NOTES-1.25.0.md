@@ -1,19 +1,26 @@
-## What's New in Marvin 1.25.0
+## Marvin 1.25.0 — Qwen4-35B-A3B
 
-Marvin 1.25.0 upgrades the bundled `llama.cpp` runtime to **`b12974`** (CUDA 13.5) and adds **Qwen4-35B-A3B** (`UD-IQ4_XS` and `UD-Q5_K_M`, Apache 2.0) — a next-generation hybrid Mixture-of-Experts model with native BF16 vision, lazy mmap Engram loading, and an embedded MTP speculative head reaching **193–204 tok/s** on stock `llama.cpp` across all NVIDIA GPUs.
+Added **Qwen4-35B-A3B** (`UD-IQ4_XS` and `UD-Q5_K_M`, native BF16 vision, embedded MTP) on bundled **`llama.cpp b12974`** (Windows CUDA 13.5).
 
-- **Bundled `llama.cpp b12974` runtime (Windows CUDA 13.5):**
-  - Supports the new `qwen4` hybrid GDN+MoE+Engram architecture, `--load-mode mmap --lazy-mode on`, and clean embedded MTP with zero post-image graph reallocations and zero private RSS leaks.
-  - Regression verified on existing `Qwen3.8-27B` models + external MTP draft.
-- **New built-in models: Qwen4-35B-A3B (`qwen4_q5` & `qwen4_iq4`, Unsloth Dynamic 2.0 GGUF):**
-  - **`Qwen 4 35B · Q5_K_M` (`qwen4_q5`, 43.3 GB incl. vision, 32–96 GB GPUs):** fits **192k Q8 completely in 32 GB VRAM with GPU vision** (`29.20 GiB`, **160–163 tok/s**, 6,539 tok/s prefill), offers **256k Q8** via light 4-layer CPU offload (`28.15 GiB`, 128 tok/s, requires 32 GB+ RAM), plus **128k Q8 + embedded MTP** (`29.82 GiB`, **202 tok/s**) and a 64k recovery floor.
-  - **`Qwen 4 35B · IQ4_XS` (`qwen4_iq4`, 32.9 GB incl. vision, 12–96 GB GPUs):** fits **256k / 192k Q8 + embedded MTP** (`193–204 tok/s`) and **F16 128k** on 32 GB GPUs; **256k (`--n-cpu-moe 6`) / 128k / 64k GPU vision** on 24 GB; **128k / 64k** on 16 GB (`75–78 tok/s`); and **128k / 64k / 32k** on 12 GB (`57–63 tok/s`, requires 32 GB+ RAM).
-  - Both variants share one `mmproj-BF16.gguf` file with separate SHA-256 receipts, cap host prompt checkpoints cleanly (`--cache-ram 2048`), map UI `medium` reasoning effort to `high` for Qwen4's chat template, and use embedded MTP (`--spec-type draft-mtp --spec-draft-n-max 2`) without downloading an external draft file.
-  - All 6 Phase 0 9-scenario `engine_eval` runs passed **9/9** (0 malformed tool calls, 3/3 near-ceiling needle retrievals, 0.50–0.58 s cached follow-ups at 184k–246k context).
+### Supported hardware, KV profiles, and measured speed
 
-## Downloads & Updating
+*(Measured on RTX 5090 32 GB / 64 GB RAM; 12–24 GB placements measured via VRAM-matched `--n-cpu-moe` splits.)*
 
-- **`Marvin-Setup-Full.exe`**: complete self-contained installer — private Python 3.12, locked packages, validated `llama.cpp b12974` (CUDA 13.5), offline Strata `0.2.17`, offline Infernix `2026.11.20`, and offline WebView2. Only model weights are downloaded when not already on disk.
-- **`Marvin-Setup-Minimal.exe`**: lightweight installer (requires separately installed 64-bit Python 3.12); downloads packages, `llama.cpp`, and missing selected weights automatically.
-- Updating over an existing installation automatically replaces the old `llama.cpp b12359` runtime with `b12974` while keeping all conversations, projects, memories, skills, and downloaded models intact.
-- See [SHA256SUMS.txt](https://github.com/petrsajner/marvin/releases/download/v1.25.0/SHA256SUMS.txt) and the updated English / Czech PDF manuals included in this release.
+| GPU VRAM | Model | KV Cache & Context | Speed (Decode / Prefill) |
+|---|---|---|---|
+| **32 GB+** *(48/96 GB derived)* | **Qwen4-35B-A3B · Q5_K_M** (`43.3 GB`) | **Q8 · 192k** *(full VRAM + GPU vision)* | **160–163 / 6,539 tok/s** |
+| **32 GB+** *(32 GB+ RAM)* | **Qwen4-35B-A3B · Q5_K_M** | **Q8 · 256k** *(`--n-cpu-moe 4`)* | **128 / 3,209 tok/s** |
+| **32 GB+** | **Qwen4-35B-A3B · Q5_K_M** | **Q8 · 128k · MTP** / **128k** / **64k** | **202** *(MTP)* / **150–163 / 6,446–7,234 tok/s** |
+| **32 GB+** *(48/96 GB derived)* | **Qwen4-35B-A3B · IQ4_XS** (`32.9 GB`) | **Q8 · 256k / 192k** *(+ MTP)*, **F16 · 128k** | **193–204** *(MTP)* / **154–168 / 6,260–6,985 tok/s** |
+| **24 GB** | **Qwen4-35B-A3B · IQ4_XS** | **Q8 · 128k** *(CPU vision)* / **64k** *(GPU vision)* | **163–166 / 7,189–7,263 tok/s** |
+| **24 GB** *(32 GB+ RAM)* | **Qwen4-35B-A3B · IQ4_XS** | **Q8 · 256k** *(`--n-cpu-moe 6`, GPU vision)* | **109 / 2,767 tok/s** |
+| **16 GB** *(32 GB+ RAM)* | **Qwen4-35B-A3B · IQ4_XS** | **Q8 · 128k / 64k** *(`--n-cpu-moe 18`, CPU vision)* | **75–78 / 1,222–1,237 tok/s** |
+| **12 GB** *(32 GB+ RAM)* | **Qwen4-35B-A3B · IQ4_XS** | **Q8 · 128k / 64k / 32k** *(`--n-cpu-moe 28/26`, CPU vision)* | **57–63 / 740–811 tok/s** |
+
+Cached follow-up turns at 184k–246k context return in **0.50–0.58 s**. Both variants share one `mmproj-BF16.gguf` file and use the built-in MTP head without downloading an external draft model.
+
+### Downloads
+
+- **`Marvin-Setup-Full.exe`** — self-contained installer (private Python 3.12, locked packages, `llama.cpp b12974`, offline Strata `0.2.17`, offline Infernix `2026.11.20`, offline WebView2).
+- **`Marvin-Setup-Minimal.exe`** — lightweight installer (requires 64-bit Python 3.12).
+- Checksums: [SHA256SUMS.txt](https://github.com/petrsajner/marvin/releases/download/v1.25.0/SHA256SUMS.txt).
