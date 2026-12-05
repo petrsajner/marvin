@@ -42,3 +42,12 @@ Staged in `dist/release-1.26.0/` and recorded in `release-1.26.0.json` (applicat
 - Replaced `Marvin-Setup-1.25.1-Full.exe` with `Marvin-Setup-1.26.0-Full.exe`, updated manuals and install guides, added `Qwen4-35B-A3B/dflash2/`, `Qwen4-35B-A3B/tokenizer/`, and `runtime/polystrata/`, and retained all unchanged models, engines, and the Python dependency archive.
 - Updated `runtime/offline-backup-path.txt` pointers in both the source repository and `%LOCALAPPDATA%\QwenHarness` to `E:\QWEN local\Marvin-Offline-Backup-1.26.0`.
 - `offline_backup.py verify` passed for all **6,831** recorded files (0 errors, `347,292,957,353` bytes).
+
+## GitHub publication verification
+
+- Published as latest release [`v1.26.0`](https://github.com/petrsajner/marvin/releases/tag/v1.26.0) on `2026-12-05T22:18:23Z`.
+- Release tag target commit: `0c9cb968` (application build commit: `6e7e2dc6`).
+- Verified all 6 uploaded GitHub release asset sizes and SHA-256 digests against `docs/distribution/release-1.26.0.json` — all 6 matched exactly.
+- Verified `https://github.com/petrsajner/marvin/releases/latest/download/SHA256SUMS.txt` resolves to `v1.26.0` and matches `dist/release-1.26.0/SHA256SUMS.txt` byte-for-byte (`Marvin-Setup-Full.exe` SHA-256 `deb78b8501f65218fcb50dfe347b8b7803f22c3fb8e5602a77c5284f47137656`).
+- Removed local `dist/` and `build/` staging directories after publication and verification.
+
