@@ -77,11 +77,18 @@ print('PRIVATE_PYTHON_API_OK')
         assert runtime_update.runtime_build(llama) == runtime_update.BUILD, (
             f"Expected llama.cpp build {runtime_update.BUILD}, got: {ver.stdout} {ver.stderr}"
         )
-        # Verify offline engine bundles for Strata and Infernix are present and match pinned hashes.
+        # Verify offline engine bundles for Strata, PolyStrata, and Infernix are present and match pinned hashes.
         strata_dir = payload / "strata-offline"
         assert (strata_dir / strata_runtime.ENGINE["name"]).is_file(), "missing bundled Strata engine"
         assert (strata_dir / strata_runtime.SOURCE["name"]).is_file(), "missing bundled Strata source"
         assert any((strata_dir / "wheels").glob("*.whl")), "missing bundled Strata wheels"
+        poly_dir = payload / "polystrata-offline"
+        poly_engine = poly_dir / strata_runtime.POLY_ENGINE["name"]
+        assert poly_engine.is_file(), f"missing bundled PolyStrata engine: {poly_engine}"
+        assert runtime_update.sha256(poly_engine) == strata_runtime.POLY_ENGINE["sha256"], (
+            "bundled PolyStrata engine checksum mismatch"
+        )
+        assert (poly_dir / strata_runtime.POLY_SOURCE["name"]).is_file(), "missing bundled PolyStrata source"
         infernix_archive = payload / "infernix-offline" / infernix_runtime.ENGINE["name"]
         assert infernix_archive.is_file(), f"missing bundled Infernix archive: {infernix_archive}"
         assert runtime_update.sha256(infernix_archive) == infernix_runtime.ENGINE["sha256"], (
@@ -90,7 +97,9 @@ print('PRIVATE_PYTHON_API_OK')
         result = {"version": version, "private_python": True, "no_system_python": True,
                   "conflicting_python_environment_ignored": True, "locked_dependencies": True,
                   "llama_dll_load": True, "llama_build": runtime_update.BUILD,
-                  "strata_offline": strata_runtime.VERSION, "infernix_offline": infernix_runtime.VERSION,
+                  "strata_offline": strata_runtime.VERSION,
+                  "polystrata_offline": strata_runtime.POLY_VERSION,
+                  "infernix_offline": infernix_runtime.VERSION,
                   "fresh_api": True, "offline_backup_untouched": True}
         (ROOT / "runtime/full-runtime-check.json").write_text(json.dumps(result, indent=2))
         print(json.dumps(result, indent=2))
