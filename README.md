@@ -53,7 +53,7 @@ These are product decisions, not postponed roadmap items.
 - 🖼️ **Image analysis** — native vision (mmproj), including screenshots
 - 🖱️ **Computer control** — screenshot → clicking, typing, keys (pyautogui + mss)
 - 🔀 **Switchable models** — **Qwen4-35B-A3B** (`UD-IQ4_XS` for 12–96 GB GPUs and `UD-Q5_K_M` for 32–96 GB GPUs on **PolyStrata** + DFlash2, hybrid MoE up to **263 / 366 tok/s** with 256k Q8), Qwen3.8-27B (Q2/IQ3/Q4/Q5, plus NVFP4 via Infernix on RTX 50-series), **Bonsai 2.5 27B Ternary** (8.6 GB on `llama.cpp`, 2× context & faster agentic coding on 12–16 GB GPUs alongside Q2 for cleaner Czech prose), and Qwen3.8-Flash-Next (IQ3_S/IQ2_XS on Strata, plus IQ3_S via Infernix on RTX 50-series)
-- 🎚️ **KV cache precision** — Q8 by default, with optional F16 on 32 GB+ cards, BasinKV 256k on Qwen4, and compact Q4 profiles on 12–16 GB cards
+- 🎚️ **KV cache precision** — Q8 by default, with optional F16 on 32 GB+ cards and compact Q4 / opt-in BasinKV 256k profiles on 12–16 GB cards
 - 🧠 **Adaptive thinking (`auto` / deep / balanced / light / off)** — mode-adaptive reasoning effort (prevents Qwen4 overthinking in chat/writing while keeping deep thinking for research/coding; switchable anytime)
 - 🛡️ **Three autonomy levels** — supervised / semi / auto (switchable anytime);
   read-only commands (`ls`, `cat`, `grep`, `git log`…) need no confirmation even
@@ -382,8 +382,8 @@ Measured through Marvin's real `LLMClient` and `Agent` loop (`scripts/engine_eva
 
 | Model & Engine | GPU Support | Context | Load | Prose / Code Decode | Long Prefill | Agent e2e | Peak RAM |
 |---|---|---|---:|---:|---:|---:|---:|
-| **Qwen4-35B-A3B · UD-Q5_K_M** (`PolyStrata` + DFlash2) | All NVIDIA 32–96 GB | **256k Q8** *(192k / 128k / BasinKV 256k)* | 35.6 s | **261 / 345 tok/s** | 4,111 tok/s | **7.7 s** *(5.5 s @ 192k)* | **21.7 GiB** |
-| **Qwen4-35B-A3B · UD-IQ4_XS** (`PolyStrata` + DFlash2) | All NVIDIA 12–96 GB | **256k Q8 / F16** *(12–24 GB: 128k Q8 / 256k BasinKV)* | 30.5 s | **263 / 366 tok/s** | **4,766 tok/s** | **6.5 s** | **13.6 GiB** |
+| **Qwen4-35B-A3B · UD-Q5_K_M** (`PolyStrata` + DFlash2) | All NVIDIA 32–96 GB | **256k Q8** *(192k / 128k)* | 35.6 s | **261 / 345 tok/s** | 4,111 tok/s | **7.7 s** *(5.5 s @ 192k)* | **21.7 GiB** |
+| **Qwen4-35B-A3B · UD-IQ4_XS** (`PolyStrata` + DFlash2) | All NVIDIA 12–96 GB | **256k Q8 / F16** *(24 GB: 256k Q8; 12–16 GB: 128k Q8 / opt-in 256k BasinKV)* | 30.5 s | **263 / 366 tok/s** | **4,766 tok/s** | **6.5 s** | **13.6 GiB** |
 | **Qwen3.8-27B · NVFP4** (`Infernix 2026.11.20` + DFlash2) | RTX 50-series (Blackwell) | 256k INT8 | **6.6 s** | **184 / 448 tok/s** | 5,087 tok/s | **11.6 s** | **8.4 GiB** |
 | **Qwen3.8-Flash-Next · IQ3_S** (`Infernix 2026.11.20` + DFlash2) | RTX 50-series (Blackwell) | 256k INT8 | 22.1 s | **197 / 282 tok/s** | **7,288 tok/s** | **11.4 s** | 44.2 GiB |
 | **Qwen3.8-Flash-Next · IQ3_S** (`Strata 0.2.17` + DFlash2) | All NVIDIA 12–96 GB | 256k Q8 | 24.4 s | 152 / 209 tok/s | 6,810 tok/s | 16.7 s | 50.5 GiB |

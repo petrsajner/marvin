@@ -304,7 +304,7 @@ Thinking depth also stays beside the prompt because it can change between questi
 | 32 GB | Qwen Q5 | Q8 | 192k / 128k |
 | 32 GB | Qwen Q5 | F16 | 128k / 96k |
 | 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 / F16 | **256k / 192k (Q8 + DFlash2)**, **256k (F16 + DFlash2)** |
-| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 / BasinKV | **256k / 192k / 128k (Q8 + DFlash2)**, **256k (BasinKV + DFlash2)** |
+| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 | **256k / 192k / 128k (Q8 + DFlash2)** |
 | 24–96 GB (RTX 50-series) | Qwen 27B NVFP4 (Infernix) | Q8 / NVFP4 | 256k / 192k / 128k (32 GB+); 64k Q8, 128k / 64k NVFP4 (24 GB) |
 | 12–96 GB (RTX 50-series) | Flash-Next IQ3_S (Infernix) | Q8 | 256k / 128k |
 
@@ -371,7 +371,7 @@ On 24 GB and 32 GB GPUs, **Qwen Q4 / Q5** (or **Qwen 27B NVFP4 on Infernix** and
 
 **Qwen4-35B-A3B** is a hybrid Mixture-of-Experts model (~35B total, ~3B active per token, native BF16 vision) running on **PolyStrata (`strata-poly`) + DFlash2** across all NVIDIA GPUs. Its second shard (the 11.5–15.4 GB Engram n-gram table) streams lazily from SSD/RAM while `--vram-pool` keeps hot experts and the KV cache resident in GPU memory:
 
-- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43.3 GB)** — top-quality choice on **32 GB+ GPUs**: runs **256k Q8 + DFlash2 + GPU vision** at **~261 / 345 tok/s** (4,111 tok/s long prefill, 0.50 s cached follow-up), with 192k/128k recovery profiles and an opt-in **BasinKV · 256k** flat-VRAM profile.
+- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43.3 GB)** — top-quality choice on **32 GB+ GPUs**: runs **256k Q8 + DFlash2 + GPU vision** at **~261 / 345 tok/s** (4,111 tok/s long prefill, 0.50 s cached follow-up), with 192k/128k exact-KV recovery profiles.
 - **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32.9 GB)** — fast all-rounder across **12–96 GB GPUs**: runs **256k Q8 + DFlash2** at **~263 / 366 tok/s** (or **F16 · 256k** at ~283 / 343 tok/s) on 32 GB, **256k Q8 + DFlash2 + GPU vision** (~252 / 313 tok/s) on 24 GB, and **128k Q8** (plus opt-in **BasinKV · 256k**) on 12–16 GB cards (requires 32 GB+ RAM). Both Qwen4 variants share a single `mmproj-BF16.gguf` and the 790 MB DFlash2 drafter.
 - **Qwen3.8-27B Q5 / Q4 (`q5` / `q4`)** remain great compact dense alternatives (16.5–19.8 GB, smaller RAM footprint). Use Qwen Q5 for serious development, architecture, difficult reasoning, and final-quality writing, or Q4 when speed and 256k matter most.
 

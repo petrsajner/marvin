@@ -271,7 +271,7 @@ Myšlení zůstává také u promptu, protože ho můžete měnit mezi otázkami
 | 32 GB | Qwen Q5 | Q8 | 192k / 128k |
 | 32 GB | Qwen Q5 | F16 | 128k / 96k |
 | 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 / F16 | **256k / 192k (Q8 + DFlash2)**, **256k (F16 + DFlash2)** |
-| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 / BasinKV | **256k / 192k / 128k (Q8 + DFlash2)**, **256k (BasinKV + DFlash2)** |
+| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 | **256k / 192k / 128k (Q8 + DFlash2)** |
 | 24–96 GB (RTX řady 50) | Qwen 27B NVFP4 (Infernix) | Q8 / NVFP4 | 256k / 192k / 128k (32 GB+); 64k Q8, 128k / 64k NVFP4 (24 GB) |
 | 12–96 GB (RTX řady 50) | Flash-Next IQ3_S (Infernix) | Q8 | 256k / 128k |
 
@@ -289,7 +289,7 @@ Když běží spekulativní profil, záhlaví zobrazuje odznak **MTP** nebo **DF
 
 **Qwen4-35B-A3B** je nová generace hybridního MoE modelu (~35B celkem, ~3B aktivních parametrů, nativní BF16 vision) běžící na enginu **PolyStrata (`strata-poly`) + DFlash2** na všech kartách NVIDIA. Druhý shard (Engram tabulka, 11,5–15,4 GB) se průběžně čte z SSD/RAM, zatímco `--vram-pool` drží aktivní experty a KV cache stabilně ve VRAM:
 
-- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43,3 GB)** — nejsilnější volba pro **32 GB+ GPU**: zvládá **256k Q8 + DFlash2 + GPU vision** rychlostí **~261 / 345 tok/s** (čtení přes 4 100 tok/s, navazující dotaz z cache za 0,50 s), nabízí 192k/128k záložní profily i volitelný **BasinKV · 256k** s plochou spotřebou VRAM.
+- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43,3 GB)** — nejsilnější volba pro **32 GB+ GPU**: zvládá **256k Q8 + DFlash2 + GPU vision** rychlostí **~261 / 345 tok/s** (čtení přes 4 100 tok/s, navazující dotaz z cache za 0,50 s) se záložními profily 192k a 128k (vždy plná přesná Q8 KV cache).
 - **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32,9 GB)** — rychlý univerzál pro **12–96 GB GPU**: na 32 GB běží **256k Q8 + DFlash2** (~263 / 366 tok/s, případně **F16 · 256k** ~283 / 343 tok/s), na 24 GB **256k Q8 + DFlash2 + GPU vision** (~252 / 313 tok/s) a na 12–16 GB kartách **128k Q8** i volitelný **BasinKV · 256k** (vyžaduje 32 GB+ RAM). Obě varianty sdílejí jeden soubor `mmproj-BF16.gguf` a 790 MB DFlash2 draft model.
 
 Qwen3.8 Q5/Q4 zůstávají úspornější hustou alternativou (16,5–19,8 GB, menší nároky na RAM). Q5 používejte pro náročný vývoj, architekturu a finální kvalitu; Q4 je vhodný pro vyšší rychlost nebo kontext 256k.

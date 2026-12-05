@@ -605,11 +605,11 @@ class MemoryProfileTests(unittest.TestCase):
                 "ornith_q5": "q8_0_256k",
                 "nemotron_q4": "q8_0_512k",
                 "flash_next_q3": "q8_0_192k",
-                "qwen4_q5": "basinkv_256k",
+                "qwen4_q5": "q8_0_192k",
             }
         })
         response.raise_for_status()
-        self.assertEqual(self.app.preferences["kv_cache_modes"]["qwen4_q5"], "basinkv_256k")
+        self.assertEqual(self.app.preferences["kv_cache_modes"]["qwen4_q5"], "q8_0_192k")
         self.assertNotIn("ornith_q5", self.app.preferences["kv_cache_modes"])
         # Genuinely unknown models, unknown profiles, or retired-only payloads still return 400.
         self.assertEqual(client.patch("/api/settings", json={

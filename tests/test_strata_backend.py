@@ -1197,12 +1197,18 @@ class PolyStrataTests(unittest.TestCase):
         self.assertEqual(args[args.index("--threads") + 1], "13")
         self.assertTrue(cfg_json["vision"]["gpu"])
 
-        # BasinKV 256k replaces --kv q8_0 with --basinkv.
-        self.cfg.set_kv_cache_mode("qwen4_q5", "basinkv_256k")
-        bk_args = strata_backend.build_config(self.cfg, "qwen4_q5", 262144, where, UNIFORM)["args"]
+        # BasinKV 256k (opt-in on 12/16 GB only) replaces --kv q8_0 with --basinkv.
+        self.cfg.set_kv_cache_mode("qwen4_iq4", "basinkv_256k_g16")
+        bk_args = strata_backend.build_config(self.cfg, "qwen4_iq4", 262144,
+                                              strata_backend.placement(self.cfg, "qwen4_iq4"), UNIFORM)["args"]
         self.assertIn("--basinkv", bk_args)
         self.assertNotIn("--kv", bk_args)
         self.assertNotIn("--threads", bk_args)
+        # 24 GB and 32 GB+ classes never offer sparse BasinKV (full exact Q8/F16 fits).
+        for key in ("qwen4_iq4", "qwen4_q5"):
+            for name, prof in self.cfg.kv_cache_profiles(key).items():
+                if prof.get("gpu_class", 0) >= 24:
+                    self.assertNotEqual(prof.get("cache_type"), "basinkv", f"{key}:{name}")
 
         # 12 GB IQ4 Q8 uses embedded MTP (no --draft-model) and CPU vision.
         self.cfg.set_kv_cache_mode("qwen4_iq4", "q8_0_128k_g12")
@@ -1227,8 +1233,8 @@ class PolyStrataTests(unittest.TestCase):
         from harness import gpu
         self.cfg.set_kv_cache_mode("qwen4_q5", "q8_0_256k")
         self.assertEqual(gpu.lower_memory_profiles(self.cfg, "qwen4_q5"), ["q8_0_192k", "q8_0_128k"])
-        self.cfg.set_kv_cache_mode("qwen4_q5", "basinkv_256k")
-        self.assertEqual(gpu.lower_memory_profiles(self.cfg, "qwen4_q5"), [])
+        self.cfg.set_kv_cache_mode("qwen4_iq4", "basinkv_256k_g16")
+        self.assertEqual(gpu.lower_memory_profiles(self.cfg, "qwen4_iq4"), [])
 
         argv = strata_backend.server_argv(self.cfg, "qwen4_q5")
         fake_proc = SimpleNamespace(exe=lambda: argv[0], cmdline=lambda: argv)

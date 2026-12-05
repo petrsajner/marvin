@@ -282,11 +282,11 @@ PROFILES = {
     },
     # Qwen4-35B-A3B UD-Q5_K_M on PolyStrata (highest-quality 32 GB+ model):
     # 256k Q8 + DFlash2 + GPU vision at 261/345 tok/s, 4,111 tok/s prefill, 3/3 needles at 246k.
+    # Full exact Q8 KV only (no sparse BasinKV on 24 GB+ GPUs).
     "qwen4_q5": {
         "q8_0_256k": polystrata_profile(256, 32, 29.770),
         "q8_0_192k": polystrata_profile(192, 32, 29.590),
         "q8_0_128k": polystrata_profile(128, 32, 28.800),
-        "basinkv_256k": polystrata_profile(256, 32, 29.880, basinkv=True),
     },
     # Measured server VRAM and the cache budgets of the 2026-10-07 record (16-32 GB)
     # and the 2026-11-22 record (12 GB). Below 64 GB of RAM the resident mode won
