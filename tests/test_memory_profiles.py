@@ -565,6 +565,68 @@ class MemoryProfileTests(unittest.TestCase):
         finally:
             self.app.manage_model = False
 
+    def test_startup_prunes_retired_models_and_obsolete_kv_profiles(self):
+        self.app.close()
+        prefs_path = self.cfg.path("paths.runtime_dir") / "workspace-settings.json"
+        prefs_path.parent.mkdir(parents=True, exist_ok=True)
+        prefs_path.write_text(json.dumps({
+            "model": "qwen4_q5",
+            "vram_gb": 32.0,
+            "kv_cache_modes": {
+                "q4": "q8_0_mtp",
+                "q5": "removed_legacy_profile",
+                "ornith_q5": "q8_0_256k",
+                "nemotron_q4": "q8_0_512k",
+                "nemotron_q5": "q8_0_256k",
+                "flash_next_q3": "q8_0_192k",
+                "qwen4_q5": "q8_0",
+            },
+        }), encoding="utf-8")
+        self.app = ApplicationService(self.cfg, llm_factory=helpers.Model, manage_model=False)
+        self.assertEqual(self.app.preferences["kv_cache_modes"], {
+            "q4": "q8_0_mtp",
+            "qwen4_q5": "q8_0",
+        })
+        client = TestClient(create_app(self.cfg, service=self.app))
+        # Single-model KV update preserves other models' saved profiles.
+        response = client.patch("/api/settings", json={"kv_cache_modes": {"qwen4_q5": "q8_0_128k"}})
+        response.raise_for_status()
+        self.assertEqual(self.app.preferences["kv_cache_modes"], {
+            "q4": "q8_0_mtp",
+            "qwen4_q5": "q8_0_128k",
+        })
+        # Persisted file no longer contains retired models.
+        saved = json.loads(prefs_path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["kv_cache_modes"], {
+            "q4": "q8_0_mtp",
+            "qwen4_q5": "q8_0_128k",
+        })
+
+    def test_settings_patch_ignores_retired_kv_keys_alongside_valid_change_and_rejects_invalid(self):
+        client = TestClient(create_app(self.cfg, service=self.app))
+        # Stale frontend spreading retired REPLACED_MODELS keys alongside a valid change succeeds.
+        response = client.patch("/api/settings", json={
+            "kv_cache_modes": {
+                "ornith_q5": "q8_0_256k",
+                "nemotron_q4": "q8_0_512k",
+                "flash_next_q3": "q8_0_192k",
+                "qwen4_q5": "q8_0_128k_mtp",
+            }
+        })
+        response.raise_for_status()
+        self.assertEqual(self.app.preferences["kv_cache_modes"]["qwen4_q5"], "q8_0_128k_mtp")
+        self.assertNotIn("ornith_q5", self.app.preferences["kv_cache_modes"])
+        # Genuinely unknown models, unknown profiles, or retired-only payloads still return 400.
+        self.assertEqual(client.patch("/api/settings", json={
+            "kv_cache_modes": {"qwen4_q5": "bogus_profile"},
+        }).status_code, 400)
+        self.assertEqual(client.patch("/api/settings", json={
+            "kv_cache_modes": {"totally_unknown_model": "q8_0"},
+        }).status_code, 400)
+        self.assertEqual(client.patch("/api/settings", json={
+            "kv_cache_modes": {"ornith_q5": "q8_0_256k"},
+        }).status_code, 400)
+
 
 if __name__ == "__main__":
     unittest.main()

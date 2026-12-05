@@ -76,6 +76,15 @@ class ApplicationService:
                 self.preferences[field] = replacement
         if self.preferences["model"] not in cfg.data["models"]:
             self.preferences["model"] = cfg.model_key()
+        # Drop retired models and obsolete profile names from persisted KV
+        # selections so old workspace-settings.json entries never leak into UI
+        # state or reject subsequent settings updates.
+        raw_kv_modes = self.preferences.get("kv_cache_modes")
+        self.preferences["kv_cache_modes"] = {
+            key: profile
+            for key, profile in (raw_kv_modes.items() if isinstance(raw_kv_modes, dict) else ())
+            if key in cfg.data["models"] and profile in cfg.kv_cache_profiles(key)
+        }
         # Semantic search is opt-in; the runtime flag mirrors the saved preference.
         self.preferences.setdefault("semantic_search", False)
         # Dictation is opt-in too, and the microphone belongs to the service: a

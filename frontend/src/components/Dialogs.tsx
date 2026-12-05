@@ -579,7 +579,6 @@ export function DialogView(props: any) {
                             call(() =>
                               settings({
                                 kv_cache_modes: {
-                                  ...app.preferences.kv_cache_modes,
                                   [app.preferences.model]: target.id,
                                 },
                               }),
@@ -626,7 +625,6 @@ export function DialogView(props: any) {
                         call(() =>
                           settings({
                             kv_cache_modes: {
-                              ...app.preferences.kv_cache_modes,
                               [app.preferences.model]: target.id,
                             },
                           }),

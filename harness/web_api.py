@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from harness.application import ApplicationService, read_json
 from harness.app_operations import COMMANDS, perform_action, session_detail
 from harness.changes import ChangeJournal, atomic_write_text
-from harness.config import Config, load_config
+from harness.config import Config, REPLACED_MODELS, load_config
 from harness.history_index import HistoryIndex
 from harness.projects import Projects
 from harness.session import Session
@@ -647,12 +647,26 @@ def create_app(cfg=None, *, service=None):
                 raise ValueError("Unknown thinking profile")
             if "settings_mode" in payload and payload["settings_mode"] not in ("simple", "advanced"):
                 raise ValueError("Unknown settings view")
-            for key, profile in payload.get("kv_cache_modes", {}).items():
-                if key not in cfg.data["models"] or profile not in cfg.kv_cache_profiles(key):
+            if "kv_cache_modes" in payload:
+                incoming_kv = payload["kv_cache_modes"]
+                if not isinstance(incoming_kv, dict):
                     raise ValueError("Unknown KV profile")
-                # An explicit selection redefines the recovery intent for the model.
-                service.models.cfg.data.get("_recovery_origin_mtp", {}).pop(key, None)
-                service.models.cfg.data.get("_served_request", {}).pop(key, None)
+                cleaned_kv = {}
+                for key, profile in incoming_kv.items():
+                    if key not in cfg.data["models"]:
+                        # Ignore retired model keys carried over by an older cached UI tab.
+                        if key in REPLACED_MODELS:
+                            continue
+                        raise ValueError("Unknown KV profile")
+                    if profile not in cfg.kv_cache_profiles(key):
+                        raise ValueError("Unknown KV profile")
+                    cleaned_kv[key] = profile
+                    # An explicit selection redefines the recovery intent for the model.
+                    service.models.cfg.data.get("_recovery_origin_mtp", {}).pop(key, None)
+                    service.models.cfg.data.get("_served_request", {}).pop(key, None)
+                if incoming_kv and not cleaned_kv:
+                    raise ValueError("Unknown KV profile")
+                payload["kv_cache_modes"] = cleaned_kv
             explicit = set(payload.get("kv_cache_modes", {}))
             preset = None
             if ("vram_gb" in payload and payload["vram_gb"] != service.preferences.get("vram_gb", "auto")

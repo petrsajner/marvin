@@ -1814,7 +1814,6 @@ export function App() {
                                 onClick={() =>
                                   settings({
                                     kv_cache_modes: {
-                                      ...app.preferences.kv_cache_modes,
                                       [n.model]: n.profile,
                                     },
                                   })
