@@ -37,3 +37,12 @@ Staged in `dist/release-1.25.1/` and recorded in `release-1.25.1.json` (applicat
 - Replaced `Marvin-Setup-1.25.0-Full.exe` with `Marvin-Setup-1.25.1-Full.exe`, updated `Marvin-Manual-EN.pdf`, `Marvin-Manual-CS.pdf`, `INSTALL-EN.md`, and `INSTALL-CS.md`, and retained all unchanged models, engines, and the Python dependency archive.
 - Updated `runtime/offline-backup-path.txt` pointers in both the source repository and `%LOCALAPPDATA%\QwenHarness` to `E:\QWEN local\Marvin-Offline-Backup-1.25.1`.
 - `offline_backup.py verify` passed for all **3,506** recorded files (0 errors, `346,098,339,069` bytes).
+
+## GitHub publication verification
+
+- Published as latest release [`v1.25.1`](https://github.com/petrsajner/marvin/releases/tag/v1.25.1) on `2026-12-05T11:09:43Z`.
+- Release tag target commit: `7825e8f8` (application build commit: `e249ce6e`).
+- Verified all 6 uploaded GitHub release asset sizes and SHA-256 digests against `docs/distribution/release-1.25.1.json` — all 6 matched exactly.
+- Verified `https://github.com/petrsajner/marvin/releases/latest/download/SHA256SUMS.txt` resolves to `v1.25.1` and matches `dist/release-1.25.1/SHA256SUMS.txt` byte-for-byte (`Marvin-Setup-Full.exe` SHA-256 `6816f5ddbe713d2a9bf627446a2608ff0c5bdd8dc1c70b2e58b555c8ce931a64`).
+- Removed local `dist/` and `build/` staging directories after publication and verification.
+
