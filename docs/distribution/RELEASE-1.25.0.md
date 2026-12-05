@@ -41,3 +41,11 @@ Staged in `dist/release-1.25.0/` and recorded in `release-1.25.0.json` (applicat
 - Replaced `Marvin-Setup-1.24.0-Full.exe` with `Marvin-Setup-1.25.0-Full.exe`, replaced `payload/runtime/llama/` (`b12359` -> `b12974`), updated manuals and installation guides, and packed the verified `Qwen4-35B-A3B` models (`UD-IQ4_XS`, `UD-Q5_K_M`, `mmproj-BF16.gguf`, and both receipts).
 - `offline_backup.py verify` passed for all **3,506** recorded files (0 errors).
 - Cleaned up obsolete Strata MTP build intermediates (`5.68 GiB` on `C:`), stray root `launcher_app.py`, stale error logs/empty runtime archive dirs, build staging (`2.12 GiB` on `E:`), and updated `offline-backup-path.txt` pointers to `Marvin-Offline-Backup-1.25.0`.
+
+## GitHub publication verification
+
+- Published as latest release [`v1.25.0`](https://github.com/petrsajner/marvin/releases/tag/v1.25.0) on `2026-12-05T00:30:21Z`.
+- Release tag target commit: `8900c405` (application build commit: `6dcb0c57`).
+- Verified all 6 uploaded GitHub release asset sizes and SHA-256 digests against `docs/distribution/release-1.25.0.json` — all 6 matched exactly.
+- Verified `https://github.com/petrsajner/marvin/releases/latest/download/SHA256SUMS.txt` resolves to `v1.25.0` and matches `dist/release-1.25.0/SHA256SUMS.txt` byte-for-byte (`Marvin-Setup-Full.exe` SHA-256 `129cdeecb874ffb9226c5e44d4c850ccdbfbd3f693f63ce8343990694ca18f65`).
+- Removed local `dist/` staging directory after publication and verification.
