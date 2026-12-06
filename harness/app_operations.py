@@ -333,6 +333,11 @@ def perform_action(app, sid, action, payload):
             if job["session_id"] == sid:
                 app.store.save_job(job["payload"], "cancelled")
         Session.delete(app.cfg, sid)
+        try:
+            from harness import cognitive_memory
+            cognitive_memory.request_session_purge(app.cfg, sid)
+        except Exception:
+            pass
         app.sessions.pop(sid, None)
         return {"ok": True}
     if action == "restore":

@@ -128,6 +128,7 @@ DEFAULTS: dict[str, Any] = {
         "modes_directory": "modes",
         "development_filename": "MEMORY.md",
         "project_filename": "QWEN_MEMORY.md",
+        "brain_filename": "brain.ncm.sqlite3",
     },
     "web": {"host": "127.0.0.1", "port": 7860},
     "hardware": {"vram_gb": "auto"},
@@ -318,6 +319,13 @@ class Config:
         from harness.model_catalog import EMBEDDINGS_BGE_M3
         from harness.model_files import model_ready
         return model_ready(self.path("paths.models_dir"), EMBEDDINGS_BGE_M3)
+
+    def cognitive_brain_path(self) -> Path:
+        """Path to the single-file local associative memory store."""
+        settings = self.data.get("memory", {})
+        directory = settings.get("directory", settings.get("global_dir", "memory"))
+        filename = settings.get("brain_filename", "brain.ncm.sqlite3")
+        return self.root / directory / filename
 
     @property
     def embeddings_url(self) -> str:

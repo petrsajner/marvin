@@ -256,6 +256,8 @@ class Agent:
         self._cycle_warned_at = -1
         self._reasoning_loop_retried = False
         self._repo_snapshot_cache: str | None = None
+        self._recalled_memory_block: str = ""
+        self._recalled_memory_meta: dict = {}
         self._next_step_hint = ""             # The model's latest guess in this task.
         restored = self.session.load_task_state()
         if restored.get("status") in ("running", "waiting_confirmation"):
@@ -329,6 +331,30 @@ class Agent:
                 self.mode, self.cfg, self.ctx.project_workspace, self.work_mode)
             self.session.messages[0]["content"] = prompt
 
+    def _refresh_recalled_memory(self, query: str) -> None:
+        """Compute associative memory recall once per user turn (read-only during tool steps)."""
+        try:
+            from harness import cognitive_memory
+            from harness.memory import MemoryStore
+            active_bullets = MemoryStore(self.cfg, self.ctx.project_workspace, self.work_mode).active_bullet_texts()
+            result = cognitive_memory.recall_for_turn(
+                self.cfg,
+                query,
+                work_mode=self.work_mode,
+                workspace=self.ctx.project_workspace,
+                exclude_texts=active_bullets,
+            )
+            self._recalled_memory_block = cognitive_memory.CognitiveBrain.format_context_block(result)
+            self._recalled_memory_meta = {
+                "count": len(result.items),
+                "tokens": result.injected_tokens,
+                "gate": str((result.debug or {}).get("gate") or ""),
+                "ids": [it.item_id for it in result.items],
+            }
+        except Exception:
+            self._recalled_memory_block = ""
+            self._recalled_memory_meta = {}
+
     def _dynamic_context_sections(self) -> dict[str, str]:
         from harness.prompts import memory_block, skills_block
         blocks: dict[str, str] = {}
@@ -336,6 +362,8 @@ class Agent:
         # change mid-conversation, and a section update appends instead of
         # rewriting the prefix the server has already processed.
         blocks["memory"] = memory_block(self.cfg, self.ctx.project_workspace, self.work_mode)
+        if self._recalled_memory_block:
+            blocks["recalled_memory"] = self._recalled_memory_block
         skills = skills_block(self.cfg, self.ctx.project_workspace)
         if skills:
             blocks["skills"] = skills
@@ -494,6 +522,7 @@ class Agent:
         # Keep the system prompt stable; only append the task protocol when it is not
         # already present in the live visible prefix (avoids repeating ~250 tokens every turn).
         self.refresh_system_prompt()
+        self._refresh_recalled_memory(text)
         if self.tools_enabled and self._needs_protocol_note():
             self.session.add("user", self._protocol_note())
         if self.session.meta.get("plan_first"):
@@ -520,6 +549,7 @@ class Agent:
         self._active_context_paths = []
         self._save_task_state("running", label=label)
         self.refresh_system_prompt()
+        self._refresh_recalled_memory(label)
         if self.tools_enabled and self._needs_protocol_note():
             self.session.add("user", self._protocol_note())
         if self.session.meta.get("plan_first"):
@@ -535,6 +565,7 @@ class Agent:
         self.session.add("user", text, images=images)
         self._save_task_state("running")
         self.refresh_system_prompt()
+        self._refresh_recalled_memory(text)
         if self.tools_enabled and self._needs_protocol_note():
             self.session.add("user", self._protocol_note())
 

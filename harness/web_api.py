@@ -173,6 +173,7 @@ def create_app(cfg=None, *, service=None):
             if semantic["enabled"] and semantic["model_ready"]:
                 from harness.embedding_server import status as embeddings_status
                 semantic["server"] = embeddings_status(cfg)
+            from harness import cognitive_memory
             return {"version": APP_VERSION, "preferences": service.preferences,
                 "projects_root": str(Projects(cfg).root_dir),
                 "memory": {"vram_detected_gb": vram_total_gb(), "vram_budget_gb": budget,
@@ -182,6 +183,7 @@ def create_app(cfg=None, *, service=None):
                 "session_id": selected, "sessions": sessions, "projects": Projects(cfg).list_all(),
                 "modes": [{"id": key, "label": value.label} for key, value in WORK_MODES.items()],
                 "models": model_options, "semantic_search": semantic,
+                "cognitive_memory": cognitive_memory.status_summary(cfg),
                 "active": {k: service.active[k] for k in ("id", "session_id", "text")} if service.active else None,
                 "queue": service.store.jobs(), "queue_paused": service.queue_paused,
                 "commands": COMMANDS, "sequence": service.store.sequence()}
@@ -858,6 +860,31 @@ def create_app(cfg=None, *, service=None):
         if not agent:
             manager.bind_session(service.session(sid))
         return manager.poll(process_id, cursor=cursor, max_chars=50000)
+
+    @app.get("/api/cognitive-memory/overview")
+    def cognitive_memory_overview():
+        from harness import cognitive_memory
+        return cognitive_memory.overview(cfg)
+
+    @app.post("/api/cognitive-memory/consolidate")
+    def cognitive_memory_consolidate():
+        from harness import cognitive_memory
+        return cognitive_memory.consolidate_now(cfg)
+
+    @app.post("/api/cognitive-memory/resolve-conflict")
+    def cognitive_memory_resolve_conflict(payload: dict):
+        from harness import cognitive_memory
+        return cognitive_memory.resolve_conflict(
+            cfg,
+            str(payload.get("action") or ""),
+            str(payload.get("older_id") or ""),
+            str(payload.get("newer_id") or ""),
+        )
+
+    @app.post("/api/cognitive-memory/reset")
+    def cognitive_memory_reset():
+        from harness import cognitive_memory
+        return cognitive_memory.reset_brain(cfg)
 
     @app.get("/api/manual/{language}")
     def manual(language: str):

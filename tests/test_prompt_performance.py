@@ -100,6 +100,31 @@ class PromptPerformanceTests(unittest.TestCase):
         self.assertIn("Remembered fact", sections["memory"])
         self.assertIn("PERSISTENT MEMORY", sections["memory"])
 
+    def test_associative_memory_recall_preserves_prefix_and_is_readonly_on_preview(self):
+        from harness.cognitive_memory import RecalledMemory, RecallResult
+        fake_hit = RecallResult(
+            items=[RecalledMemory(item_id="2nd:comm_0", text="Use draw.polygon instead of draw.lines.", score=0.42, tier="second_order")],
+            latency_ms=0.5,
+            injected_tokens=15,
+            debug={"gate": "open"},
+        )
+        with patch("harness.cognitive_memory.recall_for_turn", return_value=fake_hit) as mocked_recall:
+            self.agent.new_task("Build a classic arcade game")
+            self.assertEqual(mocked_recall.call_count, 1)
+            first = self.agent._request_messages()
+            system = first[0]["content"]
+            self.assertNotIn("RECALLED ASSOCIATIVE MEMORY", system)
+            self.assertIn("RECALLED ASSOCIATIVE MEMORY", first[-1]["content"])
+            # UI preview and inner tool steps must not re-run recall or repeat the block.
+            preview = self.agent._api_messages()
+            self.assertEqual(mocked_recall.call_count, 1)
+            self.assertEqual(preview, first)
+            self.session.add("assistant", "Checking workspace.")
+            second = self.agent._request_messages()
+            self.assertEqual(second[: len(first)], first)
+            self.assertEqual(second[0]["content"], system)
+            self.assertEqual(mocked_recall.call_count, 1)
+
     def test_a_new_screenshot_never_rewrites_already_sent_history(self):
         """The API view sent the newest 8 images and recomputed that set every
         request, so the ninth screenshot removed the first one from a message the

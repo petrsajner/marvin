@@ -131,6 +131,8 @@ class ApplicationService:
             self.models.remember_configuration(previous, previous_key)
         if manage_model:
             self.fit_hardware()
+            from harness import cognitive_memory
+            cognitive_memory.ensure_ready_async(cfg, allow_download=True)
         from harness.i18n import detect_language, set_language
         if not legacy.get("language") and not self.preferences_path.exists():
             self.preferences["language"] = detect_language(cfg.root) or "en"
@@ -1170,6 +1172,8 @@ class ApplicationService:
                     Status.ERROR: "failed", Status.NEEDS_CONFIRMATION: "waiting_confirmation"}[result.status]
                 if status == "complete":
                     commit_note = self._maybe_autocommit(agent, session, job, result.text)
+                    from harness import cognitive_memory
+                    cognitive_memory.request_turn_ingest(cfg, sid)
                 else:
                     commit_note = None
                 self.store.save_job(job, status)
@@ -1256,3 +1260,8 @@ class ApplicationService:
                 agent.ctx.browser.close()
             except Exception:
                 pass
+        try:
+            from harness import cognitive_memory
+            cognitive_memory.shutdown_root(self.cfg)
+        except Exception:
+            pass

@@ -145,6 +145,7 @@ class MemoryStore:
                             return f"Already in {labels[scope]} memory: {fact[:80]}"
             with open(path, "a", encoding="utf-8") as handle:
                 handle.write(f"- {fact}\n")
+            self._notify_cognitive_sync()
             labels = {"global": "global", "mode": "work-mode", "project": "project"}
             return f"OK: saved to {labels[scope]} memory: {fact[:80]}"
         except OSError as exc:
@@ -189,6 +190,7 @@ class MemoryStore:
             lines[hits[0]] = f"- {new_fact}"
             from harness.changes import atomic_write_text
             atomic_write_text(path, "\n".join(lines) + "\n")
+            self._notify_cognitive_sync()
             return f"OK: updated {scope} memory: {new_fact[:80]}"
         except OSError as exc:
             return f"ERROR: cannot update {path}: {exc}"
@@ -214,25 +216,69 @@ class MemoryStore:
             removed = lines.pop(hits[0]).strip()
             from harness.changes import atomic_write_text
             atomic_write_text(path, "\n".join(lines) + "\n")
+            self._notify_cognitive_sync()
             return f"OK: removed from {scope} memory: {removed[:80]}"
         except OSError as exc:
             return f"ERROR: cannot update {path}: {exc}"
 
+    def _notify_cognitive_sync(self) -> None:
+        try:
+            from harness import cognitive_memory
+            cognitive_memory.request_markdown_sync(self.cfg, self.workspace)
+        except Exception:
+            pass
+
+    def _filtered_read(self, scope: str, superseded: set[str]) -> str:
+        raw = self.read(scope).strip()
+        if not superseded or not raw or raw == "(empty)":
+            return raw
+        from harness.cognitive_memory import _norm_fact_key
+        kept = []
+        for line in raw.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("- "):
+                if _norm_fact_key(stripped[2:].strip())[:72] in superseded:
+                    continue
+            kept.append(line)
+        return "\n".join(kept).strip()
+
+    def active_bullet_texts(self) -> list[str]:
+        """Return currently active static bullet lines (used to avoid duplicate associative recall)."""
+        try:
+            from harness import cognitive_memory
+            superseded = cognitive_memory.superseded_fact_texts(self.cfg)
+        except Exception:
+            superseded = set()
+        out: list[str] = []
+        for scope in ("global", "mode", "project"):
+            if scope == "project" and self.project_path() is None:
+                continue
+            for line in self._filtered_read(scope, superseded).splitlines():
+                stripped = line.strip()
+                if stripped.startswith("- "):
+                    out.append(stripped[2:].strip())
+        return out
+
     def context_block(self) -> str:
-        """All three active memory scopes, without artificial truncation."""
+        """All three active memory scopes, automatically hiding superseded contradictions."""
+        try:
+            from harness import cognitive_memory
+            superseded = cognitive_memory.superseded_fact_texts(self.cfg)
+        except Exception:
+            superseded = set()
         label = WORK_MODES[self.work_mode].label
         parts = [
             "## PERSISTENT MEMORY",
             "The following durable memory layers all apply to this chat. Use all of them. "
             "Store universal user facts in scope 'global', facts shared by this work mode "
             "in scope 'mode', and project-specific facts in scope 'project'.",
-            f"### GLOBAL MEMORY (all work modes and projects)\n{self.read('global').strip()}",
-            f"### WORK MODE MEMORY ({label})\n{self.read('mode').strip()}",
+            f"### GLOBAL MEMORY (all work modes and projects)\n{self._filtered_read('global', superseded)}",
+            f"### WORK MODE MEMORY ({label})\n{self._filtered_read('mode', superseded)}",
         ]
         if self.project_path() is not None:
             parts.append(
                 f"### PROJECT MEMORY (workspace: {self.workspace.name})\n"
-                f"{self.read('project').strip()}")
+                f"{self._filtered_read('project', superseded)}")
         else:
             parts.append("### PROJECT MEMORY: no project selected (project layer inactive)")
         return "\n\n".join(parts)

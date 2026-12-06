@@ -101,6 +101,19 @@ def main() -> int:
                 print(f"[DONE] mmproj: {m['mmproj']}")
             mmproj_done.add(mmproj_id)
 
+    # Always prepare the small CPU-only embedding model for built-in associative memory
+    # whenever a built-in Marvin model is being installed.
+    from harness.config import BUILTIN_MODELS
+    if any(k in BUILTIN_MODELS for k in which):
+        from harness.model_catalog import EMBEDDINGS_BGE_M3
+        from harness.model_files import download_pinned_model
+        if cfg.embeddings_model_ready():
+            print("[OK] embeddings: bge-m3-Q8_0 already downloaded")
+        else:
+            print("[DOWNLOAD] embeddings: bge-m3 Q8_0 (635 MB, built-in associative memory)")
+            download_pinned_model(models_dir, EMBEDDINGS_BGE_M3)
+            print("[DONE] embeddings: bge-m3-Q8_0")
+
     print("\nEverything ready in:", models_dir)
     return 0
 

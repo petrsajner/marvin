@@ -141,6 +141,7 @@ export function DialogView(props: any) {
   // The followed status while a download runs, the general one otherwise.
   const voice = voiceStatus || app?.voice || {};
   const [openart, setOpenart] = useState<any>(null);
+  const [brainOverview, setBrainOverview] = useState<any>(null);
   const [content, setContent] = useState(""),
     [name, setName] = useState(""),
     [gitRemote, setGitRemote] = useState(""),
@@ -294,6 +295,17 @@ export function DialogView(props: any) {
     )
       setContent(detail?.memory?.[scope]?.content || "");
   }, [dialog.type, section, scope, detail]);
+  useEffect(() => {
+    if (
+      dialog.type === "settings" &&
+      section === "memory" &&
+      settingsMode === "advanced"
+    ) {
+      api("/api/cognitive-memory/overview")
+        .then(setBrainOverview)
+        .catch(() => {});
+    }
+  }, [dialog.type, section, settingsMode]);
   useEffect(() => {
     const file = dialog.file;
     if (
@@ -1134,6 +1146,142 @@ export function DialogView(props: any) {
                   <Plus />
                   {tr("Design a skill")}
                 </button>
+                {settingsMode === "advanced" && (
+                  <>
+                    <h3>{tr("Associative memory diagnostics")}</h3>
+                    <p className="muted">
+                      {tr("Built-in local memory runs automatically on the CPU without using GPU memory.")}
+                    </p>
+                    {brainOverview?.stats && (
+                      <p className="muted">
+                        {tr("Memories")}: {brainOverview.stats.total_nodes || 0} ·{" "}
+                        {tr("Patterns")}: {brainOverview.stats.second_order_hubs || 0} ·{" "}
+                        {tr("Replaced")}: {brainOverview.stats.superseded || 0} ·{" "}
+                        {tr("Archived")}: {brainOverview.stats.archived || 0}
+                      </p>
+                    )}
+                    <div className="row">
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          call(async () => {
+                            const r = await api("/api/cognitive-memory/consolidate", "POST");
+                            if (r?.overview) setBrainOverview(r.overview);
+                            setToast(tr("Associative memory consolidated."));
+                          })
+                        }
+                      >
+                        {tr("Consolidate now")}
+                      </button>
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          call(async () => {
+                            const r = await api("/api/cognitive-memory/reset", "POST");
+                            setBrainOverview(r);
+                            setToast(tr("Associative memory rebuilt from chats."));
+                          })
+                        }
+                      >
+                        {tr("Rebuild from chats")}
+                      </button>
+                    </div>
+                    {!!brainOverview?.hubs?.length && (
+                      <>
+                        <h4>{tr("Learned patterns")}</h4>
+                        <div className="skill-list">
+                          {brainOverview.hubs.map((h: any) => (
+                            <div key={h.id}>
+                              <strong>{h.id}</strong>
+                              <small style={{ whiteSpace: "pre-wrap" }}>{h.text}</small>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {!!brainOverview?.superseded?.length && (
+                      <>
+                        <h4>{tr("Outdated facts replaced")}</h4>
+                        <div className="skill-list">
+                          {brainOverview.superseded.map((item: any) => (
+                            <div key={`${item.older_id}->${item.newer_id}`}>
+                              <small>
+                                {tr("Outdated")}: {item.older_text}
+                              </small>
+                              <small>
+                                {tr("Current")}: {item.newer_text}
+                              </small>
+                              <button
+                                disabled={busy}
+                                onClick={() =>
+                                  call(async () => {
+                                    const r = await api("/api/cognitive-memory/resolve-conflict", "POST", {
+                                      action: "restore",
+                                      older_id: item.older_id,
+                                      newer_id: item.newer_id,
+                                    });
+                                    if (r?.overview) setBrainOverview(r.overview);
+                                  })
+                                }
+                              >
+                                {tr("Restore")}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {!!brainOverview?.conflicts?.length && (
+                      <>
+                        <h4>{tr("Possible overlapping facts")}</h4>
+                        <div className="skill-list">
+                          {brainOverview.conflicts.map((item: any) => (
+                            <div key={`${item.older_id}~${item.newer_id}`}>
+                              <small>
+                                {tr("Older")}: {item.older_text}
+                              </small>
+                              <small>
+                                {tr("Newer")}: {item.newer_text}
+                              </small>
+                              <div className="row">
+                                <button
+                                  disabled={busy}
+                                  onClick={() =>
+                                    call(async () => {
+                                      const r = await api("/api/cognitive-memory/resolve-conflict", "POST", {
+                                        action: "supersede",
+                                        older_id: item.older_id,
+                                        newer_id: item.newer_id,
+                                      });
+                                      if (r?.overview) setBrainOverview(r.overview);
+                                    })
+                                  }
+                                >
+                                  {tr("Mark outdated")}
+                                </button>
+                                <button
+                                  disabled={busy}
+                                  onClick={() =>
+                                    call(async () => {
+                                      const r = await api("/api/cognitive-memory/resolve-conflict", "POST", {
+                                        action: "keep_both",
+                                        older_id: item.older_id,
+                                        newer_id: item.newer_id,
+                                      });
+                                      if (r?.overview) setBrainOverview(r.overview);
+                                    })
+                                  }
+                                >
+                                  {tr("Keep both")}
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
               </>
             )}
             {dialog.type === "settings" && section === "data" && (
