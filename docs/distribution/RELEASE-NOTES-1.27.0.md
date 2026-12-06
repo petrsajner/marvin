@@ -10,6 +10,7 @@
   - **Ebbinghaus / ACT-R retention & privacy-safe purging:** naturally archives stale low-value STM chatter over time while retaining substantive episodes and durable LTM rules; deleting a chat or project immediately purges its memory nodes.
   - **Zero-jargon UX:** completely invisible in `Simple` settings mode; power users can inspect learned patterns, restore replaced facts, audit borderline overlaps, or trigger consolidation/rebuild under `Settings → Memory and skills` in `Advanced` mode.
   - **Automatic setup:** `bge-m3-Q8_0` (635 MB) is now prepared automatically during model setup and seamlessly backfilled in the background for existing installations (with clean offline graceful degradation).
+- **Research mode KV prefix cache fix:** removed the out-of-band `plan_research()` pre-call in `Agent.step()`, which previously sent a standalone 2-message prompt (`tools=None`) before every Research question and evicted the entire conversation KV cache on single-slot servers (`strata-poly`, `llama-server`, `infernix`). Research planning now happens natively inline with full conversation history and preserved KV cache reuse.
 - **Qwen4-35B-A3B KV profile cleanup (`24/32 GB+` GPUs):** removed the sparse BasinKV profile on 24 GB and 32 GB+ cards in favor of standard KV cache (`Q8 · 256k` / `F16 · 128k`).
 
 ### Measured Highlights

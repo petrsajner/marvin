@@ -125,6 +125,49 @@ class PromptPerformanceTests(unittest.TestCase):
             self.assertEqual(second[0]["content"], system)
             self.assertEqual(mocked_recall.call_count, 1)
 
+    def test_research_followup_preserves_kv_prefix_without_out_of_band_planner(self):
+        """Follow-up questions in Research mode must never send a separate 2-message
+        plan_research() call with tools=None, which evicts the entire conversation KV
+        cache on single-slot servers (strata-poly, llama-server, infernix)."""
+        from harness.agent import Agent, build_registry
+        from harness.llm import AssistantResult
+        from harness.safety import SafetyPolicy
+        from harness.session import Session
+
+        calls: list[dict] = []
+
+        class RecordingLLM:
+            def __init__(self, cfg):
+                self.cfg = cfg
+
+            def stream(self, messages, tools=None, thinking=None, **_kwargs):
+                calls.append({
+                    "messages": [dict(m) for m in messages],
+                    "tools": tools,
+                    "thinking": thinking,
+                })
+                return AssistantResult(
+                    content="## Summary\n\n- Finding 1\n- Finding 2\n",
+                    reasoning="Planned search angles internally.",
+                )
+
+        session = Session(self.cfg, session_id="research-kv", system_prompt="SYS", work_mode="research")
+        agent = Agent(
+            self.cfg, RecordingLLM(self.cfg), session,
+            build_registry("chat", "research"), SafetyPolicy("auto"),
+            mode="chat", work_mode="research",
+        )
+        agent.new_task("First research question about DDR5 market")
+        agent.step()
+        self.assertEqual(len(calls), 1)
+        agent.new_task("Follow-up question about 32 GB GPUs")
+        agent.step()
+        self.assertEqual(len(calls), 2)
+        first, second = calls[0], calls[1]
+        self.assertEqual(second["messages"][: len(first["messages"])], first["messages"])
+        self.assertEqual(second["tools"], first["tools"])
+        self.assertEqual(second["thinking"], first["thinking"])
+
     def test_a_new_screenshot_never_rewrites_already_sent_history(self):
         """The API view sent the newest 8 images and recomputed that set every
         request, so the ninth screenshot removed the first one from a message the

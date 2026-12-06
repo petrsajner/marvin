@@ -29,7 +29,7 @@ from harness.llm import LLMClient, parse_tool_arguments
 from harness.next_step import NextStepStreamFilter, derive_next_step, split_next_step
 from harness.processes import ProcessManager
 from harness.repo_index import RepoIndex
-from harness.research import (GenerationStopped, ResearchLedger, plan_research,
+from harness.research import (GenerationStopped, ResearchLedger,
                               synthesize_research)
 from harness.prompts import NEXT_STEP_CLOSING, next_step_enabled, system_prompt
 from harness.safety import Risk, SafetyPolicy
@@ -852,25 +852,10 @@ class Agent:
         if stop:
             return stop
 
-        if self.work_mode == "research":
-            run = self.ctx.research.current()
-            if run and not run.get("plan"):
-                self.emit("info", t("Preparing the research plan before searching..."))
-                try:
-                    plan = plan_research(
-                        self.llm, run.get("question", ""),
-                        self.ctx.repo_index.document_catalog() if self.ctx.repo_index else "",
-                        should_stop=self.abort_flag.is_set)
-                    self.ctx.research.set_plan(plan)
-                    self.session.add(
-                        "user", "[RESEARCH PLAN - internal, follow systematically]\n"
-                        + json.dumps(plan, ensure_ascii=False, indent=2))
-                except GenerationStopped:
-                    self._save_task_state("aborted", result="Stopped by the user.")
-                    return StepResult(Status.ABORTED, text="Stopped by the user.")
-                except Exception as exc:
-                    self._save_task_state("error", result=f"Research planning failed: {exc}")
-                    return StepResult(Status.ERROR, text=f"Research planning failed: {exc}")
+        # Research planning runs inline in the model's own thinking/first step rather than via
+        # an out-of-band plan_research() request: a separate 2-message call with different system
+        # prompt and tools=None evicts the entire conversation KV cache on single-slot servers
+        # (strata-poly, llama-server, infernix) and plans blindly without conversation history.
 
         # 3) Model call; discussion mode also has memory tools.
         tools = self.registry.schemas() if self.registry.names() else None

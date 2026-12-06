@@ -1554,10 +1554,11 @@ def test_research_ledger_and_synthesis() -> None:
                   for message in integrated_session.messages),
               "The pre-synthesis draft remains saved and visible")
         integrated_run = agent.ctx.research.current()
-        check(integrated_run["plan"]["subquestions"] == ["What does A claim?", "What does B claim?"]
-              and any(str(message.get("content", "")).startswith("[RESEARCH PLAN")
-                      for message in integrated_session.messages),
-              "Research planning precedes searching and is saved in the ledger and context")
+        check(integrated_run is not None
+              and not any("Return JSON only" in p for p in integrated_llm.prompts)
+              and not any(str(message.get("content", "")).startswith("[RESEARCH PLAN")
+                          for message in integrated_session.messages),
+              "Research runs inline without an out-of-band planner call that evicts the KV cache")
 
         report = ("## Findings\n\nA says yes [S1]; B says no [S2]. " + "Detail. " * 120)
         own_llm = ResearchLLM()
