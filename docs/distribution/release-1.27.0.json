@@ -1,0 +1,50 @@
+{
+  "version": "1.27.0",
+  "tag": "v1.27.0",
+  "application_commit": "f59248cd",
+  "release_url": "https://github.com/petrsajner/marvin/releases/tag/v1.27.0",
+  "assets": [
+    {
+      "name": "Marvin-Manual-CS.pdf",
+      "bytes": 231615,
+      "sha256": "df5ac6e4e4103ab1a37525a52e345e657ead4114144b43e8f59e20c8897c5a1b",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.27.0/Marvin-Manual-CS.pdf",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Manual-CS.pdf"
+    },
+    {
+      "name": "Marvin-Manual-EN.pdf",
+      "bytes": 233939,
+      "sha256": "33cf11c6e4ba7312f08205da5a15d0538d44f2cad8671f2e620fa6d9cab5b023",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.27.0/Marvin-Manual-EN.pdf",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Manual-EN.pdf"
+    },
+    {
+      "name": "Marvin-Setup-Full.exe",
+      "bytes": 2006242114,
+      "sha256": "b32e23d238f226e12cf5a0b2808cb677cc707166183de1a45af5f94d4221189f",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.27.0/Marvin-Setup-Full.exe",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Setup-Full.exe"
+    },
+    {
+      "name": "Marvin-Setup-Minimal.exe",
+      "bytes": 54231626,
+      "sha256": "4af4800536aeda16fe2af823388b58e15fee354e793d25898a157c98802a7071",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.27.0/Marvin-Setup-Minimal.exe",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Setup-Minimal.exe"
+    },
+    {
+      "name": "Marvin-Workspace.jpg",
+      "bytes": 136523,
+      "sha256": "41bdec06fd93e28ab17c53167777f566c9fda995860d93a0781c58ac3055652b",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.27.0/Marvin-Workspace.jpg",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Workspace.jpg"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 445,
+      "sha256": "823602ce9d35b6da7bcc2c6d9de36fc28f48c7b90fe4be74f2027f3bffcfdada",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.27.0/SHA256SUMS.txt",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/SHA256SUMS.txt"
+    }
+  ]
+}
