@@ -42,3 +42,11 @@ Staged in `dist/release-1.27.0/` and recorded in `release-1.27.0.json` (applicat
 - Replaced `Marvin-Setup-1.26.0-Full.exe` with `Marvin-Setup-1.27.0-Full.exe`, updated manuals and install guides, and retained all unchanged models (including `Embeddings/bge-m3-Q8_0.gguf`), engines, and the Python dependency archive.
 - Updated `runtime/offline-backup-path.txt` pointers in both the source repository and `%LOCALAPPDATA%\QwenHarness` to `E:\QWEN local\Marvin-Offline-Backup-1.27.0`.
 - `offline_backup.py verify` passed for all **6,831** recorded files (0 errors, `347,292,989,087` bytes).
+
+## GitHub publication verification
+
+- Published as latest release [`v1.27.0`](https://github.com/petrsajner/marvin/releases/tag/v1.27.0) on `2026-12-06T12:28:10Z`.
+- Release tag target commit: `299de4f20` (application build commit: `f59248cd`).
+- Verified all 6 uploaded GitHub release asset sizes and SHA-256 digests against `docs/distribution/release-1.27.0.json` — all 6 matched exactly.
+- Verified `https://github.com/petrsajner/marvin/releases/latest/download/SHA256SUMS.txt` resolves to `v1.27.0` and matches `dist/release-1.27.0/SHA256SUMS.txt` byte-for-byte (`Marvin-Setup-Full.exe` SHA-256 `b32e23d238f226e12cf5a0b2808cb677cc707166183de1a45af5f94d4221189f`).
+- Removed local `dist/` and `build/` staging directories after publication and verification.
