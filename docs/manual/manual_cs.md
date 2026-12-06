@@ -492,6 +492,10 @@ Ruční komprese je v **Kontext > Komprimovat**. Při overflow agent jednou auto
 
 Paměti otevřete v **Nastavení > Paměť a skilly** nebo řekněte modelu "zapamatuj si globálně", "pro Výzkum" či "pro tento projekt". Nástroj `memory` automaticky brání duplicitám a umí zastaralé záznamy přímo upravit (`replace`) nebo smazat (`remove`). Přesun chatu přepne projektovou paměť.
 
+## Automatická asociativní paměť
+
+Vedle tří upravitelných souborů paměti si Marvin automaticky na pozadí udržuje lokální asociativní paměť (`memory\brain.ncm.sqlite3`), která běží čistě na procesoru (`0 MB VRAM`). Zapamatovává si užitečné souvislosti, rozhodnutí a opakující se vzory z minulých chatů a vybaví je jen tehdy, když opravdu souvisejí s aktuálním dotazem — bez spotřeby grafické paměti a bez jakéhokoli nastavování. Pokud novější fakt nahradí starší pravidlo, Marvin automaticky upřednostní aktuální stav, aniž by přepisoval vaše původní Markdown soubory na disku; smazání chatu jeho záznamy z asociativní paměti okamžitě odstraní. Pokročilí uživatelé mohou v režimu **Pokročilé** pod **Nastavení > Paměť a skilly** prohlížet naučené vzory, řešit hraniční překryvy nebo obnovit nahrazené záznamy.
+
 # 11. Volitelné skills
 
 Skills jsou pomocné `SKILL.md` postupy. Nespouštějí druhý model a nepřebíjejí explicitní zadání. Model vidí jen jméno a trigger popis; celé tělo načte přes `read_skill` podle potřeby.

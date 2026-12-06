@@ -692,6 +692,10 @@ Remember for this project that the delivery folder is D:\Exports.
 
 The model chooses `global`, `mode`, or `project` storage through `memory` (`save`, `replace`, `remove`, or `read`), automatically avoiding duplicate entries and letting it update or remove outdated facts cleanly. Moving a chat to another project immediately changes its project-memory layer.
 
+## Automatic associative memory
+
+Alongside the three editable memory files, Marvin maintains a built-in local associative memory (`memory\brain.ncm.sqlite3`) automatically in the background on the CPU (`0 MB VRAM`). It remembers useful lessons, decisions, and recurring patterns across past chats and surfaces them only when relevant to your current question — without touching your GPU memory or requiring any setup. When newer facts replace older ones, Marvin automatically prefers the current truth while keeping your original Markdown files untouched on disk; deleting a chat immediately removes its entries from associative memory. Advanced users can inspect learned patterns, resolve borderline overlaps, or restore replaced entries under **Settings > Memory and skills** in **Advanced** mode.
+
 # 11. Optional Skills
 
 Skills are reusable `SKILL.md` guidance packages. They do not run a second agent and do not override the user. Only each skill's name and trigger description are included in ordinary context; the body is loaded through `read_skill` when it clearly helps.
