@@ -55,17 +55,17 @@ DRAFT_VOCAB = "draft_vocab.bin"      # Strata setup's default subset for the dra
 
 # PolyStrata (simplexai-labs/PolyStrata) serves Qwen4-35B-A3B natively with
 # DFlash2 and --vram-pool alongside classic Strata v0.2.17 (Flash-Next).
-POLY_VERSION = "0.2.20-poly.10-hotfix"
+POLY_VERSION = "0.2.20-poly.12"
 POLY_ENGINE_VERSION = "0.1.66"
 POLY_SOURCE = {
     "url": f"https://github.com/simplexai-labs/PolyStrata/archive/refs/tags/v{POLY_VERSION}.zip",
     "name": "polystrata-source.zip", "subtree": "terminal/", "strip_subtree": True,
-    "content": "9b9a797e33c2272c04e9e68ec14458a0a8cf306b82cac542be58f9f878868f1e",
+    "content": "1463e6223839d542a12a4e7ad683efd3dd697694d075a1826a2c2d82f22fcb13",
 }
 POLY_ENGINE = {
-    "url": f"https://github.com/simplexai-labs/PolyStrata/releases/download/v{POLY_VERSION}/strata-poly-windows-x64-ba2ae79b8a871167.zip",
-    "name": "strata-poly-windows-x64-ba2ae79b8a871167.zip",
-    "sha256": "b06e211d0471cafe0e1afe3cb228fbc7453e6a2e0810b843b15eb290cc530297",
+    "url": f"https://github.com/simplexai-labs/PolyStrata/releases/download/v{POLY_VERSION}/strata-poly-windows-x64-7c16e2d38bef8f3b.zip",
+    "name": "strata-poly-windows-x64-7c16e2d38bef8f3b.zip",
+    "sha256": "6d48242b2ca251f280530652bbd434c41aba64530e72db07faa653bbf57d762c",
 }
 POLY_BUNDLED = ROOT / "runtime" / "polystrata-offline"
 POLY_MARKER = ".marvin-polystrata.json"

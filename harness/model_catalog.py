@@ -294,7 +294,7 @@ QWEN4_35B_IQ4 = {
     },
     "strata": {
         "engine": "poly",
-        "version": "0.2.20-poly.10-hotfix",
+        "version": "0.2.20-poly.12",
         "arch": "qwen4exp",
         "model_name": "qwen4-35b-a3b-ud-iq4_xs",
         "tokenizer": "Qwen4-35B-A3B/tokenizer",
