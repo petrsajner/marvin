@@ -1109,7 +1109,7 @@ button.nav-button {
   font-size: 13px;
 }
 .skill-list {
-  max-height: 280px;
+  max-height: 320px;
   overflow: auto;
 }
 .skill-list > div {
@@ -1127,6 +1127,84 @@ button.nav-button {
   color: var(--dim);
   padding: 4px 8px;
   overflow-wrap: anywhere;
+}
+.skill-toolbar,
+.skill-filters,
+.skill-card-actions,
+.skill-viewer-bar,
+.skill-file-tabs,
+.skill-mode-checks {
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.skill-filters {
+  margin: 8px 0;
+}
+.skill-filters button.selected,
+.skill-file-tabs button.selected {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.skill-search {
+  flex: 1 1 140px;
+  min-width: 120px;
+}
+.skill-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.skill-badges {
+  display: inline-flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.skill-badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--dim);
+}
+.skill-badge.source-user {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.skill-badge.source-project {
+  border-color: var(--amber, #d97706);
+  color: var(--amber, #d97706);
+}
+.skill-badge.agent {
+  border-color: var(--green, #16a34a);
+  color: var(--green, #16a34a);
+}
+.skill-card-actions {
+  margin-top: 4px;
+}
+.skill-card-actions a.button-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+.skill-card-actions a.button-link:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.skill-mode-checks .inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  margin: 0;
 }
 .modal-content label.file-picker {
   position: relative;

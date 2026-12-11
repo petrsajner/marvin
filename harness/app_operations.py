@@ -40,15 +40,33 @@ def execute_command(app, agent, job):
                 "/plan": "Discuss a plan for this task before implementing it: ",
                 "/review": "Review the current project changes for functional problems. "}[command] + argument
     if command == "/skill":
-        if argument.startswith(("new", "create", "designer")):
-            return "Design an optional SKILL.md workflow for this request and store it in the user or project skill directory: " + argument
-        skill = SkillLibrary(app.cfg, workspace).read(argument.strip())
+        trimmed = argument.strip()
+        if trimmed.startswith(("new", "create", "designer")):
+            return (
+                "Design a reusable SKILL.md workflow for this request and save it using "
+                "manage_skill(action='create', ...) in user or project scope: " + trimmed
+            )
+        skill_name, _, rest = trimmed.partition(" ")
+        lib = SkillLibrary(app.cfg, workspace)
+        skill = lib.read(skill_name.strip(), record_usage=True, work_mode=agent.work_mode)
         session.meta.setdefault("active_skills", [])
-        if argument.strip() not in session.meta["active_skills"]:
-            session.meta["active_skills"].append(argument.strip())
+        if skill_name.strip() not in session.meta["active_skills"]:
+            session.meta["active_skills"].append(skill_name.strip())
         session._save_meta()
-        return f"Use this optional skill as guidance, respecting the user's request:\n{skill}\n\n{argument}"
+        user_part = rest.strip() or f"Apply the '{skill_name.strip()}' skill to the current task."
+        return f"Use this optional skill as guidance, respecting the user's request:\n{skill}\n\n{user_part}"
     if command not in COMMANDS:
+        if command.startswith("/") and len(command) > 1:
+            candidate = command[1:].strip()
+            lib = SkillLibrary(app.cfg, workspace)
+            if lib.get(candidate) is not None:
+                skill = lib.read(candidate, record_usage=True, work_mode=agent.work_mode)
+                session.meta.setdefault("active_skills", [])
+                if candidate not in session.meta["active_skills"]:
+                    session.meta["active_skills"].append(candidate)
+                session._save_meta()
+                user_part = argument.strip() or f"Apply the '{candidate}' skill to the current task."
+                return f"Use this optional skill as guidance, respecting the user's request:\n{skill}\n\n{user_part}"
         return raw
     session.add("user", raw)
     created = None  # a conversation this command created; touched at the end
@@ -159,7 +177,7 @@ def session_detail(app, session):
                     "breakdown": agent.context_usage_breakdown() if agent else {}},
         "memory": {scope: {"path": str(path) if path else None, "content": memory.read(scope) if path else ""}
                    for scope, path in paths.items()},
-        "skills": [{"name": s.name, "description": s.description, "source": s.source, "path": str(s.path)} for s in skills.list()],
+        "skills": [s.to_dict() for s in skills.list()],
         "plan": TaskPlanStore(session).load(), "changes": journal.summary(), "checkpoints": checkpoints,
         "research": research.current(), "processes": manager.list(),
         "browser": agent.ctx.browser.status() if agent else {"running": False},
@@ -271,7 +289,70 @@ def perform_action(app, sid, action, payload):
             app.agents[sid].ctx.browser.close()
         return {"ok": True}
     if action == "read_skill":
-        return {"content": SkillLibrary(app.cfg, session.meta.get("workspace")).read(payload["name"])}
+        lib = SkillLibrary(app.cfg, session.meta.get("workspace"))
+        info = lib.get(payload["name"])
+        content = lib.read(payload["name"], file=payload.get("file"))
+        return {
+            "content": content,
+            "skill": info.to_dict() if info else None,
+            "files": lib.list_files(payload["name"]) if info else [],
+        }
+    if action == "save_skill":
+        lib = SkillLibrary(app.cfg, session.meta.get("workspace"))
+        mode = str(payload.get("mode") or "update").strip().lower()
+        name = str(payload.get("name") or "").strip()
+        scope = str(payload.get("scope") or "user").strip().lower()
+        content = str(payload.get("content") or "")
+        if mode == "create":
+            info = lib.create(
+                name,
+                content=content,
+                description=str(payload.get("description") or ""),
+                modes=payload.get("modes"),
+                tags=payload.get("tags"),
+                scope=scope,
+                author="user",
+            )
+            diff = ""
+        else:
+            info, diff = lib.update(name, content=content, scope=payload.get("scope"), author="user")
+        app.store.emit(sid, "session_changed", {"id": sid})
+        return {"ok": True, "skill": info.to_dict(), "diff": diff}
+    if action == "delete_skill":
+        lib = SkillLibrary(app.cfg, session.meta.get("workspace"))
+        msg = lib.delete(str(payload.get("name") or ""), scope=payload.get("scope"))
+        app.store.emit(sid, "session_changed", {"id": sid})
+        return {"ok": True, "message": msg}
+    if action == "clone_skill":
+        lib = SkillLibrary(app.cfg, session.meta.get("workspace"))
+        info = lib.clone(
+            str(payload.get("name") or ""),
+            target_scope=str(payload.get("scope") or "user"),
+            new_name=payload.get("new_name") or None,
+            author="user",
+        )
+        app.store.emit(sid, "session_changed", {"id": sid})
+        return {"ok": True, "skill": info.to_dict()}
+    if action == "save_skill_file":
+        lib = SkillLibrary(app.cfg, session.meta.get("workspace"))
+        info, diff = lib.write_file(
+            str(payload.get("name") or ""),
+            str(payload.get("file") or ""),
+            str(payload.get("content") or ""),
+            scope=payload.get("scope"),
+            author="user",
+        )
+        app.store.emit(sid, "session_changed", {"id": sid})
+        return {"ok": True, "skill": info.to_dict(), "diff": diff}
+    if action == "delete_skill_file":
+        lib = SkillLibrary(app.cfg, session.meta.get("workspace"))
+        info = lib.delete_file(
+            str(payload.get("name") or ""),
+            str(payload.get("file") or ""),
+            scope=payload.get("scope"),
+        )
+        app.store.emit(sid, "session_changed", {"id": sid})
+        return {"ok": True, "skill": info.to_dict()}
     if action == "open_skill_folder":
         if payload.get("scope") == "project":
             if not session.meta.get("workspace"):

@@ -84,6 +84,14 @@ CAPABILITIES: tuple[Capability, ...] = (
         tools=("search_files", "find_files", "search_project", "semantic_search", "list_dir"),
     ),
     Capability(
+        id="batch_inspect",
+        title="Inspect and filter many files or documents at once",
+        summary="Runs a short sandboxed script over read-only tools to aggregate results without filling the context.",
+        example="Scan all PDFs in this folder and list every contract amount over 100,000.",
+        category="finding", modes=EVERY_MODE,
+        tools=("run_tool_script",),
+    ),
+    Capability(
         id="find_in_history",
         title="Find something in older conversations",
         summary="Reaches chats that are long out of the current context.",
@@ -237,6 +245,14 @@ CAPABILITIES: tuple[Capability, ...] = (
         category="skills", modes=EVERY_MODE,
         tools=("list_skills", "read_skill"), opens="settings:memory",
     ),
+    Capability(
+        id="author_skill",
+        title="Save or refine a reusable procedure",
+        summary="Creates, patches, or clones user and project skills after safety checks.",
+        example="Turn the checklist we just used into a reusable skill for future reports.",
+        category="skills", modes=EVERY_MODE,
+        tools=("manage_skill",), opens="settings:memory",
+    ),
 )
 
 # Tools the catalogue deliberately does not advertise. A new tool that is neither
@@ -248,6 +264,7 @@ INTERNAL_TOOLS: dict[str, str] = {
     "find_symbol": "Code navigation the model uses while working",
     "document_symbols": "Code navigation the model uses while working",
     "find_references": "Code navigation the model uses while working",
+    "read_tool_output": "Session tool-output spillover reader used after large outputs are saved",
 }
 
 

@@ -13,7 +13,7 @@ import time
 import uuid
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from harness.application import ApplicationService, read_json
@@ -589,6 +589,34 @@ def create_app(cfg=None, *, service=None):
                                         work_mode=session.meta.get("work_mode", "discussion"))
         service.sessions[imported.id] = imported
         return {"session_id": imported.id}
+
+    @app.get("/api/sessions/{sid}/skills/{name}/export")
+    def export_skill(sid: str, name: str):
+        from harness.skills import SkillLibrary
+        session = service.session(sid)
+        lib = SkillLibrary(cfg, session.meta.get("workspace"))
+        try:
+            filename, payload = lib.export_bundle(name)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        return Response(
+            content=payload,
+            media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    @app.post("/api/sessions/{sid}/skills/import")
+    async def import_skill(sid: str, file: UploadFile, scope: str = "user", overwrite: bool = False):
+        from harness.skills import SkillLibrary, SkillValidationError
+        session = service.session(sid)
+        raw = await file.read()
+        lib = SkillLibrary(cfg, session.meta.get("workspace"))
+        try:
+            info = lib.import_bundle(file.filename or "SKILL.md", raw, scope=scope, overwrite=overwrite)
+        except (SkillValidationError, ValueError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+        service.store.emit(sid, "session_changed", {"id": sid})
+        return {"ok": True, "skill": info.to_dict()}
 
     @app.post("/api/projects/{project_id}/export")
     def project_export(project_id: str, payload: dict):

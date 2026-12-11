@@ -77,9 +77,12 @@ def _base_prompt(cfg=None) -> str:
         f"You are {_model_description(cfg)} running as a local harness agent on {_hardware_description()}.\n"
         f"{_language_instruction(cfg)}\n"
         "Be concise and precise. Use markdown for structure when helpful.\n"
-        "Optional skills are available through list_skills/read_skill. They are situational helpers, not\n"
-        "rules: load one only when useful, adapt it to the task, and always prioritize the user's explicit\n"
-        "request and requested form of the result."
+        "Optional skills are available through list_skills/read_skill, and reusable user or project\n"
+        "skills can be created or refined with manage_skill. Skills are situational helpers, not rules:\n"
+        "load one only when useful, adapt it to the task, and always prioritize the user's explicit\n"
+        "request and requested form of the result.\n"
+        "When you need to inspect, filter, or aggregate across many files, documents, or searches,\n"
+        "prefer run_tool_script to batch read-only tool calls in one turn and print only the concise result."
     )
 
 
@@ -256,20 +259,31 @@ def memory_block(cfg, workspace, work_mode: str | None = None) -> str:
     return MemoryStore(cfg, workspace, work_mode).context_block()
 
 
-def skills_block(cfg, workspace) -> str:
+def skills_block(cfg, workspace, work_mode: str | None = None) -> str:
     """The skill catalogue, also delivered as a dynamic section.
 
     Installing a skill or switching projects changes this list; keeping it out of
     the system prompt is what makes that prompt stable for a whole session."""
     from harness.skills import SkillLibrary
-    skills = SkillLibrary(cfg, workspace).list()
+    skills = SkillLibrary(cfg, workspace).list(
+        work_mode=work_mode, include_all_modes=work_mode is None,
+    )
     if not skills:
         return ""
-    lines = "\n".join(f"- {item.name}: {item.description}" for item in skills)
+    rows: list[str] = []
+    for item in skills:
+        extras = []
+        if item.source != "system":
+            extras.append(item.source)
+        if item.files:
+            extras.append(f"+{len(item.files)} files")
+        suffix = f" [{', '.join(extras)}]" if extras else ""
+        rows.append(f"- {item.name}{suffix}: {item.description}")
+    lines = "\n".join(rows)
     return ("## OPTIONAL SKILLS\n"
-            "Situational helpers you can load with read_skill. When a task clearly "
-            "falls into one of these areas, loading the skill is usually worth it;\n"
-            "otherwise continue without it.\n" + lines)
+            "Situational helpers you can load with read_skill (and create/update user or project "
+            "skills with manage_skill). When a task clearly falls into one of these areas, loading "
+            "the skill is usually worth it; otherwise continue without it.\n" + lines)
 
 
 def build_system_prompt(mode: str, cfg, workspace, work_mode: str | None = None) -> str:

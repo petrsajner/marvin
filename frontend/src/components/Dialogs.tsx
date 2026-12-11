@@ -156,7 +156,18 @@ export function DialogView(props: any) {
     [capabilities, setCapabilities] = useState<any>(null),
     [everyMode, setEveryMode] = useState(false),
     [diffMode, setDiffMode] = useState("split"),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [skillFilter, setSkillFilter] = useState("all"),
+    [skillQuery, setSkillQuery] = useState(""),
+    [skillEditMode, setSkillEditMode] = useState(false),
+    [skillActiveFile, setSkillActiveFile] = useState("SKILL.md"),
+    [skillDraft, setSkillDraft] = useState(""),
+    [newSkillName, setNewSkillName] = useState(""),
+    [newSkillDesc, setNewSkillDesc] = useState(""),
+    [newSkillScope, setNewSkillScope] = useState("user"),
+    [newSkillModes, setNewSkillModes] = useState<string[]>([]),
+    [newSkillBody, setNewSkillBody] = useState("");
+  const skillImportRef = useRef<HTMLInputElement>(null);
   const memoryDirty = useRef(false);
   useEffect(() => {
     if (dialog.type !== "checkpoints") setDrift(null);
@@ -358,6 +369,9 @@ export function DialogView(props: any) {
               diff: (dialog.data?.path || "").split(/[\\/]/).pop() || tr("Changes"),
               capabilities: tr("What can I ask for?"),
               palette: tr("Go to"),
+              "skill-content":
+                (typeof dialog.data === "object" && dialog.data?.skill?.name) || tr("Skills"),
+              "skill-create": tr("New skill"),
             } as any
           )[dialog.type] || dialog.type;
   const settingsSections = SETTINGS_SECTIONS;
@@ -1080,7 +1094,51 @@ export function DialogView(props: any) {
                   {tr("Save memory")}
                 </button>
                 <h3>{tr("Skills")}</h3>
-                <div className="row">
+                <div className="row skill-toolbar">
+                  <button
+                    className="positive"
+                    onClick={() => {
+                      setNewSkillName("");
+                      setNewSkillDesc("");
+                      setNewSkillScope("user");
+                      setNewSkillModes([]);
+                      setNewSkillBody("## When to use\n\n## Steps\n1. \n");
+                      setDialog({ type: "skill-create" });
+                    }}
+                  >
+                    <Plus />
+                    {tr("New skill")}
+                  </button>
+                  <button onClick={() => skillImportRef.current?.click()}>
+                    <Upload />
+                    {tr("Import skill")}
+                  </button>
+                  <input
+                    ref={skillImportRef}
+                    type="file"
+                    accept=".md,.markdown,.zip"
+                    hidden
+                    onChange={(e) => {
+                      const picked = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!picked || !sid) return;
+                      call(async () => {
+                        const fd = new FormData();
+                        fd.append("file", picked);
+                        const resp = await fetch(
+                          `/api/sessions/${encodeURIComponent(sid)}/skills/import?scope=user`,
+                          { method: "POST", body: fd },
+                        );
+                        if (!resp.ok) {
+                          const body = await resp.json().catch(() => ({}));
+                          throw new Error(body.detail || resp.statusText);
+                        }
+                        const out = await resp.json();
+                        setToast(tr("Skill imported") + ": " + (out.skill?.name || picked.name));
+                        await refresh();
+                      });
+                    }}
+                  />
                   <button
                     onClick={() =>
                       call(() => act("open_skill_folder", { scope: "user" }))
@@ -1099,37 +1157,180 @@ export function DialogView(props: any) {
                     {tr("Project skills")}
                   </button>
                 </div>
-                <div className="skill-list">
-                  {detail?.skills?.map((s: any) => (
-                    <div key={s.name}>
-                      <button
-                        onClick={() =>
-                          call(async () => {
-                            const value = await act("read_skill", {
-                              name: s.name,
-                            });
-                            setDialog({
-                              type: "skill-content",
-                              data: value.content,
-                            });
-                          })
-                        }
-                      >
-                        <Puzzle />
-                        {s.name}
-                      </button>
-                      <small>
-                        {s.source} · {s.description}
-                      </small>
-                      <button
-                        onClick={() =>
-                          call(() => act("skill", { argument: s.name }))
-                        }
-                      >
-                        {tr("Use skill")}
-                      </button>
-                    </div>
+                <div className="row skill-filters">
+                  {(["all", "user", "project", "system"] as const).map((f) => (
+                    <button
+                      key={f}
+                      className={skillFilter === f ? "selected" : ""}
+                      onClick={() => setSkillFilter(f)}
+                    >
+                      {tr(
+                        f === "all"
+                          ? "All"
+                          : f === "user"
+                            ? "User"
+                            : f === "project"
+                              ? "Project"
+                              : "System",
+                      )}
+                    </button>
                   ))}
+                  <input
+                    className="skill-search"
+                    placeholder={tr("Filter skills…")}
+                    value={skillQuery}
+                    onChange={(e) => setSkillQuery(e.target.value)}
+                  />
+                </div>
+                <div className="skill-list">
+                  {(detail?.skills || [])
+                    .filter((s: any) => {
+                      if (skillFilter !== "all" && s.source !== skillFilter) return false;
+                      const q = skillQuery.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        s.name.toLowerCase().includes(q) ||
+                        (s.description || "").toLowerCase().includes(q) ||
+                        (s.tags || []).some((tag: string) => tag.toLowerCase().includes(q))
+                      );
+                    })
+                    .map((s: any) => (
+                      <div key={s.name} className="skill-card">
+                        <div className="skill-card-head">
+                          <button
+                            onClick={() =>
+                              call(async () => {
+                                const value = await act("read_skill", { name: s.name });
+                                setSkillActiveFile("SKILL.md");
+                                setSkillDraft(value.content || "");
+                                setSkillEditMode(false);
+                                setDialog({
+                                  type: "skill-content",
+                                  data: {
+                                    content: value.content,
+                                    skill: value.skill || s,
+                                    files: value.files || ["SKILL.md"],
+                                  },
+                                });
+                              })
+                            }
+                          >
+                            <Puzzle />
+                            {s.name}
+                          </button>
+                          <span className="skill-badges">
+                            <span className={"skill-badge source-" + s.source}>
+                              {tr(
+                                s.source === "user"
+                                  ? "User"
+                                  : s.source === "project"
+                                    ? "Project"
+                                    : "System",
+                              )}
+                            </span>
+                            {s.author === "agent" && (
+                              <span className="skill-badge agent">
+                                {tr("Agent")}
+                              </span>
+                            )}
+                            {s.files?.length > 0 && (
+                              <span className="skill-badge">
+                                +{s.files.length} {tr("files")}
+                              </span>
+                            )}
+                            {s.usage_count > 0 && (
+                              <span className="skill-badge">
+                                {s.usage_count}×
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        <small>{s.description}</small>
+                        <div className="row skill-card-actions">
+                          <button
+                            onClick={() =>
+                              call(() => act("skill", { argument: s.name }))
+                            }
+                          >
+                            {tr("Use skill")}
+                          </button>
+                          {s.editable ? (
+                            <button
+                              onClick={() =>
+                                call(async () => {
+                                  const value = await act("read_skill", { name: s.name });
+                                  setSkillActiveFile("SKILL.md");
+                                  setSkillDraft(value.content || "");
+                                  setSkillEditMode(true);
+                                  setDialog({
+                                    type: "skill-content",
+                                    data: {
+                                      content: value.content,
+                                      skill: value.skill || s,
+                                      files: value.files || ["SKILL.md"],
+                                    },
+                                  });
+                                })
+                              }
+                            >
+                              {tr("Edit")}
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() =>
+                                call(async () => {
+                                  const res = await act("clone_skill", {
+                                    name: s.name,
+                                    scope: "user",
+                                  });
+                                  await refresh();
+                                  const value = await act("read_skill", { name: res.skill.name });
+                                  setSkillActiveFile("SKILL.md");
+                                  setSkillDraft(value.content || "");
+                                  setSkillEditMode(true);
+                                  setDialog({
+                                    type: "skill-content",
+                                    data: {
+                                      content: value.content,
+                                      skill: value.skill || res.skill,
+                                      files: value.files || ["SKILL.md"],
+                                    },
+                                  });
+                                })
+                              }
+                            >
+                              <Copy />
+                              {tr("Customize")}
+                            </button>
+                          )}
+                          {sid && (
+                            <a
+                              className="button-link"
+                              href={`/api/sessions/${encodeURIComponent(sid)}/skills/${encodeURIComponent(s.name)}/export`}
+                              download={`${s.name}.skill.zip`}
+                            >
+                              <Download />
+                              {tr("Export")}
+                            </a>
+                          )}
+                          {s.editable && (
+                            <button
+                              className="danger"
+                              onClick={() =>
+                                call(async () => {
+                                  await act("delete_skill", { name: s.name, scope: s.source });
+                                  setToast(tr("Skill deleted") + ": " + s.name);
+                                  await refresh();
+                                })
+                              }
+                            >
+                              <Trash2 />
+                              {tr("Delete")}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                 </div>
                 <label>
                   {tr("New skill topic")}
@@ -1143,7 +1344,7 @@ export function DialogView(props: any) {
                     call(() => act("skill", { argument: "new " + name }))
                   }
                 >
-                  <Plus />
+                  <Sparkles />
                   {tr("Design a skill")}
                 </button>
                 {settingsMode === "advanced" && (
@@ -2156,8 +2357,215 @@ export function DialogView(props: any) {
                 </button>
               </>
             )}
-            {dialog.type === "skill-content" && (
-              <Markdown remarkPlugins={[remarkGfm]}>{dialog.data}</Markdown>
+            {dialog.type === "skill-content" && (() => {
+              const info = typeof dialog.data === "string" ? null : dialog.data?.skill;
+              const rawContent = typeof dialog.data === "string" ? dialog.data : (dialog.data?.content || "");
+              const files: string[] = typeof dialog.data === "string" ? ["SKILL.md"] : (dialog.data?.files || ["SKILL.md"]);
+              const editable = Boolean(info?.editable);
+              return (
+                <div className="skill-viewer">
+                  <div className="row skill-viewer-bar">
+                    {files.length > 1 && (
+                      <div className="row skill-file-tabs">
+                        {files.map((fname) => (
+                          <button
+                            key={fname}
+                            className={skillActiveFile === fname ? "selected" : ""}
+                            onClick={() =>
+                              call(async () => {
+                                const value = await act("read_skill", {
+                                  name: info.name,
+                                  file: fname === "SKILL.md" ? undefined : fname,
+                                });
+                                setSkillActiveFile(fname);
+                                setSkillDraft(value.content || "");
+                                setDialog({
+                                  type: "skill-content",
+                                  data: {
+                                    content: value.content,
+                                    skill: value.skill || info,
+                                    files: value.files || files,
+                                  },
+                                });
+                              })
+                            }
+                          >
+                            {fname}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {editable && (
+                      <button
+                        onClick={() => {
+                          if (!skillEditMode) setSkillDraft(rawContent);
+                          setSkillEditMode(!skillEditMode);
+                        }}
+                      >
+                        {skillEditMode ? tr("Preview") : tr("Edit")}
+                      </button>
+                    )}
+                    {!editable && info && (
+                      <button
+                        onClick={() =>
+                          call(async () => {
+                            const res = await act("clone_skill", {
+                              name: info.name,
+                              scope: "user",
+                            });
+                            await refresh();
+                            const value = await act("read_skill", { name: res.skill.name });
+                            setSkillActiveFile("SKILL.md");
+                            setSkillDraft(value.content || "");
+                            setSkillEditMode(true);
+                            setDialog({
+                              type: "skill-content",
+                              data: {
+                                content: value.content,
+                                skill: value.skill || res.skill,
+                                files: value.files || ["SKILL.md"],
+                              },
+                            });
+                          })
+                        }
+                      >
+                        <Copy />
+                        {tr("Clone to User skills")}
+                      </button>
+                    )}
+                  </div>
+                  {skillEditMode && editable && info ? (
+                    <>
+                      <textarea
+                        className="memory-editor"
+                        rows={18}
+                        value={skillDraft}
+                        onChange={(e) => setSkillDraft(e.target.value)}
+                      />
+                      <div className="row">
+                        <button
+                          className="positive"
+                          disabled={busy}
+                          onClick={() =>
+                            call(async () => {
+                              if (skillActiveFile === "SKILL.md") {
+                                await act("save_skill", {
+                                  mode: "update",
+                                  name: info.name,
+                                  scope: info.source,
+                                  content: skillDraft,
+                                });
+                              } else {
+                                await act("save_skill_file", {
+                                  name: info.name,
+                                  scope: info.source,
+                                  file: skillActiveFile,
+                                  content: skillDraft,
+                                });
+                              }
+                              setToast(tr("Skill saved"));
+                              await refresh();
+                              setDialog({
+                                type: "skill-content",
+                                data: { content: skillDraft, skill: info, files },
+                              });
+                              setSkillEditMode(false);
+                            })
+                          }
+                        >
+                          <Save />
+                          {tr("Save skill")}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <Markdown remarkPlugins={[remarkGfm]}>{rawContent}</Markdown>
+                  )}
+                </div>
+              );
+            })()}
+            {dialog.type === "skill-create" && (
+              <div className="skill-creator">
+                <label>
+                  {tr("Skill name (slug)")}
+                  <input
+                    placeholder="my-workflow"
+                    value={newSkillName}
+                    onChange={(e) => setNewSkillName(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {tr("Scope")}
+                  <select
+                    value={newSkillScope}
+                    onChange={(e) => setNewSkillScope(e.target.value)}
+                  >
+                    <option value="user">{tr("User skills")}</option>
+                    {project && <option value="project">{tr("Project skills")}</option>}
+                  </select>
+                </label>
+                <label>
+                  {tr("Description (when to use)")}
+                  <input
+                    placeholder={tr("Short trigger description for the skill")}
+                    value={newSkillDesc}
+                    onChange={(e) => setNewSkillDesc(e.target.value)}
+                  />
+                </label>
+                <div className="row skill-mode-checks">
+                  <span className="muted">{tr("Work modes (optional)")}:</span>
+                  {(["discussion", "research", "writing", "development", "computer"] as const).map((m) => (
+                    <label key={m} className="inline-check">
+                      <input
+                        type="checkbox"
+                        checked={newSkillModes.includes(m)}
+                        onChange={(e) =>
+                          setNewSkillModes((prev) =>
+                            e.target.checked ? [...prev, m] : prev.filter((x) => x !== m),
+                          )
+                        }
+                      />
+                      {tr(m.charAt(0).toUpperCase() + m.slice(1))}
+                    </label>
+                  ))}
+                </div>
+                <label>
+                  {tr("Skill instructions (Markdown)")}
+                  <textarea
+                    className="memory-editor"
+                    rows={12}
+                    value={newSkillBody}
+                    onChange={(e) => setNewSkillBody(e.target.value)}
+                  />
+                </label>
+                <div className="row">
+                  <button
+                    className="positive"
+                    disabled={busy || !newSkillName.trim() || !newSkillDesc.trim() || !newSkillBody.trim()}
+                    onClick={() =>
+                      call(async () => {
+                        const res = await act("save_skill", {
+                          mode: "create",
+                          name: newSkillName.trim(),
+                          scope: newSkillScope,
+                          description: newSkillDesc.trim(),
+                          modes: newSkillModes,
+                          content: newSkillBody,
+                        });
+                        setToast(tr("Skill saved") + ": " + res.skill.name);
+                        await refresh();
+                        setDialog({ type: "settings", section: "memory" });
+                      })
+                    }
+                  >
+                    <Save />
+                    {tr("Save skill")}
+                  </button>
+                  <button onClick={() => setDialog({ type: "settings", section: "memory" })}>
+                    {tr("Cancel")}
+                  </button>
+                </div>
+              </div>
             )}
             {dialog.type === "process-output" && (
               <pre className="document-preview">{content}</pre>

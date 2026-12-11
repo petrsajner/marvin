@@ -1437,11 +1437,26 @@ export function App() {
                         : tr("Type a message…"))
                     }
                   />
-                  {text.startsWith("/") && !text.includes("\n") && (
-                    <div className="slash-menu">
-                      {Object.entries(app.commands as Record<string, string>)
-                        .filter(([key]) => key.startsWith(text.split(" ")[0]))
-                        .map(([key, value]) => (
+                  {text.startsWith("/") && !text.includes("\n") && (() => {
+                    const lower = text.toLowerCase();
+                    const isSkillArg = lower.startsWith("/skill ");
+                    const skillQuery = isSkillArg ? lower.slice(7).trim() : lower.slice(1).split(" ")[0];
+                    const matchingCmds = isSkillArg
+                      ? []
+                      : Object.entries(app.commands as Record<string, string>).filter(([key]) =>
+                          key.startsWith(text.split(" ")[0]),
+                        );
+                    const matchingSkills = (detail?.skills || [])
+                      .filter((s: any) =>
+                        !skillQuery ||
+                        s.name.toLowerCase().includes(skillQuery) ||
+                        (s.description || "").toLowerCase().includes(skillQuery),
+                      )
+                      .slice(0, 8);
+                    if (!matchingCmds.length && !matchingSkills.length) return null;
+                    return (
+                      <div className="slash-menu">
+                        {matchingCmds.map(([key, value]) => (
                           <button
                             key={key}
                             onClick={() => {
@@ -1453,8 +1468,21 @@ export function App() {
                             <span>{tr(value)}</span>
                           </button>
                         ))}
-                    </div>
-                  )}
+                        {matchingSkills.map((s: any) => (
+                          <button
+                            key={"skill-" + s.name}
+                            onClick={() => {
+                              setText((isSkillArg ? "/skill " : "/") + s.name + " ");
+                              textRef.current?.focus();
+                            }}
+                          >
+                            <code>{isSkillArg ? "/skill " + s.name : "/" + s.name}</code>
+                            <span>{s.description}</span>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
                   <div className="composer-toolbar">
                     {app.voice?.enabled && (
                       <button

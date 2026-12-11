@@ -182,6 +182,13 @@ COMPLETION_REVIEW_NOTE = (
     "briefly explain why an item is not useful for this task. Preserve the user's requested "
     "scope and implementation form."
 )
+SKILL_DISTILLATION_NOTE = (
+    "[SKILL HINT] You have completed several steps on this workflow. If the procedure is reusable "
+    "across future tasks (or if an active skill needed a fix), you may save or refine it in user "
+    "or project scope with manage_skill; skip if this work is purely one-off."
+)
+MIN_TOOLS_FOR_SKILL_HINT = 6
+MIN_STEPS_FOR_SKILL_HINT = 4
 
 
 def _looks_structured(text: str) -> bool:
@@ -228,6 +235,7 @@ class Agent:
             workspace=project_workspace or Path.cwd().resolve(),
             project_workspace=project_workspace,
             work_mode=self.work_mode,
+            registry=registry,
             abort_flag=self.abort_flag,
         )
         self.ctx.changes = ChangeJournal(session, self.ctx.workspace)
@@ -258,6 +266,8 @@ class Agent:
         self._repo_snapshot_cache: str | None = None
         self._recalled_memory_block: str = ""
         self._recalled_memory_meta: dict = {}
+        self._skill_nudge_sent = False
+        self._skill_managed_this_task = False
         self._next_step_hint = ""             # The model's latest guess in this task.
         restored = self.session.load_task_state()
         if restored.get("status") in ("running", "waiting_confirmation"):
@@ -364,7 +374,7 @@ class Agent:
         blocks["memory"] = memory_block(self.cfg, self.ctx.project_workspace, self.work_mode)
         if self._recalled_memory_block:
             blocks["recalled_memory"] = self._recalled_memory_block
-        skills = skills_block(self.cfg, self.ctx.project_workspace)
+        skills = skills_block(self.cfg, self.ctx.project_workspace, self.work_mode)
         if skills:
             blocks["skills"] = skills
         if self.ctx.repo_index and WORK_MODES[self.work_mode].repo_snapshot:
@@ -510,6 +520,8 @@ class Agent:
         self._tool_call_history = []
         self._cycle_warned_at = -1
         self._next_step_hint = ""
+        self._skill_nudge_sent = False
+        self._skill_managed_this_task = False
         self.safety.new_task()
         self._publish_next_step("", "")
         self.session.add("user", text, images=images)
@@ -543,6 +555,8 @@ class Agent:
         self._repo_snapshot_cache = None
         self._tool_call_history = []
         self._cycle_warned_at = -1
+        self._skill_nudge_sent = False
+        self._skill_managed_this_task = False
         self.safety.new_task()
         self.ctx.changes.begin_task(label)
         self.ctx.task_plan.begin(label)
@@ -662,6 +676,8 @@ class Agent:
                 if args.get("name") and args["name"] not in loaded:
                     loaded.append(args["name"])
                     self.session._save_meta()
+            if name == "manage_skill" and not str(result).startswith("ERROR"):
+                self._skill_managed_this_task = True
             self._observe_context_paths(args)
             if self.ctx.task_plan:
                 self.ctx.task_plan.observe_tool(
@@ -837,6 +853,14 @@ class Agent:
             pending_text = self._pending_text
             self._pending_text = ""
             self.safety.mark_confirmed()
+            if (self.tools_enabled
+                    and not self._skill_nudge_sent
+                    and not self._skill_managed_this_task
+                    and self._tools_used_this_task >= MIN_TOOLS_FOR_SKILL_HINT
+                    and self._steps >= MIN_STEPS_FOR_SKILL_HINT
+                    and self.registry.get("manage_skill") is not None):
+                self._skill_nudge_sent = True
+                trailing_notes.append(SKILL_DISTILLATION_NOTE)
             trace = self._execute_calls(calls, pending_text)
             self._save_task_state("running")
             return StepResult(Status.CONTINUE, tool_trace=trace)
@@ -1042,6 +1066,14 @@ class Agent:
                 if self._tool_steps_since_update >= TOOL_STEPS_BEFORE_UPDATE:
                     self._tool_steps_since_update = 0
                     trailing_notes.append(PROGRESS_NOTE)
+            if (self.tools_enabled
+                    and not self._skill_nudge_sent
+                    and not self._skill_managed_this_task
+                    and self._tools_used_this_task >= MIN_TOOLS_FOR_SKILL_HINT
+                    and self._steps >= MIN_STEPS_FOR_SKILL_HINT
+                    and self.registry.get("manage_skill") is not None):
+                self._skill_nudge_sent = True
+                trailing_notes.append(SKILL_DISTILLATION_NOTE)
             trace = self._execute_calls(
                 res.tool_calls, res.content or "", reasoning=res.reasoning,
                 trailing_notes=trailing_notes or None,
@@ -1215,7 +1247,7 @@ def build_registry(mode: str, work_mode: str | None = None, cfg=None) -> ToolReg
     cfg is optional because several callers only want the names. Without it the
     tools that depend on a setting are left out, which is the safe direction: a
     tool in the schema is a promise to the model."""
-    from harness.tools import browser, code, computer, context, documents, fs, git, history, memory, search, semantic, shell, skills, task, vision, web
+    from harness.tools import browser, code, computer, context, documents, fs, git, history, memory, script, search, semantic, shell, skills, task, vision, web
     selected = normalize_work_mode(work_mode, mode)
     reg = ToolRegistry()
     if cfg is not None:
@@ -1235,6 +1267,7 @@ def build_registry(mode: str, work_mode: str | None = None, cfg=None) -> ToolReg
         reg, include_project_docs=(selected in ("discussion", "research", "writing")),
     )
     skills.register_skill_tools(reg)
+    script.register_script_tools(reg)
     documents.register_document_tools(reg)
     fs.register_fs_tools(reg)          # File reading and writing are available in every mode.
     vision.register_vision_tools(reg)  # Image viewing is available in every mode.

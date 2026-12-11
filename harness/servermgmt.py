@@ -115,7 +115,106 @@ def wait_health(cfg: Config, timeout: float = HEALTH_TIMEOUT,
     return False
 
 
+def _verified_models_path(cfg: Config) -> Path:
+    return cfg.path("paths.runtime_dir") / "verified-models.json"
+
+
+def _model_touch_fingerprint(cfg: Config, model_key: str) -> str:
+    """Stable identity of the installed weights + engine version for one-time touch verification."""
+    model = cfg.model(model_key)
+    backend = str(model.get("backend", "llama"))
+    engine_ver = ""
+    if backend == "strata":
+        engine_ver = str((model.get("strata") or {}).get("version") or "")
+    elif backend == "infernix":
+        engine_ver = str((model.get("infernix") or {}).get("version") or "")
+    else:
+        marker = cfg.path("paths.llama_dir") / ".marvin-llama.json"
+        try:
+            engine_ver = str(json.loads(marker.read_text(encoding="utf-8")).get("build") or "")
+        except (OSError, ValueError):
+            engine_ver = ""
+    size = 0
+    mtime_ns = 0
+    try:
+        st = cfg.model_file(model_key).stat()
+        size = int(st.st_size)
+        mtime_ns = int(st.st_mtime_ns)
+    except OSError:
+        pass
+    return f"{backend}|{engine_ver}|{cfg.kv_cache_mode(model_key)}|{size}|{mtime_ns}"
+
+
+def _read_verified_models(cfg: Config) -> dict:
+    try:
+        data = json.loads(_verified_models_path(cfg).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_verified_model(cfg: Config, model_key: str, fingerprint: str) -> None:
+    try:
+        from harness.changes import atomic_write_text
+        data = _read_verified_models(cfg)
+        data[model_key] = {"fingerprint": fingerprint, "verified_at": time.strftime("%Y-%m-%d %H:%M:%S")}
+        atomic_write_text(_verified_models_path(cfg), json.dumps(data, ensure_ascii=False, indent=2))
+    except OSError:
+        pass
+
+
+def touch_check_model(cfg: Config, model_key: str, *, proc: subprocess.Popen | None = None,
+                      timeout: float = 45.0) -> bool:
+    """Run a one-time deterministic touch generation on a newly installed or updated model/engine.
+
+    /health returning 200 proves the HTTP listener is up, not that weights, chat templates,
+    and GPU kernels actually produce tokens. Once one real completion succeeds for the current
+    (model, engine, weights) fingerprint, the stamp is stored under runtime/verified-models.json
+    so subsequent startups pay zero extra latency.
+    """
+    if cfg.data.get("server", {}).get("touch_check", True) is False:
+        return True
+    if proc is not None and proc.poll() is not None:
+        return True
+    fp = _model_touch_fingerprint(cfg, model_key)
+    existing = _read_verified_models(cfg).get(model_key)
+    if isinstance(existing, dict) and existing.get("fingerprint") == fp:
+        return True
+
+    payload: dict = {
+        "model": "local-model",
+        "messages": [{"role": "user", "content": "Reply with one word: OK"}],
+        "temperature": 0.0,
+        "max_tokens": 32,
+        "stream": False,
+    }
+    if _backend_of(cfg, model_key) == "llama":
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
+    try:
+        resp = requests.post(f"{cfg.base_url}/v1/chat/completions", json=payload, timeout=timeout)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Model readiness check could not reach the inference server: {exc}") from exc
+    if resp.status_code != 200:
+        detail = (resp.text or "").strip()[:300]
+        raise RuntimeError(f"Model readiness check failed (HTTP {resp.status_code}): {detail}")
+    try:
+        body = resp.json()
+    except ValueError as exc:
+        raise RuntimeError(f"Model readiness check returned invalid JSON: {exc}") from exc
+    choices = body.get("choices") if isinstance(body, dict) else None
+    if not isinstance(choices, list) or not choices:
+        raise RuntimeError("Model readiness check returned no completion choices.")
+    msg = (choices[0] or {}).get("message") or {}
+    text = str(msg.get("content") or msg.get("reasoning_content") or msg.get("reasoning") or "").strip()
+    if not text:
+        raise RuntimeError("Model readiness check returned an empty completion.")
+    _write_verified_model(cfg, model_key, fp)
+    print(" [touch-check OK]", end="", flush=True)
+    return True
+
+
 NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW prevents console flashes.
+_REAL_POPEN = subprocess.Popen
 
 _vram_cache: dict = {"ts": 0.0, "value": ""}
 
@@ -609,6 +708,20 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
     loaded.set()
     if strata:
         _settle_strata(cfg, run, ready=True)
+    if not (cancelled and cancelled()) and isinstance(proc, _REAL_POPEN):
+        try:
+            touch_check_model(cfg, model_key, proc=proc)
+        except Exception:
+            if strata:
+                _end_tree(proc)
+            if proc.poll() is None:
+                proc.kill()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                pass
+            pid_file(cfg).unlink(missing_ok=True)
+            raise
     print(f" OK ({time.time() - t0:.0f}s)")
     print("   ", vram_str())
     return 0
