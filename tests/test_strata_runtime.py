@@ -136,6 +136,38 @@ class InstallTests(unittest.TestCase):
         self.assertIn("--no-index", pip)
         self.assertTrue(strata_runtime.runtime_current(self.cfg, KEY))
 
+    def test_the_deduplicated_full_engine_bundle_reuses_llama_cuda13_without_internet(self):
+        llama_dir = self.cfg.path("paths.llama_dir")
+        llama_dir.mkdir(parents=True, exist_ok=True)
+        for dll in ("cublas64_13.dll", "cublasLt64_13.dll"):
+            (llama_dir / dll).write_bytes(b"shared-cuda13")
+        bundled = self.cfg.root / "runtime" / "strata-offline"
+        (bundled / "wheels").mkdir(parents=True)
+        for spec in (strata_runtime.SOURCE, strata_runtime.GGUF_PY):
+            (self.runtime.cache / spec["name"]).rename(bundled / spec["name"])
+        engine_dir = bundled / "engine"
+        engine_dir.mkdir(parents=True)
+        strata_runtime._extract_engine(self.runtime.cache / strata_runtime.ENGINE["name"], engine_dir, skip_shared_cuda=True)
+        (self.runtime.cache / strata_runtime.ENGINE["name"]).unlink()
+        files = {
+            p.relative_to(engine_dir).as_posix(): strata_runtime.sha256(p)
+            for p in sorted(engine_dir.rglob("*")) if p.is_file()
+        }
+        (engine_dir / "manifest.json").write_text(json.dumps({
+            "version": strata_runtime.VERSION,
+            "engine_version": strata_runtime.ENGINE_VERSION,
+            "archive_sha256": strata_runtime.ENGINE["sha256"],
+            "shared_llama_cuda": True,
+            "files": files,
+        }), encoding="utf-8")
+        (bundled / "wheels" / "numpy-2.5.3-cp312-cp312-win_amd64.whl").write_bytes(b"wheel")
+        with patch.object(strata_runtime, "BUNDLED", bundled), \
+             patch("requests.get", side_effect=AssertionError("no download")):
+            target = self.install()
+        self.assertFalse((target / "engine" / "cublasLt64_13.dll").exists())
+        self.assertEqual(strata_backend.lib_dirs(self.cfg, KEY), [str(llama_dir)])
+        self.assertTrue(strata_runtime.runtime_current(self.cfg, KEY))
+
     def test_a_failed_step_keeps_the_previous_engine(self):
         self.install()
         (strata_backend.program_dir(self.cfg) / "keep.txt").write_text("previous")

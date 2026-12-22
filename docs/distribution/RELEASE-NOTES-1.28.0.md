@@ -21,5 +21,5 @@
 
 ### Downloads
 
-- **`Marvin-Setup-Full.exe`** — self-contained installer (private Python 3.12, locked packages, `llama.cpp b12974`, offline Seppia `0.8.2 cu134`, offline Strata `0.2.17`, offline Infernix `2026.11.20`, offline WebView2).
-- **`Marvin-Setup-Minimal.exe`** — lightweight installer (requires 64-bit Python 3.12).
+- **`Marvin-Setup-Full.exe`** — self-contained installer (~1.72 GiB: private Python 3.12, locked packages, `llama.cpp b12974`, preinstalled Seppia `0.8.2 cu134`, deduplicated offline Strata `0.2.17`, offline Infernix `2026.11.20`, offline WebView2).
+- **`Marvin-Setup-Minimal.exe`** — lightweight installer (~52 MiB, requires 64-bit Python 3.12).

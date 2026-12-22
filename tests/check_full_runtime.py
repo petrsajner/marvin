@@ -25,7 +25,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="full-runtime-check-", dir=ROOT / "runtime") as temporary:
         root = Path(temporary) / "New machine with spaces"
         root.mkdir()
-        for source, target in (("python", "runtime/python"), ("packages", "runtime/python-packages"), ("llama", "runtime/llama")):
+        for source, target in (("python", "runtime/python"), ("packages", "runtime/python-packages"),
+                               ("llama", "runtime/llama"), ("seppia", "runtime/seppia")):
             shutil.copytree(payload / source, root / target, copy_function=link_or_copy)
         shutil.copy2(payload / "manifest.json", root / "runtime/full-manifest.json")
         (root / "scripts").mkdir()
@@ -55,8 +56,12 @@ assert tkinter.Tcl().eval('info patchlevel')
 from harness.config import Config, load_config
 from harness.application import ApplicationService
 from harness.web_api import create_app
+from harness import seppia_backend, seppia_runtime
 from fastapi.testclient import TestClient
 cfg = Config(load_config().data, root)
+assert not (root / 'runtime/seppia/cublasLt64_13.dll').exists(), 'duplicate cublasLt in runtime/seppia'
+assert seppia_runtime.runtime_current(cfg, 'qwen4_q5'), f'Seppia not ready: {seppia_backend.runtime_problems(cfg, "qwen4_q5")}'
+seppia_runtime.validate_runtime(root / 'runtime/seppia', cfg)
 service = ApplicationService(cfg, manage_model=False)
 with TestClient(create_app(cfg, service=service)) as client:
     assert client.get('/').status_code == 200
@@ -64,7 +69,7 @@ with TestClient(create_app(cfg, service=service)) as client:
 print('PRIVATE_PYTHON_API_OK')
 '''
         python = root / ".venv/Scripts/python.exe"
-        for directory in (root / ".venv/Scripts", root / "runtime/llama"):
+        for directory in (root / ".venv/Scripts", root / "runtime/llama", root / "runtime/seppia"):
             assert (directory / "msvcp140.dll").is_file()
             assert (directory / "vcruntime140_1.dll").is_file()
         subprocess.run([str(python), "-I", "-c", probe], cwd=root, env=env, check=True)
@@ -77,16 +82,28 @@ print('PRIVATE_PYTHON_API_OK')
         assert runtime_update.runtime_build(llama) == runtime_update.BUILD, (
             f"Expected llama.cpp build {runtime_update.BUILD}, got: {ver.stdout} {ver.stderr}"
         )
-        # Verify offline engine bundles for Strata, Seppia, and Infernix are present and match pinned hashes.
+        # Verify preinstalled Seppia and offline engine bundles for Strata and Infernix.
         strata_dir = payload / "strata-offline"
-        assert (strata_dir / strata_runtime.ENGINE["name"]).is_file(), "missing bundled Strata engine"
+        assert strata_runtime._bundled_engine_dir(strata_dir) == strata_dir / "engine", (
+            "missing or corrupt deduplicated Strata engine bundle"
+        )
+        assert not (strata_dir / "engine" / "cublasLt64_13.dll").exists(), (
+            "bundled Strata engine must share cublasLt64_13.dll with llama"
+        )
         assert (strata_dir / strata_runtime.SOURCE["name"]).is_file(), "missing bundled Strata source"
         assert any((strata_dir / "wheels").glob("*.whl")), "missing bundled Strata wheels"
-        seppia_archive = payload / "seppia-offline" / seppia_runtime.ENGINE["name"]
-        assert seppia_archive.is_file(), f"missing bundled Seppia archive: {seppia_archive}"
-        assert runtime_update.sha256(seppia_archive) == seppia_runtime.ENGINE["sha256"], (
-            "bundled Seppia archive checksum mismatch"
-        )
+        strata_env = dict(env)
+        strata_env["PATH"] = f"{llama.parent}{os.pathsep}{env['PATH']}"
+        subprocess.run([str(strata_dir / "engine" / "strata.exe"), "--help"],
+                       cwd=str(strata_dir / "engine"), env=strata_env,
+                       capture_output=True, text=True, check=True)
+        seppia_dir = payload / "seppia"
+        assert (seppia_dir / "seppia.exe").is_file(), f"missing bundled Seppia binary: {seppia_dir}"
+        assert not (seppia_dir / "cublasLt64_13.dll").exists(), "bundled Seppia must share cublasLt64_13.dll with llama"
+        seppia_marker = json.loads((seppia_dir / seppia_runtime.MARKER).read_text(encoding="utf-8"))
+        assert seppia_marker.get("version") == seppia_runtime.VERSION
+        assert seppia_marker.get("cuda_variant") == seppia_runtime.CUDA_VARIANT
+        assert seppia_marker.get("engine") == seppia_runtime.ENGINE["sha256"]
         infernix_archive = payload / "infernix-offline" / infernix_runtime.ENGINE["name"]
         assert infernix_archive.is_file(), f"missing bundled Infernix archive: {infernix_archive}"
         assert runtime_update.sha256(infernix_archive) == infernix_runtime.ENGINE["sha256"], (
@@ -95,8 +112,8 @@ print('PRIVATE_PYTHON_API_OK')
         result = {"version": version, "private_python": True, "no_system_python": True,
                   "conflicting_python_environment_ignored": True, "locked_dependencies": True,
                   "llama_dll_load": True, "llama_build": runtime_update.BUILD,
+                  "seppia_dll_load": True, "seppia_version": seppia_runtime.VERSION,
                   "strata_offline": strata_runtime.VERSION,
-                  "seppia_offline": seppia_runtime.VERSION,
                   "infernix_offline": infernix_runtime.VERSION,
                   "fresh_api": True, "offline_backup_untouched": True}
         (ROOT / "runtime/full-runtime-check.json").write_text(json.dumps(result, indent=2))

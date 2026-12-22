@@ -70,6 +70,7 @@ POLY_ENGINE = {
 POLY_BUNDLED = ROOT / "runtime" / "polystrata-offline"
 POLY_MARKER = ".marvin-polystrata.json"
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+SHARED_CUDA13_DLLS = frozenset({"cublas64_13.dll", "cublaslt64_13.dll", "cudart64_13.dll"})
 
 
 def _content_digest(archive: zipfile.ZipFile, subtree: str = "") -> str:
@@ -141,8 +142,12 @@ def _extract_stripped(archive_path: Path, target: Path, subtree: str = "", *, st
                 shutil.copyfileobj(source, output)
 
 
-def _extract_engine(archive_path: Path, target: Path) -> None:
-    """Extract the prebuilt engine archive (.tar.gz or .zip), rejecting unsafe paths and links."""
+def _extract_engine(archive_path: Path, target: Path, *, skip_shared_cuda: bool = False) -> None:
+    """Extract the prebuilt engine archive (.tar.gz or .zip), rejecting unsafe paths and links.
+
+    When `skip_shared_cuda` is True, omits the bundled CUDA 13 cuBLAS/cudart DLLs that
+    Marvin already ships under `runtime/llama/`.
+    """
     target = target.resolve()
     if archive_path.name.endswith((".tar.gz", ".tgz")):
         with tarfile.open(archive_path, "r:gz") as archive:
@@ -158,6 +163,8 @@ def _extract_engine(archive_path: Path, target: Path) -> None:
                 if member.isdir():
                     destination.mkdir(parents=True, exist_ok=True)
                 elif member.isfile():
+                    if skip_shared_cuda and destination.name.lower() in SHARED_CUDA13_DLLS:
+                        continue
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     src = archive.extractfile(member)
                     if src is not None:
@@ -165,6 +172,41 @@ def _extract_engine(archive_path: Path, target: Path) -> None:
                             shutil.copyfileobj(src, out)
     else:
         extract_archive(archive_path, target)
+
+
+def _has_shared_llama_cuda13(cfg: Config) -> bool:
+    pattern = "cublas64_13.dll" if os.name == "nt" else "libcublas.so.13*"
+    llama_exe = cfg.llama_server_exe()
+    if llama_exe is not None and any(llama_exe.parent.glob(pattern)):
+        return True
+    llama_dir = cfg.path("paths.llama_dir")
+    return llama_dir.is_dir() and any(llama_dir.rglob(pattern))
+
+
+def _bundled_engine_dir(bundled_dir: Path | None = None) -> Path | None:
+    """Return the Full installer's unpacked deduplicated Strata engine directory when intact."""
+    engine_dir = (bundled_dir or BUNDLED) / "engine"
+    manifest_path = engine_dir / "manifest.json"
+    if not manifest_path.is_file():
+        return None
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if (manifest.get("engine_version") != ENGINE_VERSION
+                or manifest.get("archive_sha256") != ENGINE["sha256"]):
+            return None
+        files = manifest.get("files")
+        if not isinstance(files, dict) or not files:
+            return None
+        resolved_dir = engine_dir.resolve()
+        for rel, expected in files.items():
+            candidate = (resolved_dir / rel).resolve()
+            if not candidate.is_relative_to(resolved_dir) or not candidate.is_file():
+                return None
+            if sha256(candidate) != expected:
+                return None
+    except (OSError, ValueError, TypeError):
+        return None
+    return engine_dir
 
 
 def _base_python() -> Path:
@@ -234,8 +276,14 @@ def install(cfg: Config, *, cancelled=None, progress=print, on_phase=None) -> Pa
     cache.mkdir(parents=True, exist_ok=True)
     if on_phase:
         on_phase("downloading")
-    archives = {name: _fetch(spec, cache, cancelled=cancelled, progress=progress)
-                for name, spec in (("source", SOURCE), ("engine", ENGINE), ("gguf_py", GGUF_PY))}
+    shared_cuda = _has_shared_llama_cuda13(cfg)
+    bundled_engine = _bundled_engine_dir() if shared_cuda else None
+    archives = {
+        "source": _fetch(SOURCE, cache, cancelled=cancelled, progress=progress),
+        "gguf_py": _fetch(GGUF_PY, cache, cancelled=cancelled, progress=progress),
+    }
+    if bundled_engine is None:
+        archives["engine"] = _fetch(ENGINE, cache, cancelled=cancelled, progress=progress)
     if on_phase:
         on_phase("preparing")
     stage = runtime / "strata-candidates" / f"{VERSION}-{time.time_ns()}"
@@ -246,7 +294,14 @@ def install(cfg: Config, *, cancelled=None, progress=print, on_phase=None) -> Pa
                           strip_subtree=bool(SOURCE.get("strip_subtree")))
         _extract_stripped(archives["gguf_py"], stage / "third_party" / "llama.cpp", GGUF_PY["subtree"])
         (stage / "engine").mkdir(exist_ok=True)
-        _extract_engine(archives["engine"], stage / "engine")
+        if bundled_engine is not None:
+            manifest = json.loads((bundled_engine / "manifest.json").read_text(encoding="utf-8"))
+            for rel in manifest["files"]:
+                dest = stage / "engine" / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(bundled_engine / rel, dest)
+        else:
+            _extract_engine(archives["engine"], stage / "engine", skip_shared_cuda=shared_cuda)
         venv_python = stage / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         _run([_base_python(), "-m", "venv", stage / ".venv"], cwd=stage, cancelled=cancelled, progress=progress,
              what="Creating the engine's Python environment")
@@ -258,7 +313,8 @@ def install(cfg: Config, *, cancelled=None, progress=print, on_phase=None) -> Pa
         build = json.loads((stage / "engine" / "BUILD.json").read_text(encoding="utf-8"))
         if build.get("version") != ENGINE_VERSION:
             raise RuntimeError(f"The downloaded engine reports version {build.get('version')}, not {ENGINE_VERSION}.")
-        has_cublas = any((stage / "engine").rglob("cublas64_13.dll")) or any((stage / ".venv").rglob("cublas64_13.dll"))
+        cuda_roots = (stage / "engine", cfg.path("paths.llama_dir"), stage / ".venv")
+        has_cublas = any(root.is_dir() and any(root.rglob("cublas64_13.dll")) for root in cuda_roots)
         if not has_cublas:
             raise RuntimeError("The engine's CUDA libraries (cublas64_13.dll) were not installed.")
         driver = _driver_version()

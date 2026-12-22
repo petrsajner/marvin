@@ -127,17 +127,17 @@ def lib_dirs(cfg: Config, key: str | None = None) -> list[str]:
     pattern = "cublas64_13.dll" if WINDOWS else "libcublas.so.13*"
     if engine.is_dir() and any(engine.glob(pattern)):
         return [str(engine)]
+    # Reuse Marvin's existing CUDA 13 runtime DLLs from runtime/llama (avoids a
+    # duplicate 505 MB cublas/cublasLt copy on disk and inside the Full installer).
+    llama_exe = cfg.llama_server_exe()
+    if llama_exe is not None and any(llama_exe.parent.glob(pattern)):
+        return [str(llama_exe.parent)]
+    llama_dir = cfg.path("paths.llama_dir")
+    if llama_dir.is_dir():
+        hit = next(iter(sorted(llama_dir.rglob(pattern))), None)
+        if hit is not None:
+            return [str(hit.parent)]
     if is_poly(cfg, key):
-        # PolyStrata ships only its engine binaries (~90 MB) and reuses Marvin's
-        # existing CUDA 13 runtime DLLs from runtime/llama (or classic Strata).
-        llama_exe = cfg.llama_server_exe()
-        if llama_exe is not None and any(llama_exe.parent.glob(pattern)):
-            return [str(llama_exe.parent)]
-        llama_dir = cfg.path("paths.llama_dir")
-        if llama_dir.is_dir():
-            hit = next(iter(sorted(llama_dir.rglob(pattern))), None)
-            if hit is not None:
-                return [str(hit.parent)]
         classic_engine = cfg.path("paths.strata_dir") / "engine"
         if classic_engine.is_dir() and any(classic_engine.glob(pattern)):
             return [str(classic_engine)]

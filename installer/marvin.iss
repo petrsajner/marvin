@@ -67,6 +67,7 @@ Type: filesandordirs; Name: "{app}\skills"
 Type: filesandordirs; Name: "{app}\ui_dist"
 #ifdef FullBuild
 Type: filesandordirs; Name: "{app}\runtime\llama"
+Type: filesandordirs; Name: "{app}\runtime\seppia"
 Type: filesandordirs; Name: "{app}\runtime\strata-offline"
 Type: filesandordirs; Name: "{app}\runtime\polystrata-offline"
 Type: filesandordirs; Name: "{app}\runtime\seppia-offline"
@@ -111,8 +112,8 @@ Source: "..\runtime\webview2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; Dest
 Source: "..\build\full-payload-{#MyAppVersion}\python\*"; DestDir: "{app}\runtime\python"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\packages\*"; DestDir: "{app}\runtime\python-packages"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\llama\*"; DestDir: "{app}\runtime\llama"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\full-payload-{#MyAppVersion}\seppia\*"; DestDir: "{app}\runtime\seppia"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\strata-offline\*"; DestDir: "{app}\runtime\strata-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\build\full-payload-{#MyAppVersion}\seppia-offline\*"; DestDir: "{app}\runtime\seppia-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\infernix-offline\*"; DestDir: "{app}\runtime\infernix-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\manifest.json"; DestDir: "{app}\runtime"; DestName: "full-manifest.json"; Flags: ignoreversion
 #endif
