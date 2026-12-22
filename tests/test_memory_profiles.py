@@ -313,7 +313,7 @@ class MemoryProfileTests(unittest.TestCase):
                              ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"])
 
     def test_qwen4_offload_profiles_respect_min_ram_gb(self):
-        # On a 16 GB RAM machine, 12/16 GB PolyStrata profiles requiring 32 GB RAM are hidden,
+        # On a 16 GB RAM machine, 12/16 GB Seppia offload profiles requiring 32 GB RAM are hidden,
         # while 24/32 GB placements remain offered.
         with patch.object(gpu, "installed_ram_gib", return_value=15.8):
             self.assertEqual(list(gpu.offered_profiles(self.cfg, "qwen4_iq4", 11.84)), [])
@@ -325,10 +325,10 @@ class MemoryProfileTests(unittest.TestCase):
         with patch.object(gpu, "installed_ram_gib", return_value=31.6):
             g12 = gpu.offered_profiles(self.cfg, "qwen4_iq4", 11.84)
             self.assertIn("q8_0_128k_g12", g12)
-            self.assertIn("basinkv_256k_g12", g12)
+            self.assertIn("q8_0_64k_g12", g12)
             g16 = gpu.offered_profiles(self.cfg, "qwen4_iq4", 15.84)
+            self.assertIn("q8_0_256k_g16", g16)
             self.assertIn("q8_0_128k_g16", g16)
-            self.assertIn("basinkv_256k_g16", g16)
 
     def test_runtime_reports_running_profile_with_speculative_flag(self):
         self.app.models.cfg.set_kv_cache_mode("q5", "q8_0_mtp")

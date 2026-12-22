@@ -68,6 +68,13 @@ def is_blackwell(hw: Hardware | None = None) -> bool:
     return major is not None and major >= 12
 
 
+def is_ampere_or_newer(hw: Hardware | None = None) -> bool:
+    """True when the first NVIDIA GPU is Ampere or newer (RTX 30/40/50, compute capability >= 8.0)."""
+    info = hw if hw is not None else detect_hardware()
+    major = compute_capability_major(info.compute_cap)
+    return major is not None and major >= 8
+
+
 def cpu_sets() -> tuple[tuple[int, ...], tuple[int, ...]]:
     if os.name != "nt":
         return (), ()

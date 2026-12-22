@@ -281,9 +281,11 @@ class PolyStrataRuntimeTests(unittest.TestCase):
     """PolyStrata runtime installation, tokenizer extraction, DFlash2 fetch, and offline backup."""
 
     def setUp(self):
+        from tests.test_strata_backend import _install_synthetic_polystrata_models
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.cfg = strata_config(self.root)
+        _install_synthetic_polystrata_models(self.cfg)
         self.addCleanup(self.temp.cleanup)
         self.cache = (self.cfg.path("paths.runtime_dir") / "runtime-archives"
                       / f"polystrata-{strata_runtime.POLY_VERSION}")

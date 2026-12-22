@@ -65,6 +65,7 @@ INFERNIX_MEASUREMENT_ID = "infernix-profiles-2026-11-22"
 BONSAI25_MEASUREMENT = "bonsai25-profiles-2026-11-27"
 QWEN4_35B_MEASUREMENT = "qwen4-35b-profiles-2026-12-04"
 POLYSTRATA_QWEN4_MEASUREMENT = "polystrata-qwen4-2026-12-06"
+SEPPIA_QWEN4_MEASUREMENT = "seppia-qwen4-2026-12-22"
 
 # Strata (docs/design/2026-10-05-strata-backend.md), approved by the owner on
 # 2026-10-07 from docs/design/strata-qualification-2026-10-07.md.
@@ -171,6 +172,65 @@ def polystrata_profile(context, gpu_class, measured, *, cache_type="q8_0", basin
         spec["min_ram_gb"] = min_ram_gb
     return spec
 
+SEPPIA_SHORT = {"int8": "Q8", "bf16": "BF16", "fp8": "FP8"}
+
+
+def seppia_profile(context, gpu_class, measured, *, cache_type="int8", vision="resident",
+                   draft="hybrid", ple_io="ram", kv_host_budget="2gb", kv_grow=True,
+                   vram_budget=None, ram_overrides=None, min_ram_gb=None,
+                   measurement=SEPPIA_QWEN4_MEASUREMENT):
+    """One measured Seppia placement for Qwen4-35B-A3B (docs/design/2026-12-22-seppia-qwen4-evaluation.md).
+
+    Only exact `int8` and unquantized `bf16` KV formats are offered. `ram_overrides`
+    adapts PLE I/O (`ram` vs `mmap`), KV host parking, and `--no-kv-grow` to the PC's
+    RAM class so Seppia stays within Windows' 50% host-RAM pin cap without changing
+    profile keys or user selections.
+    """
+    prefix = SEPPIA_SHORT.get(cache_type, cache_type)
+    spec = {
+        "cache_type": cache_type,
+        "ctx_size": context * 1024,
+        "gpu_class": gpu_class,
+        "min_vram_gb": measured,
+        "label": f"{prefix} · {context}k",
+        "measurement_id": measurement,
+        "vision": vision,
+        "draft": draft,
+        "ple_io": ple_io,
+        "kv_host_budget": kv_host_budget,
+        "kv_grow": kv_grow,
+    }
+    if vram_budget:
+        spec["vram_budget"] = vram_budget
+    if ram_overrides:
+        spec["ram_overrides"] = copy.deepcopy(ram_overrides)
+    if min_ram_gb:
+        spec["min_ram_gb"] = min_ram_gb
+    return spec
+
+
+# Measured RAM-tier overrides for Seppia (Windows 50% host-RAM pin limit).
+_SEPPIA_IQ4_G24_RAM = {
+    64: {"ple_io": "ram", "kv_host_budget": "2gb", "kv_grow": True},
+    48: {"ple_io": "ram", "kv_host_budget": "2gb", "kv_grow": True},
+    32: {"ple_io": "mmap", "kv_host_budget": "off", "kv_grow": True},
+}
+_SEPPIA_IQ4_G16_RAM = {
+    64: {"ple_io": "ram", "kv_host_budget": "2gb", "kv_grow": True},
+    48: {"ple_io": "mmap", "kv_host_budget": "off", "kv_grow": True},
+    32: {"ple_io": "mmap", "kv_host_budget": "off", "kv_grow": True},
+}
+_SEPPIA_Q5_G32_RAM = {
+    64: {"ple_io": "ram", "kv_host_budget": "off", "kv_grow": False},
+    48: {"ple_io": "ram", "kv_host_budget": "2gb", "kv_grow": True},
+    32: {"ple_io": "mmap", "kv_host_budget": "2gb", "kv_grow": True},
+}
+_SEPPIA_Q5_G24_RAM = {
+    64: {"ple_io": "ram", "kv_host_budget": "off", "kv_grow": True},
+    48: {"ple_io": "mmap", "kv_host_budget": "off", "kv_grow": True},
+    32: {"ple_io": "mmap", "kv_host_budget": "off", "kv_grow": True},
+}
+
 PROFILES = {
     # The smallest quant. Covers 12 GB cards (all layers on GPU with CPU vision)
     # and on 16 GB cards buys either twice the context or GPU vision.
@@ -261,32 +321,41 @@ PROFILES = {
         "q8_0_96k": profile(96, 24, 21.923, cpu_vision=True),
         "q8_0_compact": profile(64, 24, 20.723, cpu_vision=True),
     },
-    # Qwen4-35B-A3B UD-IQ4_XS on PolyStrata (strata-poly + DFlash2 / embedded MTP).
-    # Measured 2026-12-06 (docs/design/measurements/2026-12-06-polystrata-qwen4-phase0.json):
-    # - 32 GB: 256k Q8 + DFlash2 at 263/366 tok/s (23.7 GiB VRAM, 13.6 GiB RSS), or F16 256k at 283/343 tok/s.
-    # - 24 GB: 256k Q8 + DFlash2 + GPU vision at 252/313 tok/s (22.6 GiB VRAM).
-    # - 16 GB: 128k Q8 + DFlash2 + CPU vision at 157/183 tok/s, or opt-in BasinKV 256k at 132/137 tok/s.
-    # - 12 GB: 128k Q8 + embedded MTP + CPU vision at 139/127 tok/s, or opt-in BasinKV 256k + DFlash2 at 114/102 tok/s.
+    # Qwen4-35B-A3B UD-IQ4_XS on Seppia (cu134, Tree-DFlash2 + Suffix, exact int8 / bf16 KV).
+    # Measured 2026-12-22 (docs/design/measurements/2026-12-22-seppia-qwen4-eval.json):
+    # - 32 GB: 256k int8 at 446/863 tok/s, 28,509 tok/s prefill (8.69 s), 14.7 GiB RSS (32-64 GB RAM);
+    #          optional BF16 256k at 446/859 tok/s, 24,208 tok/s prefill (10.2 s), 14.6 GiB RSS.
+    # - 24 GB: 256k int8 + GPU vision at 435/828 tok/s, 22,636 tok/s prefill (22.8 GiB VRAM delta).
+    # - 16 GB: full 256k exact int8 + dynamic GPU vision at 374/415 tok/s (64 GB RAM) or 200/243 tok/s (32 GB RAM).
+    # - 12 GB: 128k exact int8 + dynamic GPU vision at 150/156 tok/s, 16,288 tok/s prefill (64k fallback).
     "qwen4_iq4": {
-        "q8_0_256k": polystrata_profile(256, 32, 23.675),
-        "q8_0_192k": polystrata_profile(192, 32, 22.900),
-        "f16_256k": polystrata_profile(256, 32, 26.528, cache_type="f16"),
-        "q8_0_256k_g24": polystrata_profile(256, 24, 22.579),
-        "q8_0_128k_g24": polystrata_profile(128, 24, 21.200),
-        "q8_0_128k_g16": polystrata_profile(128, 16, 13.956, vision="cpu", min_ram_gb=32),
-        "q8_0_64k_g16": polystrata_profile(64, 16, 13.200, vision="cpu", min_ram_gb=32),
-        "basinkv_256k_g16": polystrata_profile(256, 16, 13.719, basinkv=True, vision="cpu", min_ram_gb=32),
-        "q8_0_128k_g12": polystrata_profile(128, 12, 9.837, vision="cpu", draft="mtp", min_ram_gb=32),
-        "q8_0_64k_g12": polystrata_profile(64, 12, 9.400, vision="cpu", draft="mtp", min_ram_gb=32),
-        "basinkv_256k_g12": polystrata_profile(256, 12, 9.703, basinkv=True, vision="cpu", min_ram_gb=32),
+        "q8_0_256k": seppia_profile(256, 32, 27.926),
+        "q8_0_192k": seppia_profile(192, 32, 27.200),
+        "q8_0_128k": seppia_profile(128, 32, 26.500),
+        "bf16_256k": seppia_profile(256, 32, 28.499, cache_type="bf16"),
+        "q8_0_256k_g24": seppia_profile(256, 24, 22.786, vram_budget="20.5gb", ram_overrides=_SEPPIA_IQ4_G24_RAM),
+        "q8_0_128k_g24": seppia_profile(128, 24, 21.500, vram_budget="20.5gb", ram_overrides=_SEPPIA_IQ4_G24_RAM),
+        "q8_0_256k_g16": seppia_profile(256, 16, 14.486, vision="dynamic", vram_budget="13gb",
+                                        ram_overrides=_SEPPIA_IQ4_G16_RAM, min_ram_gb=32),
+        "q8_0_128k_g16": seppia_profile(128, 16, 14.200, vision="dynamic", vram_budget="13gb",
+                                        ram_overrides=_SEPPIA_IQ4_G16_RAM, min_ram_gb=32),
+        "q8_0_64k_g16": seppia_profile(64, 16, 13.500, vision="dynamic", vram_budget="13gb",
+                                       ram_overrides=_SEPPIA_IQ4_G16_RAM, min_ram_gb=32),
+        "q8_0_128k_g12": seppia_profile(128, 12, 10.913, vision="dynamic", ple_io="mmap",
+                                        kv_host_budget="off", vram_budget="10.5gb", min_ram_gb=32),
+        "q8_0_64k_g12": seppia_profile(64, 12, 10.000, vision="dynamic", ple_io="mmap",
+                                       kv_host_budget="off", vram_budget="10gb", min_ram_gb=32),
     },
-    # Qwen4-35B-A3B UD-Q5_K_M on PolyStrata (highest-quality 32 GB+ model):
-    # 256k Q8 + DFlash2 + GPU vision at 261/345 tok/s, 4,111 tok/s prefill, 3/3 needles at 246k.
-    # Full exact Q8 KV only (no sparse BasinKV on 24 GB+ GPUs).
+    # Qwen4-35B-A3B UD-Q5_K_M on Seppia (cu134, highest-quality 24-96 GB MoE model):
+    # - 32 GB: 256k int8 at 387-402 / 789-796 tok/s, 21,883 tok/s prefill (11.2 s), 16.3 GiB RSS (64 GB RAM);
+    #          421/639 tok/s (48 GB RAM); 229/339 tok/s (32 GB RAM).
+    # - 24 GB: 256k int8 + GPU vision at 359/514 tok/s (64 GB RAM) or 212/290 tok/s (32/48 GB RAM), 16.2K prefill.
     "qwen4_q5": {
-        "q8_0_256k": polystrata_profile(256, 32, 29.770),
-        "q8_0_192k": polystrata_profile(192, 32, 29.590),
-        "q8_0_128k": polystrata_profile(128, 32, 28.800),
+        "q8_0_256k": seppia_profile(256, 32, 28.733, ram_overrides=_SEPPIA_Q5_G32_RAM),
+        "q8_0_192k": seppia_profile(192, 32, 28.200, ram_overrides=_SEPPIA_Q5_G32_RAM),
+        "q8_0_128k": seppia_profile(128, 32, 27.600, ram_overrides=_SEPPIA_Q5_G32_RAM),
+        "q8_0_256k_g24": seppia_profile(256, 24, 22.384, vram_budget="20.5gb", ram_overrides=_SEPPIA_Q5_G24_RAM, min_ram_gb=32),
+        "q8_0_128k_g24": seppia_profile(128, 24, 21.800, vram_budget="20.5gb", ram_overrides=_SEPPIA_Q5_G24_RAM, min_ram_gb=32),
     },
     # Measured server VRAM and the cache budgets of the 2026-10-07 record (16-32 GB)
     # and the 2026-11-22 record (12 GB). Below 64 GB of RAM the resident mode won
@@ -388,14 +457,14 @@ for _gpu in LARGER_CARDS:
     for _model, _profiles in larger_card_profiles(_gpu).items():
         PROFILES[_model].update(_profiles)
     PROFILES["qwen4_iq4"].update({
-        f"q8_0_256k_g{_gpu}": polystrata_profile(256, _gpu, 23.675, measurement=DERIVED_MEASUREMENT_ID),
-        f"q8_0_192k_g{_gpu}": polystrata_profile(192, _gpu, 22.900, measurement=DERIVED_MEASUREMENT_ID),
-        f"f16_256k_g{_gpu}": polystrata_profile(256, _gpu, 26.528, cache_type="f16", measurement=DERIVED_MEASUREMENT_ID),
+        f"q8_0_256k_g{_gpu}": seppia_profile(256, _gpu, 27.926, measurement=DERIVED_MEASUREMENT_ID),
+        f"q8_0_192k_g{_gpu}": seppia_profile(192, _gpu, 27.200, measurement=DERIVED_MEASUREMENT_ID),
+        f"bf16_256k_g{_gpu}": seppia_profile(256, _gpu, 28.499, cache_type="bf16", measurement=DERIVED_MEASUREMENT_ID),
     })
     PROFILES["qwen4_q5"].update({
-        f"q8_0_256k_g{_gpu}": polystrata_profile(256, _gpu, 29.770, measurement=DERIVED_MEASUREMENT_ID),
-        f"q8_0_192k_g{_gpu}": polystrata_profile(192, _gpu, 29.590, measurement=DERIVED_MEASUREMENT_ID),
-        f"f16_256k_g{_gpu}": polystrata_profile(256, _gpu, 34.500, cache_type="f16", measurement=DERIVED_MEASUREMENT_ID),
+        f"q8_0_256k_g{_gpu}": seppia_profile(256, _gpu, 28.733, ram_overrides=_SEPPIA_Q5_G32_RAM, measurement=DERIVED_MEASUREMENT_ID),
+        f"q8_0_192k_g{_gpu}": seppia_profile(192, _gpu, 28.200, ram_overrides=_SEPPIA_Q5_G32_RAM, measurement=DERIVED_MEASUREMENT_ID),
+        f"bf16_256k_g{_gpu}": seppia_profile(256, _gpu, 34.500, cache_type="bf16", measurement=DERIVED_MEASUREMENT_ID),
     })
     PROFILES["qwen27b_infernix"].update({
         f"int8_256k_g{_gpu}": infernix_profile(256, _gpu, 27.638, kv_capacity="auto", measurement=DERIVED_MEASUREMENT_ID),

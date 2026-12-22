@@ -61,7 +61,7 @@ install_profiles(BUILTIN_MODELS)
 
 # The inference engines a model entry can name. A closed list, not a registry:
 # servermgmt branches on it at the few places that touch the server process.
-BACKENDS = ("llama", "strata", "infernix")
+BACKENDS = ("llama", "strata", "infernix", "seppia")
 # Entries replaced by another: a saved selection of the old one moves to the new
 # one where it is available. The llama.cpp Flash-Next gave way to Strata once
 # qualified (2026-10-07); Ornith and Nemotron were retired (2026-11-22) in favor
@@ -151,6 +151,8 @@ DEFAULTS: dict[str, Any] = {
         # its model artifacts (Blackwell RTX 50-series only).
         "infernix_dir": "runtime/infernix",
         "infernix_models_dir": "runtime/models/infernix",
+        # Seppia's program folder (seppia.exe; shares CUDA 13 DLLs with runtime/llama).
+        "seppia_dir": "runtime/seppia",
     },
 }
 
@@ -259,7 +261,7 @@ class Config:
         return self.data["models"][key]
 
     def backend(self, key: str | None = None) -> str:
-        """The engine that serves a model: llama (the default), strata, or infernix."""
+        """The engine that serves a model: llama (the default), strata, infernix, or seppia."""
         value = self.model(key).get("backend", "llama")
         if value not in BACKENDS:
             raise ValueError(f"Model '{key or self.model_key()}' names the unknown inference backend "

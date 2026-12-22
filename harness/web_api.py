@@ -32,7 +32,7 @@ _semantic_state_lock = threading.Lock()
 
 
 def _builtin_speculative_label(cfg: Config, key: str, *, live: bool = False) -> str | None:
-    """Return the always-on speculative decoding label for Strata/Infernix models, or None."""
+    """Return the always-on speculative decoding label for Strata/Infernix/Seppia models, or None."""
     backend = cfg.backend(key)
     model = cfg.model(key)
     if backend == "infernix":
@@ -44,6 +44,20 @@ def _builtin_speculative_label(cfg: Config, key: str, *, live: bool = False) -> 
             return "DFlash"
         if spec == "mtp":
             return "MTP"
+        return None
+    if backend == "seppia":
+        from harness import seppia_backend
+        profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+        draft = str(profile.get("draft") or (model.get("seppia") or {}).get("drafter") or "").lower()
+        if draft == "mtp":
+            return "MTP"
+        if draft in ("none", "off"):
+            return None
+        if seppia_backend.dflash2_dir(cfg, key) is not None:
+            return "DFlash2"
+        s = model.get("seppia") or {}
+        if not live and s.get("dflash2"):
+            return "DFlash2"
         return None
     if backend == "strata":
         from harness import strata_backend

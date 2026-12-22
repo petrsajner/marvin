@@ -289,22 +289,23 @@ Thinking depth also stays beside the prompt because it can change between questi
 |---|---|---|---|
 | 12 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 32k / 16k (Q8), 48k (Q8/Q4), 64k / 32k (Q4) |
 | 12 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **64k / 32k (Q8), 128k / 64k (Q4)** |
-| 12 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 / BasinKV | **128k / 64k (Q8 + MTP)**, **256k (BasinKV + DFlash2)** |
+| 12 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+, 32 GB+ RAM) | Q8 | **128k / 64k (Q8 + DFlash2, dynamic GPU vision)** |
 | 16 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 128k / 96k / 64k (Q8), 192k (Q4) |
 | 16 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **160k / 128k / 96k (Q8), 256k / 192k (Q4)** |
 | 16 GB | Qwen IQ3 | Q8 / Q4 | 64k / 48k (Q8), 96k (Q8/Q4), 128k (Q4) |
-| 16 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 / BasinKV | **128k / 64k (Q8 + DFlash2)**, **256k (BasinKV + DFlash2)** |
+| 16 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+, 32 GB+ RAM) | Q8 | **256k / 128k / 64k (Q8 + DFlash2, dynamic GPU vision)** |
 | 24 GB | Bonsai 2.5 27B (`Q2_0`) | Q8 | 256k / 192k |
 | 24 GB | Qwen IQ3 | Q8 | 128k / 96k |
 | 24 GB | Qwen Q4 | Q8 | 96k / 64k |
 | 24 GB | Qwen Q5 | Q8 | 96k / 64k |
-| 24 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 | **256k / 128k (Q8 + DFlash2, GPU vision)** |
+| 24 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+) | Q8 | **256k / 128k (Q8 + DFlash2, GPU vision)** |
+| 24 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`, RTX 30+, 32 GB+ RAM) | Q8 | **256k / 128k (Q8 + DFlash2, GPU vision)** |
 | 32 GB | Qwen Q4 | Q8 | 256k / 192k |
 | 32 GB | Qwen Q4 | F16 | 128k / 96k |
 | 32 GB | Qwen Q5 | Q8 | 192k / 128k |
 | 32 GB | Qwen Q5 | F16 | 128k / 96k |
-| 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 / F16 | **256k / 192k (Q8 + DFlash2)**, **256k (F16 + DFlash2)** |
-| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 | **256k / 192k / 128k (Q8 + DFlash2)** |
+| 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+) | Q8 / BF16 | **256k / 192k / 128k (Q8 + DFlash2)**, **256k (BF16 + DFlash2)** |
+| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`, RTX 30+) | Q8 | **256k / 192k / 128k (Q8 + DFlash2)** |
 | 24–96 GB (RTX 50-series) | Qwen 27B NVFP4 (Infernix) | Q8 / NVFP4 | 256k / 192k / 128k (32 GB+); 64k Q8, 128k / 64k NVFP4 (24 GB) |
 | 12–96 GB (RTX 50-series) | Flash-Next IQ3_S (Infernix) | Q8 | 256k / 128k |
 
@@ -314,7 +315,7 @@ The **Infernix** models require an NVIDIA RTX 50-series (Blackwell, compute capa
 
 Cards with 48 GB or more (64 and 72 GB cards included) use their own **48 GB** profiles and cards with 96 GB the **96 GB** ones. They are estimated from the 32 GB measurements, not measured, because no such card was available: everything that fits a 32 GB card, plus Qwen Q4/Q5 at Q8 256k (also with MTP) and F16 256k. Qwen stays at most at 256k.
 
-Qwen3.8 Q4/Q5 also offer opt-in **MTP variants** of their Q8 profiles (for example "Q8 · 192k · MTP" or "Q8 · 256k · MTP"). An MTP variant generates much faster using speculative decoding while keeping answer quality identical; it needs about 2–2.9 GB of extra GPU memory and automatically downloads a 1.4 GB draft model on first start. **Qwen4-35B-A3B** runs on **PolyStrata** with **DFlash2** speculative decoding enabled automatically (downloading its pinned 790 MB drafter on first start, reaching ~261–366 tok/s on 32 GB; 12 GB Q8 profiles use its built-in MTP head). On 24 GB-class cards only Qwen3.8 Q4 has opt-in MTP variants. If memory runs out during an MTP session, Marvin first switches to the same context without MTP, then tries the next lower context with MTP, and finally that context without MTP.
+Qwen3.8 Q4/Q5 also offer opt-in **MTP variants** of their Q8 profiles (for example "Q8 · 192k · MTP" or "Q8 · 256k · MTP"). An MTP variant generates much faster using speculative decoding while keeping answer quality identical; it needs about 2–2.9 GB of extra GPU memory and automatically downloads a 1.4 GB draft model on first start. **Qwen4-35B-A3B** runs on **Seppia (`cu134`)** with **Tree-DFlash2 + Suffix** speculative decoding enabled automatically on RTX 30/40/50 GPUs (downloading its pinned 790 MB drafter on first start, reaching **~387–863 tok/s** and **21,900–28,500 tok/s** long prefill on 32 GB). On 24 GB-class cards only Qwen3.8 Q4 has opt-in MTP variants. If memory runs out during an MTP session, Marvin first switches to the same context without MTP, then tries the next lower context with MTP, and finally that context without MTP.
 
 While a speculative profile is running, the header shows an **MTP** or **DFlash2** badge next to the model name. The generation status line under the conversation shows the live token rate (tokens per second) together with the token estimate, so the speed difference is visible while you work.
 
@@ -369,10 +370,10 @@ On 24 GB and 32 GB GPUs, **Qwen Q4 / Q5** (or **Qwen 27B NVFP4 on Infernix** and
 
 ## Choosing Qwen4-35B-A3B vs. Qwen3.8 Q5 or Q4
 
-**Qwen4-35B-A3B** is a hybrid Mixture-of-Experts model (~35B total, ~3B active per token, native BF16 vision) running on **PolyStrata (`strata-poly`) + DFlash2** across all NVIDIA GPUs. Its second shard (the 11.5–15.4 GB Engram n-gram table) streams lazily from SSD/RAM while `--vram-pool` keeps hot experts and the KV cache resident in GPU memory:
+**Qwen4-35B-A3B** is a hybrid Mixture-of-Experts model (~35B total, ~3B active per token, native BF16 vision) running on **Seppia (`cu134`) + Tree-DFlash2** on NVIDIA RTX 30/40/50 GPUs (driver 580+). Its second shard (the 11.5–15.4 GB PLE n-gram table) streams via zero-copy UVA host memory while elastic CUDA VMM keeps active experts and full exact KV cache in GPU memory (adapting automatically to 32 / 48 / 64 GB RAM):
 
-- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43.3 GB)** — top-quality choice on **32 GB+ GPUs**: runs **256k Q8 + DFlash2 + GPU vision** at **~261 / 345 tok/s** (4,111 tok/s long prefill, 0.50 s cached follow-up), with 192k/128k exact-KV recovery profiles.
-- **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32.9 GB)** — fast all-rounder across **12–96 GB GPUs**: runs **256k Q8 + DFlash2** at **~263 / 366 tok/s** (or **F16 · 256k** at ~283 / 343 tok/s) on 32 GB, **256k Q8 + DFlash2 + GPU vision** (~252 / 313 tok/s) on 24 GB, and **128k Q8** (plus opt-in **BasinKV · 256k**) on 12–16 GB cards (requires 32 GB+ RAM). Both Qwen4 variants share a single `mmproj-BF16.gguf` and the 790 MB DFlash2 drafter.
+- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43.3 GB)** — top-quality choice on **24–96 GB GPUs**: runs **256k Q8 + DFlash2 + GPU vision** at **~387–421 / 639–796 tok/s** (~21,900 tok/s prefill, 248k in ~11.2 s, 92 ms warm follow-up) on 32 GB and **~359 / 514 tok/s** on 24 GB (64 GB RAM), with 192k/128k exact-KV recovery profiles.
+- **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32.9 GB)** — fast all-rounder across **12–96 GB GPUs**: runs **256k Q8 + DFlash2** at **~446 / 863 tok/s** (**28,509 tok/s** prefill — 249k in **8.7 s**, **68 ms** follow-up, **14.7 GiB** RAM) or unquantized **BF16 · 256k** (~446 / 859 tok/s) on 32 GB, **256k Q8 + GPU vision** (~435 / 828 tok/s) on 24 GB, full **256k exact Q8 + dynamic GPU vision** on 16 GB, and **128k / 64k Q8 + dynamic GPU vision** on 12 GB (12–16 GB require 32 GB+ RAM). Both Qwen4 variants share a single `mmproj-BF16.gguf` and the 790 MB DFlash2 drafter.
 - **Qwen3.8-27B Q5 / Q4 (`q5` / `q4`)** remain great compact dense alternatives (16.5–19.8 GB, smaller RAM footprint). Use Qwen Q5 for serious development, architecture, difficult reasoning, and final-quality writing, or Q4 when speed and 256k matter most.
 
 Q5 with Q8 is a strong general default. On 32 GB-class cards, the optional F16 choices are 128k and 96k.

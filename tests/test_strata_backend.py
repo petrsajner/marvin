@@ -1141,13 +1141,46 @@ class WebStateTests(unittest.TestCase):
         self.assertEqual([p["id"] for p in entry["profiles"]], [P256, P128])
 
 
+def _install_synthetic_polystrata_models(cfg):
+    """Attach synthetic PolyStrata model entries to `cfg` to keep strata_backend poly paths tested."""
+    from harness.measured_profiles import polystrata_profile
+    for key, name in (("qwen4_iq4", "qwen4-35b-a3b-ud-iq4_xs"), ("qwen4_q5", "qwen4-35b-a3b-ud-q5_k_m")):
+        m = cfg.data["models"][key]
+        m["backend"] = "strata"
+        m.pop("seppia", None)
+        m["strata"] = {
+            "engine": "poly",
+            "version": "0.2.20-poly.12",
+            "arch": "qwen4exp",
+            "model_name": name,
+            "tokenizer": "Qwen4-35B-A3B/tokenizer",
+            "dflash2": "Qwen4-35B-A3B/dflash2",
+            "dflash2_catalog": "QWEN4_DFLASH2",
+            "vision": "gpu",
+            "vision_max_tokens": 1024,
+            "vram_reserve_mib": 1100,
+            "reasoning_loop_recovery": "recover",
+        }
+    cfg.data["models"]["qwen4_iq4"]["kv_cache_profiles"] = {
+        "q8_0_256k": polystrata_profile(256, 32, 23.675),
+        "basinkv_256k_g16": polystrata_profile(256, 16, 13.719, basinkv=True, vision="cpu", min_ram_gb=32),
+        "q8_0_128k_g12": polystrata_profile(128, 12, 9.837, vision="cpu", draft="mtp", min_ram_gb=32),
+    }
+    cfg.data["models"]["qwen4_q5"]["kv_cache_profiles"] = {
+        "q8_0_256k": polystrata_profile(256, 32, 29.770),
+        "q8_0_192k": polystrata_profile(192, 32, 29.590),
+        "q8_0_128k": polystrata_profile(128, 32, 28.800),
+    }
+
+
 class PolyStrataTests(unittest.TestCase):
-    """Qwen4-35B-A3B running on PolyStrata (strata-poly + DFlash2 / embedded MTP)."""
+    """Generic PolyStrata (strata-poly + DFlash2 / embedded MTP) backend path coverage."""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.cfg = strata_config(self.root)
+        _install_synthetic_polystrata_models(self.cfg)
         self.addCleanup(self.temp.cleanup)
         # Populate minimal PolyStrata runtime, shared llama CUDA 13 DLLs, weights, tokenizer, and DFlash2.
         for key in ("qwen4_iq4", "qwen4_q5"):

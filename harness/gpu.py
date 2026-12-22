@@ -72,20 +72,31 @@ def installed_ram_gib() -> float:
 
 
 def model_availability(cfg, model_key: str, *, hardware=None) -> tuple[bool, str | None]:
-    """Return (available, reason) for hardware-gated models such as Blackwell-only Infernix models.
+    """Return (available, reason) for hardware-gated models (Infernix Blackwell-only, Seppia Ampere+).
 
     Standard llama/strata entries do not require a GPU architecture check and return (True, None)
     without invoking nvidia-smi.
     """
     model = cfg.model(model_key)
     requires = model.get("requires_gpu")
-    if not requires and cfg.backend(model_key) == "infernix":
+    backend = cfg.backend(model_key)
+    if not requires and backend == "infernix":
         requires = "blackwell"
+    elif not requires and backend == "seppia":
+        requires = "ampere_plus"
     if requires == "blackwell":
         from harness.hardware import detect_hardware, driver_major, is_blackwell
         hw = hardware if hardware is not None else detect_hardware()
         if not is_blackwell(hw):
             return False, "Requires NVIDIA RTX 50-series (Blackwell)"
+        drv = driver_major(hw.driver)
+        if drv is not None and drv < 580:
+            return False, "Requires NVIDIA driver 580 or newer"
+    elif requires == "ampere_plus":
+        from harness.hardware import detect_hardware, driver_major, is_ampere_or_newer
+        hw = hardware if hardware is not None else detect_hardware()
+        if hw.compute_cap and not is_ampere_or_newer(hw):
+            return False, "Requires NVIDIA RTX 30-series or newer (Ampere+)"
         drv = driver_major(hw.driver)
         if drv is not None and drv < 580:
             return False, "Requires NVIDIA driver 580 or newer"

@@ -256,22 +256,23 @@ Myšlení zůstává také u promptu, protože ho můžete měnit mezi otázkami
 |---|---|---|---|
 | 12 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 32k / 16k (Q8), 48k (Q8/Q4), 64k / 32k (Q4) |
 | 12 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **64k / 32k (Q8), 128k / 64k (Q4)** |
-| 12 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 / BasinKV | **128k / 64k (Q8 + MTP)**, **256k (BasinKV + DFlash2)** |
+| 12 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+, 32 GB+ RAM) | Q8 | **128k / 64k (Q8 + DFlash2, dynamický GPU vision)** |
 | 16 GB | Qwen Q2 (`Q2_K_XL`) | Q8 / Q4 | 128k / 96k / 64k (Q8), 192k (Q4) |
 | 16 GB | **Bonsai 2.5 27B** (`Q2_0`) | Q8 / Q4 | **160k / 128k / 96k (Q8), 256k / 192k (Q4)** |
 | 16 GB | Qwen IQ3 | Q8 / Q4 | 64k / 48k (Q8), 96k (Q8/Q4), 128k (Q4) |
-| 16 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, 32 GB+ RAM) | Q8 / BasinKV | **128k / 64k (Q8 + DFlash2)**, **256k (BasinKV + DFlash2)** |
+| 16 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+, 32 GB+ RAM) | Q8 | **256k / 128k / 64k (Q8 + DFlash2, dynamický GPU vision)** |
 | 24 GB | Bonsai 2.5 27B (`Q2_0`) | Q8 | 256k / 192k |
 | 24 GB | Qwen IQ3 | Q8 | 128k / 96k |
 | 24 GB | Qwen Q4 | Q8 | 96k / 64k |
 | 24 GB | Qwen Q5 | Q8 | 96k / 64k |
-| 24 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 | **256k / 128k (Q8 + DFlash2, vidění na GPU)** |
+| 24 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+) | Q8 | **256k / 128k (Q8 + DFlash2, vidění na GPU)** |
+| 24 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`, RTX 30+, 32 GB+ RAM) | Q8 | **256k / 128k (Q8 + DFlash2, vidění na GPU)** |
 | 32 GB | Qwen Q4 | Q8 | 256k / 192k |
 | 32 GB | Qwen Q4 | F16 | 128k / 96k |
 | 32 GB | Qwen Q5 | Q8 | 192k / 128k |
 | 32 GB | Qwen Q5 | F16 | 128k / 96k |
-| 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`) | Q8 / F16 | **256k / 192k (Q8 + DFlash2)**, **256k (F16 + DFlash2)** |
-| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`) | Q8 | **256k / 192k / 128k (Q8 + DFlash2)** |
+| 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+) | Q8 / BF16 | **256k / 192k / 128k (Q8 + DFlash2)**, **256k (BF16 + DFlash2)** |
+| 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`, RTX 30+) | Q8 | **256k / 192k / 128k (Q8 + DFlash2)** |
 | 24–96 GB (RTX řady 50) | Qwen 27B NVFP4 (Infernix) | Q8 / NVFP4 | 256k / 192k / 128k (32 GB+); 64k Q8, 128k / 64k NVFP4 (24 GB) |
 | 12–96 GB (RTX řady 50) | Flash-Next IQ3_S (Infernix) | Q8 | 256k / 128k |
 
@@ -281,16 +282,16 @@ Modely **Infernix** vyžadují grafickou kartu NVIDIA RTX řady 50 (Blackwell, c
 
 Karty se 48 GB a více (včetně 64 a 72GB karet) používají vlastní profily **48 GB** a karty s 96 GB profily **96 GB**. Jsou odhadnuté ze změřených hodnot pro 32 GB, nikoli změřené, protože taková karta nebyla k dispozici: vše, co se vejde na 32GB kartu, a navíc Qwen Q4/Q5 s Q8 256k (i s MTP) a F16 256k. Qwen zůstává nejvýš na 256k.
 
-Qwen3.8 Q4/Q5 nabízejí také volitelné **MTP varianty** svých Q8 profilů (například „Q8 · 192k · MTP" nebo „Q8 · 256k · MTP"). MTP varianta generuje výrazně rychleji pomocí spekulativního dekódování při zachování stejné kvality odpovědí; potřebuje asi 2–2,9 GB dodatečné VRAM a při prvním spuštění automaticky stáhne 1,4 GB draft model. **Qwen4-35B-A3B** běží na enginu **PolyStrata** s automaticky zapnutým **DFlash2** (při prvním spuštění stáhne 790 MB draft model, na 32 GB kartě dosahuje ~261–366 tok/s; 12 GB Q8 profily využívají vestavěnou MTP hlavu). Na kartách třídy 24 GB mají volitelné MTP varianty pouze Qwen3.8 Q4. Pokud při běhu MTP relace dojde paměť, Marvin nejprve přepne na stejný kontext bez MTP, poté zkusí nižší kontext s MTP a nakonec bez MTP.
+Qwen3.8 Q4/Q5 nabízejí také volitelné **MTP varianty** svých Q8 profilů (například „Q8 · 192k · MTP" nebo „Q8 · 256k · MTP"). MTP varianta generuje výrazně rychleji pomocí spekulativního dekódování při zachování stejné kvality odpovědí; potřebuje asi 2–2,9 GB dodatečné VRAM a při prvním spuštění automaticky stáhne 1,4 GB draft model. **Qwen4-35B-A3B** běží na enginu **Seppia (`cu134`)** s automaticky zapnutým **Tree-DFlash2 + Suffix** na kartách RTX 30/40/50 (při prvním spuštění stáhne 790 MB draft model, na 32 GB kartě dosahuje **~387–863 tok/s** a čtení **21 900–28 500 tok/s**). Na kartách třídy 24 GB mají volitelné MTP varianty pouze Qwen3.8 Q4. Pokud při běhu MTP relace dojde paměť, Marvin nejprve přepne na stejný kontext bez MTP, poté zkusí nižší kontext s MTP a nakonec bez MTP.
 
 Když běží spekulativní profil, záhlaví zobrazuje odznak **MTP** nebo **DFlash2** vedle názvu modelu. Stavový řádek generování pod konverzací ukazuje aktuální rychlost (tokeny za sekundu) spolu s odhadem tokenů, takže rozdíl v rychlosti je při práci okamžitě vidět.
 
 **Sémantické vyhledávání** (Nastavení > Model a zařízení) přidává hledání podle významu v projektových souborech i minulých konverzacích — česky i anglicky, včetně parafrází — kombinované s klíčovým hledáním. Ve výchozím stavu je vypnuté; zapnutí stáhne malý embedding model (~635 MB), který běží jen na CPU a grafickou kartu vůbec nevyužívá. První hledání v projektu staví index na pozadí; agent vidí průběh a hledání podle potřeby zopakuje.
 
-**Qwen4-35B-A3B** je nová generace hybridního MoE modelu (~35B celkem, ~3B aktivních parametrů, nativní BF16 vision) běžící na enginu **PolyStrata (`strata-poly`) + DFlash2** na všech kartách NVIDIA. Druhý shard (Engram tabulka, 11,5–15,4 GB) se průběžně čte z SSD/RAM, zatímco `--vram-pool` drží aktivní experty a KV cache stabilně ve VRAM:
+**Qwen4-35B-A3B** je nová generace hybridního MoE modelu (~35B celkem, ~3B aktivních parametrů, nativní BF16 vision) běžící na enginu **Seppia (`cu134`) + Tree-DFlash2** na kartách NVIDIA RTX 30/40/50 (ovladač 580+). Druhý shard (PLE tabulka, 11,5–15,4 GB) se čte přímo přes zero-copy UVA paměť a elastická CUDA VMM drží aktivní experty i plnou přesnou KV cache ve VRAM (s automatickým přizpůsobením pro 32 / 48 / 64 GB RAM):
 
-- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43,3 GB)** — nejsilnější volba pro **32 GB+ GPU**: zvládá **256k Q8 + DFlash2 + GPU vision** rychlostí **~261 / 345 tok/s** (čtení přes 4 100 tok/s, navazující dotaz z cache za 0,50 s) se záložními profily 192k a 128k (vždy plná přesná Q8 KV cache).
-- **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32,9 GB)** — rychlý univerzál pro **12–96 GB GPU**: na 32 GB běží **256k Q8 + DFlash2** (~263 / 366 tok/s, případně **F16 · 256k** ~283 / 343 tok/s), na 24 GB **256k Q8 + DFlash2 + GPU vision** (~252 / 313 tok/s) a na 12–16 GB kartách **128k Q8** i volitelný **BasinKV · 256k** (vyžaduje 32 GB+ RAM). Obě varianty sdílejí jeden soubor `mmproj-BF16.gguf` a 790 MB DFlash2 draft model.
+- **Qwen4-35B-A3B · Q5_K_M (`qwen4_q5`, 43,3 GB)** — nejsilnější volba pro **24–96 GB GPU**: na 32 GB zvládá **256k Q8 + DFlash2 + GPU vision** rychlostí **~387–421 / 639–796 tok/s** (čtení **~21 900 tok/s**, 248k za 11,2 s, navazující dotaz z cache za **92 ms**) a nově i na 24 GB (**~359 / 514 tok/s** při 64 GB RAM), se záložními profily 192k a 128k (vždy plná přesná Q8 KV cache).
+- **Qwen4-35B-A3B · IQ4_XS (`qwen4_iq4`, 32,9 GB)** — rychlý univerzál pro **12–96 GB GPU**: na 32 GB běží **256k Q8 + DFlash2** (**~446 / 863 tok/s**, čtení **28 509 tok/s** — 249k za **8,7 s**, **68 ms** follow-up, **14,7 GiB RAM**, případně nekvantizované **BF16 · 256k** ~446 / 859 tok/s), na 24 GB **256k Q8 + GPU vision** (~435 / 828 tok/s), na 16 GB plných **256k přesného Q8 + dynamický GPU vision** a na 12 GB **128k / 64k Q8 + dynamický GPU vision** (12–16 GB vyžaduje 32 GB+ RAM). Obě varianty sdílejí jeden soubor `mmproj-BF16.gguf` a 790 MB DFlash2 draft model.
 
 Qwen3.8 Q5/Q4 zůstávají úspornější hustou alternativou (16,5–19,8 GB, menší nároky na RAM). Q5 používejte pro náročný vývoj, architekturu a finální kvalitu; Q4 je vhodný pro vyšší rychlost nebo kontext 256k.
 

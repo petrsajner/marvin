@@ -244,20 +244,21 @@ QWEN4_DFLASH2 = {
     ],
 }
 
-# Qwen4-35B-A3B (Unsloth Dynamic 2.0 GGUF, Apache 2.0) on PolyStrata (strata-poly).
-# Hybrid MoE (35B MoE + Engram n-gram table in shard 2, ~3B active per token) with
-# DFlash2 speculative decoding (or embedded MTP on 12 GB Q8 profiles) and BF16 vision.
-# Qualified on 2026-12-06 (docs/design/2026-12-06-polystrata-qwen4-evaluation.md):
-# - 261-345 tok/s (Q5_K_M 256k Q8 + DFlash2) and 263-366 tok/s (IQ4_XS 256k Q8 + DFlash2)
-#   on RTX 5090 — 1.7-2.2x faster decode and 1.6-2.4x faster prefill than llama.cpp.
-# - Weights stay under paths.models_dir (Qwen4-35B-A3B/) so existing GGUFs are reused as is.
+# Qwen4-35B-A3B (Unsloth Dynamic 2.0 GGUF, Apache 2.0) on Seppia (cu134).
+# Hybrid MoE (35B MoE + Engram/PLE n-gram table in shard 2, ~3B active per token) with
+# Tree-DFlash2 + Suffix speculative decoding and BF16 vision (resident on 24 GB+, dynamic
+# on 12-16 GB). Qualified on 2026-12-22 (docs/design/2026-12-22-seppia-qwen4-evaluation.md):
+# - 446/863 tok/s and 28,509 tok/s prefill (8.7 s @ 249K) on UD-IQ4_XS (14.7 GiB RSS).
+# - 387-402/789-796 tok/s and 21,883 tok/s prefill (11.2 s @ 248K) on UD-Q5_K_M (16.3 GiB RSS).
+# - Weights stay under paths.models_dir (Qwen4-35B-A3B/) so existing GGUFs and DFlash2 are reused as is.
 # - The chat template accepts only xhigh/high/low (not medium); harness/llm.py maps the
 #   UI's medium effort to high and resolves "auto" to low in Discussion/Writing and high in
 #   Research/Development/Computer to prevent overthinking without breaking KV prefix caching.
 QWEN4_35B_IQ4 = {
-    "backend": "strata",
+    "backend": "seppia",
+    "requires_gpu": "ampere_plus",
     "models_root": "paths.models_dir",
-    "alias": "Qwen4-35B-A3B UD-IQ4_XS (32.9 GB, 12–96 GB GPUs - fast hybrid MoE, DFlash2)",
+    "alias": "Qwen4-35B-A3B UD-IQ4_XS (32.9 GB, 12–96 GB RTX 30/40/50 - fast MoE, DFlash2)",
     "status_label": "Qwen 4 35B · IQ4_XS",
     "family": "qwen4",
     "repo": "unsloth/Qwen4-35B-A3B-GGUF",
@@ -292,24 +293,25 @@ QWEN4_35B_IQ4 = {
         "thinking": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0},
         "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
     },
-    "strata": {
-        "engine": "poly",
-        "version": "0.2.20-poly.12",
-        "arch": "qwen4exp",
+    "seppia": {
+        "version": "0.8.2",
+        "model_id": "local-model",
         "model_name": "qwen4-35b-a3b-ud-iq4_xs",
-        "tokenizer": "Qwen4-35B-A3B/tokenizer",
+        "drafter": "hybrid",
         "dflash2": "Qwen4-35B-A3B/dflash2",
         "dflash2_catalog": "QWEN4_DFLASH2",
-        "vision": "gpu",
+        "vision": "resident",
         "vision_max_tokens": 1024,
-        "vram_reserve_mib": 1100,
-        "reasoning_loop_recovery": "recover",
+        "kv_format": "int8",
+        "ple_io": "ram",
+        "kv_host_budget": "2gb",
+        "thinking_loop_guard": "on",
     },
 }
 
 QWEN4_35B_Q5 = {
     **QWEN4_35B_IQ4,
-    "alias": "Qwen4-35B-A3B UD-Q5_K_M (43.3 GB, 32–96 GB GPUs - highest quality 256k MoE, DFlash2)",
+    "alias": "Qwen4-35B-A3B UD-Q5_K_M (43.3 GB, 24–96 GB RTX 30/40/50 - highest quality 256k MoE, DFlash2)",
     "status_label": "Qwen 4 35B · Q5_K_M",
     "receipt": ".marvin-verified-q5_k_m.json",
     "file": "Qwen4-35B-A3B/UD-Q5_K_M/Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf",
@@ -322,8 +324,8 @@ QWEN4_35B_Q5 = {
          "sha256": "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"},
     ],
     "auto_reasoning_by_mode": dict(QWEN4_35B_IQ4["auto_reasoning_by_mode"]),
-    "strata": {
-        **QWEN4_35B_IQ4["strata"],
+    "seppia": {
+        **QWEN4_35B_IQ4["seppia"],
         "model_name": "qwen4-35b-a3b-ud-q5_k_m",
     },
 }

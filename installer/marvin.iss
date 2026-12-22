@@ -10,7 +10,7 @@
 ; Override the version from the command line: ISCC /DMyAppVersion=x.y.z
 ; (installer\release.bat uses installer\version.txt)
 #ifndef MyAppVersion
-#define MyAppVersion "1.27.0"
+#define MyAppVersion "1.28.0"
 #endif
 
 #define MyAppName "Marvin"
@@ -69,6 +69,7 @@ Type: filesandordirs; Name: "{app}\ui_dist"
 Type: filesandordirs; Name: "{app}\runtime\llama"
 Type: filesandordirs; Name: "{app}\runtime\strata-offline"
 Type: filesandordirs; Name: "{app}\runtime\polystrata-offline"
+Type: filesandordirs; Name: "{app}\runtime\seppia-offline"
 Type: filesandordirs; Name: "{app}\runtime\infernix-offline"
 #endif
 
@@ -111,7 +112,7 @@ Source: "..\build\full-payload-{#MyAppVersion}\python\*"; DestDir: "{app}\runtim
 Source: "..\build\full-payload-{#MyAppVersion}\packages\*"; DestDir: "{app}\runtime\python-packages"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\llama\*"; DestDir: "{app}\runtime\llama"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\strata-offline\*"; DestDir: "{app}\runtime\strata-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\build\full-payload-{#MyAppVersion}\polystrata-offline\*"; DestDir: "{app}\runtime\polystrata-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\full-payload-{#MyAppVersion}\seppia-offline\*"; DestDir: "{app}\runtime\seppia-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\infernix-offline\*"; DestDir: "{app}\runtime\infernix-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\manifest.json"; DestDir: "{app}\runtime"; DestName: "full-manifest.json"; Flags: ignoreversion
 #endif
@@ -175,6 +176,7 @@ var
   ModelNames: array[0..10] of String;
   ModelMinVram: array[0..10] of Double;
   ModelBlackwell: array[0..10] of Boolean;
+  ModelAmpere: array[0..10] of Boolean;
   ModelRowKeys: array[0..10] of String;
   ModelFiles: array[0..10] of String;
 
@@ -196,8 +198,8 @@ begin
   ModelNames[2] := 'Qwen3.8-27B IQ3_S  (12.0 GB)  -  16/24 GB GPUs, Q8 64k/48k on 16 GB';
   ModelNames[3] := 'Qwen3.8-27B Q4_K_M  (16.5 GB)  -  24 GB+ GPUs';
   ModelNames[4] := 'Qwen3.8-27B Q5_K_M  (19.8 GB)  -  24 GB+ GPUs';
-  ModelNames[5] := 'Qwen4-35B-A3B UD-IQ4_XS  (32.9 GB)  -  12 GB+ GPU, fast MoE + DFlash2, optional';
-  ModelNames[6] := 'Qwen4-35B-A3B UD-Q5_K_M  (43.3 GB)  -  32 GB+ GPU, top quality 256k MoE + DFlash2, optional';
+  ModelNames[5] := 'Qwen4-35B-A3B UD-IQ4_XS  (32.9 GB)  -  12 GB+ RTX 30/40/50, fast MoE + DFlash2, optional';
+  ModelNames[6] := 'Qwen4-35B-A3B UD-Q5_K_M  (43.3 GB)  -  24 GB+ RTX 30/40/50, top quality 256k MoE + DFlash2, optional';
   ModelNames[7] := 'Qwen3.8-Flash-Next IQ3_S  (84.5 GB)  -  12 GB+ GPU & 32 GB+ RAM, optional';
   ModelNames[8] := 'Qwen3.8-Flash-Next IQ2_XS  (69 GB)  -  faster on 48/32 GB RAM, optional';
   ModelNames[9] := 'Qwen3.8-27B NVFP4 · Infernix  (22.2 GB)  -  24 GB+ RTX 50-series, optional';
@@ -208,7 +210,7 @@ begin
   ModelMinVram[3] := 23.0;
   ModelMinVram[4] := 23.0;
   ModelMinVram[5] := 11.0;
-  ModelMinVram[6] := 31.0;
+  ModelMinVram[6] := 23.0;
   ModelMinVram[7] := 11.0;
   ModelMinVram[8] := 11.0;
   ModelMinVram[9] := 23.0;
@@ -224,6 +226,17 @@ begin
   ModelBlackwell[8] := False;
   ModelBlackwell[9] := True;
   ModelBlackwell[10] := True;
+  ModelAmpere[0] := False;
+  ModelAmpere[1] := False;
+  ModelAmpere[2] := False;
+  ModelAmpere[3] := False;
+  ModelAmpere[4] := False;
+  ModelAmpere[5] := True;
+  ModelAmpere[6] := True;
+  ModelAmpere[7] := False;
+  ModelAmpere[8] := False;
+  ModelAmpere[9] := False;
+  ModelAmpere[10] := False;
   ModelFiles[0] := 'Qwen3.8-27B-UD-Q2_K_XL.gguf';
   ModelFiles[1] := 'Bonsai-2.5-27B\.marvin-verified.json';
   ModelFiles[2] := 'Qwen3.8-27B-UD-IQ3_S.gguf';
@@ -307,6 +320,12 @@ begin
       Enabled := False;
       Checked := False;
       DisplayName := ModelNames[I] + '  [Requires RTX 50-series Blackwell]';
+    end
+    else if ModelAmpere[I] and (CapMajor > 0) and (CapMajor < 8) then
+    begin
+      Enabled := False;
+      Checked := False;
+      DisplayName := ModelNames[I] + '  [Requires RTX 30-series or newer]';
     end
     else
     begin

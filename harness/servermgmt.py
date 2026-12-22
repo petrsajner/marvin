@@ -1,7 +1,8 @@
 """Manage the inference server: start, stop, switch and status.
 
 llama-server runs every model except those whose entry names `backend: strata`
-(harness/strata_backend.py) or `backend: infernix` (harness/infernix_backend.py).
+(harness/strata_backend.py), `backend: infernix` (harness/infernix_backend.py),
+or `backend: seppia` (harness/seppia_backend.py).
 Each function that touches the server process branches once on the backend.
 
 Shared by the CLI, TUI and web application."""
@@ -75,6 +76,10 @@ def record_allocation_failure(cfg, error=""):
             from harness import infernix_backend
             tail = infernix_backend.recent_log_text(cfg, record)
             markers += infernix_backend.MEMORY_MARKERS
+        elif backend == "seppia":
+            from harness import seppia_backend
+            tail = seppia_backend.recent_log_text(cfg, record)
+            markers += seppia_backend.MEMORY_MARKERS
         else:
             path = cfg.path("paths.runtime_dir") / "llama-server.log"
             with path.open("rb") as stream:
@@ -128,6 +133,8 @@ def _model_touch_fingerprint(cfg: Config, model_key: str) -> str:
         engine_ver = str((model.get("strata") or {}).get("version") or "")
     elif backend == "infernix":
         engine_ver = str((model.get("infernix") or {}).get("version") or "")
+    elif backend == "seppia":
+        engine_ver = str((model.get("seppia") or {}).get("version") or "")
     else:
         marker = cfg.path("paths.llama_dir") / ".marvin-llama.json"
         try:
@@ -188,7 +195,7 @@ def touch_check_model(cfg: Config, model_key: str, *, proc: subprocess.Popen | N
         "max_tokens": 32,
         "stream": False,
     }
-    if _backend_of(cfg, model_key) == "llama":
+    if _backend_of(cfg, model_key) in ("llama", "seppia"):
         payload["chat_template_kwargs"] = {"enable_thinking": False}
     try:
         resp = requests.post(f"{cfg.base_url}/v1/chat/completions", json=payload, timeout=timeout)
@@ -293,6 +300,12 @@ def _managed_process(cfg: Config):
                 pid_file(cfg).unlink(missing_ok=True)
                 return None
             return proc
+        if backend == "seppia":
+            from harness import seppia_backend
+            if not seppia_backend.owns_process(cfg, model, proc):
+                pid_file(cfg).unlink(missing_ok=True)
+                return None
+            return proc
         if (proc.name() or "").lower() != "llama-server.exe":
             pid_file(cfg).unlink(missing_ok=True)
             return None
@@ -317,6 +330,9 @@ def slots_processing(cfg: Config) -> bool | None:
     if backend == "infernix":
         from harness import infernix_backend
         return infernix_backend.slots_processing(cfg)
+    if backend == "seppia":
+        from harness import seppia_backend
+        return seppia_backend.slots_processing(cfg)
     try:
         r = requests.get(f"{cfg.base_url}/slots", timeout=3)
         slots = r.json()
@@ -359,7 +375,7 @@ def stop(cfg: Config, quiet: bool = False) -> bool:
             time.sleep(1)
     pf.unlink(missing_ok=True)
     if not quiet:
-        name = {"strata": "Strata server", "infernix": "Infernix server"}.get(backend, "llama-server")
+        name = {"strata": "Strata server", "infernix": "Infernix server", "seppia": "Seppia server"}.get(backend, "llama-server")
         print(f"[OK] {name} stopped." if killed else f"[INFO] {name} was not running.")
     return True
 
@@ -405,7 +421,8 @@ def _start_locked(cfg: Config, model_key: str | None = None,
     backend = cfg.backend(model_key)
     strata = backend == "strata"
     infernix = backend == "infernix"
-    server_label = {"strata": "Strata server", "infernix": "Infernix server"}.get(backend, "llama-server")
+    seppia = backend == "seppia"
+    server_label = {"strata": "Strata server", "infernix": "Infernix server", "seppia": "Seppia server"}.get(backend, "llama-server")
 
     if health(cfg):
         current = running_model(cfg)
@@ -437,6 +454,9 @@ def _start_locked(cfg: Config, model_key: str | None = None,
     elif infernix:
         from harness import infernix_runtime
         infernix_runtime.ensure_runtime(cfg, model_key, cancelled=cancelled, on_phase=on_phase)
+    elif seppia:
+        from harness import seppia_runtime
+        seppia_runtime.ensure_runtime(cfg, model_key, cancelled=cancelled, on_phase=on_phase)
     if model.get("assets") and not cfg.model_ready(model_key):
         from harness.model_files import download_pinned_model
         if on_phase:
@@ -455,6 +475,11 @@ def _start_locked(cfg: Config, model_key: str | None = None,
         infernix_runtime.prepare_model(cfg, model_key, cancelled=cancelled, on_phase=on_phase,
                                        on_download_progress=on_download_progress)
         return _start_infernix(cfg, model_key, requested_context, cancelled=cancelled, on_phase=on_phase)
+    if seppia:
+        from harness import seppia_runtime
+        seppia_runtime.prepare_model(cfg, model_key, cancelled=cancelled, on_phase=on_phase,
+                                     on_download_progress=on_download_progress)
+        return _start_seppia(cfg, model_key, requested_context, cancelled=cancelled, on_phase=on_phase)
     from harness.runtime_update import ensure_runtime
     exe = ensure_runtime(cfg, model_key, cancelled=cancelled)
     if exe is None:
@@ -533,6 +558,18 @@ def _start_infernix(cfg: Config, model_key: str, ctx: int, *, cancelled=None, on
                    infernix=prepared)
 
 
+def _start_seppia(cfg: Config, model_key: str, ctx: int, *, cancelled=None, on_phase=None) -> int:
+    from harness import seppia_backend
+    from harness.hardware import detect_hardware
+    prepared = seppia_backend.prepare(cfg, model_key, ctx, hardware=detect_hardware(fresh=True))
+    if cancelled and cancelled():
+        return 1
+    cfg.data["_active_placement"] = prepared.placement
+    return _launch(cfg, model_key, prepared.argv, cwd=prepared.cwd, log_path=seppia_backend.server_log(cfg),
+                   ctx=ctx, placement=prepared.placement, cancelled=cancelled, on_phase=on_phase,
+                   seppia=prepared)
+
+
 def guard_available(proc, *, strata: bool) -> int:
     """Available RAM as the emergency memory guard counts it while a server runs.
 
@@ -590,7 +627,7 @@ def _settle_strata(cfg: Config, run: dict, *, ready: bool) -> None:
 
 
 def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path: Path, ctx: int,
-            placement: dict, cancelled=None, on_phase=None, strata=None, infernix=None) -> int:
+            placement: dict, cancelled=None, on_phase=None, strata=None, infernix=None, seppia=None) -> int:
     """Start the server process, record it, guard host memory and wait until it is ready."""
     if on_phase:
         on_phase("loading")
@@ -599,9 +636,11 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
     log_offset = log_path.stat().st_size if log_path.exists() else 0
     logf = open(log_path, "ab", buffering=0)
     logf.write(f"\n===== START {model_key} {time.strftime('%Y-%m-%d %H:%M:%S')} =====\n".encode())
-    # Strata's server is Python (own env + DEVNULL); Infernix gets DEVNULL so it never blocks on console input.
+    # Strata and Seppia pass explicit environments; Infernix gets DEVNULL so it never blocks on console input.
     if strata:
         options = {"stdin": subprocess.DEVNULL, "env": strata.env}
+    elif seppia:
+        options = {"stdin": subprocess.DEVNULL, "env": seppia.env}
     elif infernix:
         options = {"stdin": subprocess.DEVNULL}
     else:
@@ -614,7 +653,7 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
         )
     finally:
         logf.close()
-    if (strata or infernix) and BIND_SERVER_TO_PROCESS:
+    if (strata or infernix or seppia) and BIND_SERVER_TO_PROCESS:
         from harness.winjob import contain
         contain(proc)
     pid_file(cfg).write_text(f"{model_key}:{proc.pid}", encoding="utf-8")
@@ -625,6 +664,8 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
         run.update(strata.run)
     elif infernix:
         run.update(infernix.run)
+    elif seppia:
+        run.update(seppia.run)
     atomic_write_text(cfg.path("paths.runtime_dir") / "model-run.json", json.dumps(run))
     loaded = threading.Event()
     memory_failure = []
@@ -680,6 +721,9 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
     elif infernix:
         from harness import infernix_backend
         readiness["probe"] = infernix_backend.ready
+    elif seppia:
+        from harness import seppia_backend
+        readiness["probe"] = seppia_backend.ready
     if not wait_health(cfg, proc=proc, cancelled=cancelled, **readiness):
         print(f"\n[ERROR] Server startup failed after {time.time() - t0:.0f}s. Last log lines:")
         print(log_path.read_bytes()[-2000:].decode(errors="replace"))
@@ -704,6 +748,8 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
             raise RuntimeError(strata_backend.start_failure(cfg, run))
         if infernix and not (cancelled and cancelled()):
             raise RuntimeError(infernix_backend.start_failure(cfg, run))
+        if seppia and not (cancelled and cancelled()):
+            raise RuntimeError(seppia_backend.start_failure(cfg, run))
         return 1
     loaded.set()
     if strata:

@@ -362,9 +362,9 @@ class IndexesShellAndTelemetryTests(unittest.TestCase):
             cfg.data["thinking"] = False
             self.assertEqual(_template_kwargs(cfg), {"chat_template_kwargs": {"enable_thinking": False}})
             model = cfg.model(key)
-            self.assertEqual(cfg.backend(key), "strata")
-            self.assertEqual(model["strata"]["engine"], "poly")
-            self.assertEqual(model["strata"]["reasoning_loop_recovery"], "recover")
+            self.assertEqual(cfg.backend(key), "seppia")
+            self.assertEqual(model["seppia"]["thinking_loop_guard"], "on")
+            self.assertEqual(model["seppia"]["drafter"], "hybrid")
             self.assertTrue(model.get("uses_system_ram"))
             self.assertEqual(cfg.model_root(key), cfg.path("paths.models_dir"))
         # Non-Qwen4 models keep xhigh under "auto" so existing defaults stay unchanged.

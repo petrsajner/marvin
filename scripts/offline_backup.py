@@ -141,6 +141,13 @@ def _runtime_sources(root: Path, exclude: tuple[str, ...] = ()) -> list[tuple[Pa
             if source.is_file():
                 rel = Path("payload") / "runtime" / "infernix" / source.relative_to(infernix)
                 sources.append((source, rel, "infernix"))
+    seppia = runtime / "seppia"
+    if seppia.is_dir():
+        # Seppia C++/CUDA engine for Qwen4-35B-A3B, once prepared.
+        for source in sorted(seppia.rglob("*")):
+            if source.is_file():
+                rel = Path("payload") / "runtime" / "seppia" / source.relative_to(seppia)
+                sources.append((source, rel, "seppia"))
     webview = runtime / "webview2"
     if webview.is_dir():
         for source in sorted(webview.iterdir()):
@@ -529,7 +536,7 @@ APPLICATION_FILES = (
 )
 
 
-RUNTIME_COMPONENTS = {"models", "llama", "strata", "infernix", "whisper", "openart", "webview2", "settings"}
+RUNTIME_COMPONENTS = {"models", "llama", "strata", "infernix", "seppia", "whisper", "openart", "webview2", "settings"}
 
 
 def refresh_backup(root: Path, backup: Path, *, runtime_root: Path | None = None,
@@ -695,7 +702,7 @@ def _main() -> int:
     restore.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
     restore.add_argument("--components", default=None,
                          help="comma-separated components "
-                              "(models,llama,strata,infernix,whisper,openart,webview2,settings,python-dependencies)")
+                              "(models,llama,strata,infernix,seppia,whisper,openart,webview2,settings,python-dependencies)")
     info = sub.add_parser("info")
     info.add_argument("--backup", required=True)
     refresh = sub.add_parser("refresh")

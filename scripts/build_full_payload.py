@@ -34,20 +34,17 @@ def bundle_strata(target: Path) -> dict:
     return record
 
 
-def bundle_polystrata(target: Path) -> dict:
-    """PolyStrata's pinned archives so Full/offline installs unpack Qwen4 without the internet.
-
-    Reuses the Python wheels bundled in strata-offline/wheels (identical lockfile)."""
+def bundle_seppia(target: Path) -> dict:
+    """Seppia's pinned Windows CUDA 13.4 archive so Full/offline installs unpack Qwen4 without the internet."""
     sys.path.insert(0, str(ROOT))
-    from harness import strata_runtime
-    cache = ROOT / "runtime" / "runtime-archives" / f"polystrata-{strata_runtime.POLY_VERSION}"
+    from harness import seppia_runtime
+    cache = ROOT / "runtime" / "runtime-archives" / f"seppia-{seppia_runtime.VERSION}-{seppia_runtime.CUDA_VARIANT}"
     cache.mkdir(parents=True, exist_ok=True)
     target.mkdir(parents=True)
-    for spec in (strata_runtime.POLY_SOURCE, strata_runtime.POLY_ENGINE):
-        shutil.copy2(strata_runtime._fetch(spec, cache, bundled_dir=strata_runtime.POLY_BUNDLED),
-                     target / spec["name"])
-    record = {"version": strata_runtime.POLY_VERSION, "engine_version": strata_runtime.POLY_ENGINE_VERSION,
-              "archives": [strata_runtime.POLY_SOURCE["name"], strata_runtime.POLY_ENGINE["name"]]}
+    archive = seppia_runtime._fetch(seppia_runtime.ENGINE, cache)
+    shutil.copy2(archive, target / seppia_runtime.ENGINE["name"])
+    record = {"version": seppia_runtime.VERSION, "cuda_variant": seppia_runtime.CUDA_VARIANT,
+              "archive": seppia_runtime.ENGINE["name"], "sha256": seppia_runtime.ENGINE["sha256"]}
     (target / "manifest.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
     return record
 
@@ -107,7 +104,7 @@ def build():
             copied.add(relative)
     shutil.copytree(ROOT / "runtime/llama", target / "llama", dirs_exist_ok=True)
     strata = bundle_strata(target / "strata-offline")
-    polystrata = bundle_polystrata(target / "polystrata-offline")
+    seppia = bundle_seppia(target / "seppia-offline")
     infernix = bundle_infernix(target / "infernix-offline")
     # App-local MSVC runtime: do not rely on a machine-wide VC++ installation.
     crt = target / "crt"
@@ -127,7 +124,7 @@ def build():
     content = (ROOT / "requirements.txt").read_bytes() + b"\nLOCK\n" + (ROOT / "requirements-windows-py312.lock").read_bytes()
     manifest = {"app_version": version, "python": sys.version.split()[0], "packages_files": len(copied),
                 "requirements_digest": hashlib.sha256(content).hexdigest(),
-                "strata": strata, "polystrata": polystrata, "infernix": infernix}
+                "strata": strata, "seppia": seppia, "infernix": infernix}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     # Swap the new payload in, then drop the old one. Keeping it aside used to be
     # permanent and leaked 1.2 GB of build output per full build.

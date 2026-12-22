@@ -1,0 +1,32 @@
+{
+  "version": "1.28.0",
+  "tag": "v1.28.0",
+  "assets": [
+    {
+      "name": "Marvin-Manual-CS.pdf",
+      "bytes": 232100,
+      "sha256": "64d372f4924ef219a0d640f8b6c84617f4649a2af9eb1818f3c4f6f15e1017d9"
+    },
+    {
+      "name": "Marvin-Manual-EN.pdf",
+      "bytes": 234257,
+      "sha256": "fc4da4a4775c9d6e77a239e630cbb61744903552f3507928e2a5d599a3713aed"
+    },
+    {
+      "name": "Marvin-Setup-1.28.0-Full.exe",
+      "bytes": 2644721265,
+      "sha256": "12b164aed147497cab64783d82d66626e775391f9bd702bc25db373c18d498c9"
+    },
+    {
+      "name": "Marvin-Setup-1.28.0-Minimal.exe",
+      "bytes": 54262360,
+      "sha256": "b8f5b8eaab452ba892c7e42d1d2dc3ee4600bfe26ffd75e91794422f102b1db2"
+    }
+  ],
+  "offline_backup": {
+    "path": "E:\\QWEN local\\Marvin-Offline-Backup-1.28.0",
+    "files": 3518,
+    "bytes": 348400399585,
+    "verified_ok": true
+  }
+}
