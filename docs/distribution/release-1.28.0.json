@@ -1,32 +1,57 @@
 {
   "version": "1.28.0",
   "tag": "v1.28.0",
+  "application_commit": "ce2d5406b",
+  "published_at": "2026-12-22T02:06:36Z",
+  "release_url": "https://github.com/petrsajner/marvin/releases/tag/v1.28.0",
   "assets": [
     {
       "name": "Marvin-Manual-CS.pdf",
       "bytes": 232100,
-      "sha256": "64d372f4924ef219a0d640f8b6c84617f4649a2af9eb1818f3c4f6f15e1017d9"
+      "sha256": "64d372f4924ef219a0d640f8b6c84617f4649a2af9eb1818f3c4f6f15e1017d9",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.28.0/Marvin-Manual-CS.pdf",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Manual-CS.pdf"
     },
     {
       "name": "Marvin-Manual-EN.pdf",
       "bytes": 234257,
-      "sha256": "fc4da4a4775c9d6e77a239e630cbb61744903552f3507928e2a5d599a3713aed"
+      "sha256": "fc4da4a4775c9d6e77a239e630cbb61744903552f3507928e2a5d599a3713aed",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.28.0/Marvin-Manual-EN.pdf",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Manual-EN.pdf"
     },
     {
-      "name": "Marvin-Setup-1.28.0-Full.exe",
-      "bytes": 2644721265,
-      "sha256": "12b164aed147497cab64783d82d66626e775391f9bd702bc25db373c18d498c9"
+      "name": "Marvin-Setup-Full.exe",
+      "bytes": 1846516551,
+      "sha256": "c06e27239c4e7c783b0be4e4b461fb920bf229b4906558b8b66175f803020944",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.28.0/Marvin-Setup-Full.exe",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Setup-Full.exe"
     },
     {
-      "name": "Marvin-Setup-1.28.0-Minimal.exe",
-      "bytes": 54262360,
-      "sha256": "b8f5b8eaab452ba892c7e42d1d2dc3ee4600bfe26ffd75e91794422f102b1db2"
+      "name": "Marvin-Setup-Minimal.exe",
+      "bytes": 54263517,
+      "sha256": "d882b9fcc8f519e78a49c658864d9bd277e98d9d4e60d5101f6a735cc35623c8",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.28.0/Marvin-Setup-Minimal.exe",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Setup-Minimal.exe"
+    },
+    {
+      "name": "Marvin-Workspace.jpg",
+      "bytes": 136523,
+      "sha256": "41bdec06fd93e28ab17c53167777f566c9fda995860d93a0781c58ac3055652b",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.28.0/Marvin-Workspace.jpg",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Workspace.jpg"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 445,
+      "sha256": "163d4277569ba8bf693b83b15bf8411b019f12e695914000f5392cae756cf529",
+      "url": "https://github.com/petrsajner/marvin/releases/download/v1.28.0/SHA256SUMS.txt",
+      "latest_url": "https://github.com/petrsajner/marvin/releases/latest/download/SHA256SUMS.txt"
     }
   ],
   "offline_backup": {
     "path": "E:\\QWEN local\\Marvin-Offline-Backup-1.28.0",
     "files": 3518,
-    "bytes": 348400399585,
+    "bytes": 347602194871,
     "verified_ok": true
   }
 }
