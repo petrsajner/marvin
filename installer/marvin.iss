@@ -10,7 +10,7 @@
 ; Override the version from the command line: ISCC /DMyAppVersion=x.y.z
 ; (installer\release.bat uses installer\version.txt)
 #ifndef MyAppVersion
-#define MyAppVersion "1.28.0"
+#define MyAppVersion "1.29.0"
 #endif
 
 #define MyAppName "Marvin"

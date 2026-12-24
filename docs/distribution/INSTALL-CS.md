@@ -1,13 +1,13 @@
-# Marvin 1.28.0 - instalace pro Windows
+# Marvin 1.29.0 - instalace pro Windows
 
 Veřejné stažení: **[Full](https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Setup-Full.exe)** · **[Minimal](https://github.com/petrsajner/marvin/releases/latest/download/Marvin-Setup-Minimal.exe)**.
 Odkazy míří na nejnovější vydání. Veřejné soubory mají stálé názvy `Marvin-Setup-Full.exe` a `Marvin-Setup-Minimal.exe`; místní a offline balíčky obsahují také číslo verze v názvu.
 
 ## Minimal a Full
 
-- `Marvin-Setup-1.28.0-Minimal.exe`: menší instalátor bez přibaleného prostředí. Vyžaduje samostatný 64bitový Python 3.12 s Python Launcherem (`py`); při nastavení sám stáhne balíčky, llama.cpp/CUDA i chybějící vybrané váhy modelů.
-- `Marvin-Setup-1.28.0-Full.exe`: obsahuje kompletní prostředí — vlastní Python 3.12, uzamčené balíčky, ověřené `llama.cpp` (`b12974`, CUDA 13.5), balíček jádra Seppia `0.8.2` (`cu134`, sdílí CUDA 13 DLL s `llama.cpp`) pro Qwen4-35B-A3B, balíček jádra Infernix `2026.12.21` pro karty RTX řady 50 i offline WebView2. Systémový Python není potřeba. Mimo EXE jsou jen váhy modelů, které se stahují jen pokud nejsou na disku.
-- `Marvin-Offline-Backup-1.28.0`: úplná místní sada s Full instalátorem, všemi přibalenými modely (Qwen4-35B-A3B UD-IQ4_XS a UD-Q5_K_M + BF16 vision + DFlash2, Qwen3.8-27B Q2/IQ3/Q4/Q5 + MTP, Bonsai 2.5 27B Ternary Q2_0 + BF16 vision, Qwen3.8-27B NVFP4 a Mistral 5 Nano 95B-A7B na Infernixu, diktování a vestavěná asociativní paměť / sémantické hledání `bge-m3`), všemi enginy (včetně Seppie `0.8.2` a Infernixu `2026.12.21`), snapshotem závislostí a manifestem SHA-256 — instaluje se kompletně bez internetu.
+- `Marvin-Setup-1.29.0-Minimal.exe`: menší instalátor bez přibaleného prostředí. Vyžaduje samostatný 64bitový Python 3.12 s Python Launcherem (`py`); při nastavení sám stáhne balíčky, llama.cpp/CUDA i chybějící vybrané váhy modelů.
+- `Marvin-Setup-1.29.0-Full.exe`: obsahuje kompletní prostředí — vlastní Python 3.12, uzamčené balíčky, ověřené `llama.cpp` (`b12974`, CUDA 13.5), balíček jádra Seppia `0.8.2` (`cu134`, sdílí CUDA 13 DLL s `llama.cpp`) pro Qwen4-35B-A3B, balíček jádra Infernix `2026.12.21` pro karty RTX řady 50 i offline WebView2. Systémový Python není potřeba. Mimo EXE jsou jen váhy modelů, které se stahují jen pokud nejsou na disku.
+- `Marvin-Offline-Backup-1.29.0`: úplná místní sada s Full instalátorem, všemi přibalenými modely (Qwen4-35B-A3B UD-IQ4_XS a UD-Q5_K_M + BF16 vision + DFlash2, Qwen3.8-27B Q2/IQ3/Q4/Q5 + MTP, Bonsai 2.5 27B Ternary Q2_0 + BF16 vision, Qwen3.8-27B NVFP4 a Mistral 5 Nano 95B-A7B na Infernixu, diktování a vestavěná asociativní paměť / sémantické hledání `bge-m3`), všemi enginy (včetně Seppie `0.8.2` a Infernixu `2026.12.21`), snapshotem závislostí a manifestem SHA-256 — instaluje se kompletně bez internetu.
 
 Obě varianty vyžadují podporované 64bitové Windows a ovladač NVIDIA nainstalovaný uživatelem (580 a novější pro Seppii a Infernix; RTX řady 30 a novější pro Seppii). WebView2 pro desktopové okno instalátor rozpozná a připraví automaticky. Minimal jej v případě potřeby stáhne; Full obsahuje celý runtime i pro instalaci bez internetu. Microsoft Edge je nadále potřeba pro volitelné prohlížečové nástroje. Samostatný CUDA Toolkit ani Node.js nejsou potřeba.
 
