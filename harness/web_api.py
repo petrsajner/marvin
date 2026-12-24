@@ -37,6 +37,8 @@ def _builtin_speculative_label(cfg: Config, key: str, *, live: bool = False) -> 
     model = cfg.model(key)
     if backend == "infernix":
         s = model.get("infernix") or {}
+        if s.get("spec_label"):
+            return str(s["spec_label"])
         spec = str(s.get("spec") or "").lower()
         if spec == "dflash2":
             return "DFlash2 + n-gram" if s.get("ngram_draft_tokens") else "DFlash2"
@@ -163,7 +165,7 @@ def create_app(cfg=None, *, service=None):
                 model_options.append({"id": key, "name": model.get("status_label") or model["alias"],
                     # Explicit capabilities first; a llama entry without them is
                     # described by its projector and its expert offload.
-                    "vision": bool(model.get("vision", bool(model.get("mmproj")))),
+                    "vision": selected_cfg.has_vision(key),
                     "installed": cfg.model_ready(key),
                     "available": available,
                     "unavailable_reason": unavailable_reason,

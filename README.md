@@ -2,7 +2,7 @@
 
 Your local AI companion — a brain the size of a planet that never leaves your machine.
 
-A harness for local work with **Qwen3.8-27B** and **Qwen3.8-Flash-Next** on NVIDIA GPUs. Model inference, projects, memories and chats stay local.
+A harness for local work with **Qwen4-35B-A3B**, **Qwen3.8-27B**, **Bonsai 2.5 27B**, and **Mistral 5 Nano** on NVIDIA GPUs. Model inference, projects, memories and chats stay local.
 When you use web or research tools, the app makes ordinary internet requests to
 the selected websites and search services.
 
@@ -52,9 +52,9 @@ These are product decisions, not postponed roadmap items.
   Last used folder is remembered.
 - 🖼️ **Image analysis** — native vision (mmproj), including screenshots
 - 🖱️ **Computer control** — screenshot → clicking, typing, keys (pyautogui + mss)
-- 🔀 **Switchable models** — **Qwen4-35B-A3B** (`UD-IQ4_XS` for 12–96 GB GPUs and `UD-Q5_K_M` for 32–96 GB GPUs on **PolyStrata** + DFlash2, hybrid MoE up to **263 / 366 tok/s** with 256k Q8), Qwen3.8-27B (Q2/IQ3/Q4/Q5, plus NVFP4 via Infernix on RTX 50-series), **Bonsai 2.5 27B Ternary** (8.6 GB on `llama.cpp`, 2× context & faster agentic coding on 12–16 GB GPUs alongside Q2 for cleaner Czech prose), and Qwen3.8-Flash-Next (IQ3_S/IQ2_XS on Strata, plus IQ3_S via Infernix on RTX 50-series)
-- 🎚️ **KV cache precision** — Q8 by default, with optional F16 on 32 GB+ cards and compact Q4 / opt-in BasinKV 256k profiles on 12–16 GB cards
-- 🧠 **Adaptive thinking (`auto` / deep / balanced / light / off)** — mode-adaptive reasoning effort (prevents Qwen4 overthinking in chat/writing while keeping deep thinking for research/coding; switchable anytime)
+- 🔀 **Switchable models** — **Qwen4-35B-A3B** (`UD-IQ4_XS` for 12–96 GB GPUs and `UD-Q5_K_M` for 24–96 GB GPUs on **Seppia** + Tree-DFlash2, hybrid MoE up to **446 / 863 tok/s** with 256k Q8), **Mistral 5 Nano 95B-A7B** (58.6 GB lossless MXFP4 experts + FP8/BF16 dense + built-in MTP + vision on **Infernix** for 24/32 GB+ RTX 50-series & 64 GB RAM, up to **265 tok/s** and 256k Q8), Qwen3.8-27B (Q2/IQ3/Q4/Q5 on `llama.cpp`, plus NVFP4 via Infernix on RTX 50-series), and **Bonsai 2.5 27B Ternary** (8.6 GB on `llama.cpp`, 2× context & faster agentic coding on 12–16 GB GPUs alongside Q2 for cleaner Czech prose)
+- 🎚️ **KV cache precision** — Q8 by default, with optional F16/BF16 on 32 GB+ cards and compact Q4 profiles on 12–16 GB cards
+- 🧠 **Adaptive thinking (`auto` / deep / balanced / light / off)** — mode-adaptive reasoning effort (prevents Qwen4 and Mistral 5 overthinking in chat/writing while keeping deep thinking for research/coding; switchable anytime)
 - 🛡️ **Three autonomy levels** — supervised / semi / auto (switchable anytime);
   read-only commands (`ls`, `cat`, `grep`, `git log`…) need no confirmation even
   in supervised mode
@@ -181,37 +181,25 @@ npm --prefix frontend run build
 
 Prepares the locked Python dependencies, validated llama.cpp CUDA binaries and
 models appropriate for the detected GPU. Download size depends on the selection.
-Flash-Next is optional and is downloaded when selected in the application.
-
-### Qwen3.8-Flash-Next
-
-Select **Qwen 3.8 Flash-Next · IQ3_S** (84.5 GB) or **· IQ2_XS** (69 GB, faster with
-48 or 32 GB of RAM) in Settings. On the first selection Marvin prepares the model's
-engine, downloads and verifies the weights and their image support, and prepares the
-model files and a draft layer for faster answers. Progress is visible and a download
-can be interrupted and resumed. Chat, images and agent tools use the existing UI, and
-a chat can switch to Flash-Next and back.
-
-Flash-Next keeps most of its weights in system RAM. It needs an NVIDIA card with 12 GB
-or more, 32 GB of RAM or more and driver 580 or newer. Marvin picks the profile measured
-for the card and the RAM; each offers up to 256k of Q8 context, and recovery steps
-down when memory runs short.
-
-On an RTX 5090 with 64 GB of RAM, Strata v0.2.17 with DFlash2 answers at ~152–209 tok/s
-and reads a 246k-token prompt at 6,810 tok/s. Smaller cards and less RAM are slower.
-See the [2026-11-22 engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md).
+Optional models (Qwen4-35B-A3B, Bonsai 2.5, Qwen3.8-27B NVFP4, and Mistral 5 Nano)
+are downloaded when selected in the application or installer wizard.
 
 ### Infernix (NVIDIA RTX 50-series / Blackwell)
 
-On NVIDIA RTX 50-series (Blackwell, `sm_120+`, driver 580+) GPUs, Marvin additionally
-offers two opt-in **Infernix** models:
+On NVIDIA RTX 50-series (Blackwell, `sm_120+`, driver 580+) GPUs, Marvin offers
+two opt-in **Infernix (`2026.12.21`)** models:
 
-- **Qwen 3.8 27B · NVFP4 (Infernix)** (22.2 GB, 24 GB+ VRAM, ~184–448 tok/s with DFlash2, 6.6 s load, 8.6 GiB RAM)
-- **Qwen 3.8 Flash-Next · IQ3_S (Infernix)** (85.9 GB + 776 MB DFlash2 drafter, 12 GB+ VRAM, ~197–282 tok/s, 7,288 tok/s prefill, ~7 GiB free RAM on 64 GB)
+- **Mistral 5 Nano · Infernix** (58.6 GB single artifact with native MXFP4 experts, FP8/BF16 dense weights, built-in vision and MTP; 24/32 GB+ VRAM and 64 GB+ RAM):
+  - **32 GB (`dense8`, default):** ~265/256 tok/s decode (69% MTP acceptance), 6,125 tok/s 245k prefill (40 s), 0.15 s warm follow-up, 29.5 GiB peak VRAM, ~14.7 GiB free RAM.
+  - **32 GB (`BF16 dense` / `exact`, same files):** ~205/193 tok/s decode, 4,004 tok/s prefill, 100% unquantized dense weights.
+  - **24 GB (`dense8`):** ~166/184 tok/s decode, 5,916 tok/s 245k prefill (41.5 s), 0.18 s warm follow-up, 21.6 GiB peak VRAM, ~9.5 GiB free RAM.
+  - See the [2026-12-24 Mistral 5 Nano evaluation](docs/design/2026-12-24-mistral5-nano-evaluation.md).
+- **Qwen 3.8 27B · NVFP4 (Infernix)** (22.2 GB, 24 GB+ VRAM, ~184–448 tok/s with DFlash2, 6.6 s load, 8.6 GiB RAM). See the [2026-11-22 engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md).
 
 On older NVIDIA GPUs (RTX 20/30/40 series), these entries remain visible as disabled
 (greyed-out) items in the model picker with a Blackwell hardware notice, while every
-llama.cpp (Q2/IQ3/Q4/Q5) and Strata (Flash-Next IQ3_S/IQ2_XS) model stays fully supported.
+`llama.cpp` (Q2/Bonsai 2.5/IQ3/Q4/Q5) and Seppia (`Qwen4-35B-A3B`) model stays fully supported.
+Saved selections of the retired `Qwen3.8-Flash-Next` entries migrate automatically (`flash_next_infernix` → `mistral5_infernix`, `flash_next_strata` → `qwen4_q5`, `flash_next_strata_iq2` → `qwen4_iq4`).
 
 ## Running
 
@@ -219,9 +207,9 @@ llama.cpp (Q2/IQ3/Q4/Q5) and Strata (Flash-Next IQ3_S/IQ2_XS) model stays fully 
 # 1) inference server (llama-server, ~10 s to load)
 .venv/Scripts/python scripts/server.py start          # default model (q5 + Q8 KV)
 .venv/Scripts/python scripts/server.py start q5       # or q5 directly
-.venv/Scripts/python scripts/server.py start flash_next_strata   # Flash-Next on Strata (all GPUs)
-.venv/Scripts/python scripts/server.py start qwen27b_infernix    # Qwen3.8-27B NVFP4 on Infernix (RTX 50-series)
-.venv/Scripts/python scripts/server.py start flash_next_infernix # Flash-Next IQ3_S on Infernix (RTX 50-series)
+.venv/Scripts/python scripts/server.py start qwen4_q5           # Qwen4-35B-A3B Q5 on Seppia (RTX 30/40/50)
+.venv/Scripts/python scripts/server.py start qwen27b_infernix   # Qwen3.8-27B NVFP4 on Infernix (RTX 50-series)
+.venv/Scripts/python scripts/server.py start mistral5_infernix  # Mistral 5 Nano 95B-A7B on Infernix (RTX 50-series)
 
 # 2a) terminal UI
 .venv/Scripts/python tui.py

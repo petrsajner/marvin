@@ -948,6 +948,8 @@
     "While a chat is idle, the empty message field offers the model's idea of your next request. Press → or Tab to use it.": "Když chat nepracuje, prázdné pole pro zprávu nabídne představu modelu o vašem dalším požadavku. Šipkou → nebo Tabem ji převezmete.",
     "NVFP4 · 128k": "NVFP4 · 128k",
     "NVFP4 · 64k": "NVFP4 · 64k",
+    "Q8 · 256k · BF16 dense": "Q8 · 256k · BF16 dense",
+    "Q8 · 128k · BF16 dense": "Q8 · 128k · BF16 dense",
     "Requires NVIDIA RTX 50-series (Blackwell)": "Vyžaduje NVIDIA RTX řady 50 (Blackwell)",
     "Requires NVIDIA RTX 30-series or newer (Ampere+)": "Vyžaduje NVIDIA RTX řady 30 nebo novější (Ampere+)",
     "Requires NVIDIA driver 580 or newer": "Vyžaduje ovladač NVIDIA 580 nebo novější",

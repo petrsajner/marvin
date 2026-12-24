@@ -1,16 +1,15 @@
-"""Run Blackwell-accelerated Qwen3.8 models on the Infernix engine.
+"""Run Blackwell-accelerated models on the Infernix engine.
 
 servermgmt dispatches here for a model whose entry names `backend: infernix`.
 Infernix is a native C++/CUDA HTTP server (infernix-serve.exe) with built-in
-OpenAI Chat Completions, vision, DFlash2 speculative decoding, hybrid prefix
+OpenAI Chat Completions, vision, DFlash2/MTP speculative decoding, hybrid prefix
 cache and automatic Windows DXGI/RAM sizing. It requires an NVIDIA RTX
 50-series (Blackwell, sm_120+) GPU and NVIDIA driver 580 or newer.
 
 Layout:
     paths.infernix_dir         infernix-serve.exe  *.dll  chat_templates/qwen3_8.jinja
     paths.infernix_models_dir  qwen3.8-27b-nvfp4/*.infernix
-                               flash-next-iq3_s/*.infernix  *.ngram
-                               flash-next-dflash2/*.infernix
+                               mistral-5-nano/*.infernix
 """
 from __future__ import annotations
 
@@ -109,11 +108,54 @@ def explain(cfg: Config, key: str, problems: list[str]) -> str:
     )
 
 
-def server_argv(cfg: Config, key: str, context: int) -> list[str]:
+def placement(cfg: Config, key: str, hardware=None) -> dict:
+    """Resolve Infernix's placement parameters (KV dtype, capacity, weights, optional VRAM cap).
+
+    During context-lowering recovery, `_recovery_placement` freezes weight precision
+    and VRAM cap so recovery keeps the same model, cache precision and weight
+    placement while only shrinking `--max-context`.
+    """
+    frozen = cfg.data.get("_recovery_placement", {})
+    if frozen.get("model") == key:
+        return dict(frozen)
+
+    s = settings(cfg, key)
+    profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+    out: dict = {
+        "model": key,
+        "kv_dtype": str(profile.get("cache_type") or s.get("kv_dtype", "int8")),
+        "kv_capacity": profile.get("kv_capacity", "auto"),
+    }
+    weights = profile.get("weights") or s.get("weights")
+    if weights:
+        out["weights"] = str(weights)
+
+    # Respect explicit user hardware.vram_gb caps below physical VRAM; leave auto on real cards
+    # so Infernix's DXGI planner sizes itself without guessing desktop overhead.
+    vram_headroom = profile.get("vram_headroom_mib")
+    if vram_headroom is None:
+        vram_setting = (cfg.data.get("hardware", {}) or {}).get("vram_gb", "auto")
+        if vram_setting != "auto":
+            from harness.gpu import effective_vram_gb, vram_total_gb
+            detected = (
+                (hardware.vram_total / 1024**3)
+                if (hardware is not None and getattr(hardware, "vram_total", 0))
+                else vram_total_gb()
+            )
+            budget = effective_vram_gb(cfg)
+            if detected and budget and budget < detected - 0.5:
+                vram_headroom = int(round((detected - budget) * 1024)) + 1024
+    if vram_headroom is not None and int(vram_headroom) > 0:
+        out["vram_headroom_mib"] = int(vram_headroom)
+    return out
+
+
+def server_argv(cfg: Config, key: str, context: int, where: dict | None = None) -> list[str]:
     """Build the command line for infernix-serve.exe."""
     srv = cfg.data["server"]
     s = settings(cfg, key)
     profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
+    where = where if where is not None else placement(cfg, key)
     ctx = int(context)
     argv = [str(server_exe(cfg)), str(cfg.model_file(key))]
     ngram = ngram_volume_path(cfg, key)
@@ -127,13 +169,19 @@ def server_argv(cfg: Config, key: str, context: int) -> list[str]:
         "--max-context", str(ctx),
         "--default-max-tokens", str(ctx),
         "--max-concurrency", "1",
-        "--kv-dtype", str(profile.get("cache_type") or s.get("kv_dtype", "int8")),
+        "--kv-dtype", str(where.get("kv_dtype") or profile.get("cache_type") or s.get("kv_dtype", "int8")),
     ]
-    kv_cap = profile.get("kv_capacity")
+    kv_cap = where.get("kv_capacity", profile.get("kv_capacity"))
     if kv_cap == "exact":
         argv += ["--kv-capacity", str(ctx)]
     elif isinstance(kv_cap, int) and kv_cap > 0:
         argv += ["--kv-capacity", str(kv_cap)]
+    weights = where.get("weights") or profile.get("weights") or s.get("weights")
+    if weights:
+        argv += ["--weights", str(weights)]
+    vram_headroom = where.get("vram_headroom_mib")
+    if vram_headroom is not None and int(vram_headroom) > 0:
+        argv += ["--vram-headroom-mib", str(int(vram_headroom))]
     spec = s.get("spec")
     if spec:
         argv += ["--spec", str(spec)]
@@ -156,7 +204,10 @@ def server_argv(cfg: Config, key: str, context: int) -> list[str]:
     template = chat_template_path(cfg, key)
     if template is not None and template.is_file():
         argv += ["--chat-template", str(template)]
-    argv += ["--preserve-thinking", "--tolerant-tool-calls"]
+    argv += ["--preserve-thinking", "--tolerant-tool-calls", "on"]
+    reasoning_loop = profile.get("reasoning_loop") or s.get("reasoning_loop")
+    if reasoning_loop:
+        argv += ["--reasoning-loop", str(reasoning_loop)]
     if s.get("vision", True):
         argv.append("--vision")
     argv += [str(a) for a in profile.get("infernix_args", [])]
@@ -172,21 +223,16 @@ class PreparedLaunch:
     run: dict = field(default_factory=dict)
 
 
-def prepare(cfg: Config, key: str, context: int) -> PreparedLaunch:
+def prepare(cfg: Config, key: str, context: int, hardware=None) -> PreparedLaunch:
     """Validate runtime and model files and return the launch parameters for servermgmt."""
     problems = runtime_problems(cfg, key) + model_problems(cfg, key)
     if problems:
         raise RuntimeError(explain(cfg, key, problems))
-    profile = cfg.kv_cache_profiles(key).get(cfg.kv_cache_mode(key), {})
-    placement = {
-        "model": key,
-        "kv_dtype": str(profile.get("cache_type") or settings(cfg, key).get("kv_dtype", "int8")),
-        "kv_capacity": profile.get("kv_capacity", "auto"),
-    }
+    where = placement(cfg, key, hardware=hardware)
     return PreparedLaunch(
-        argv=server_argv(cfg, key, context),
+        argv=server_argv(cfg, key, context, where=where),
         cwd=program_dir(cfg),
-        placement=placement,
+        placement=where,
         run={"backend": "infernix"},
     )
 

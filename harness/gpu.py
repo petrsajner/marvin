@@ -192,7 +192,8 @@ def lower_memory_profiles(cfg, model_key=None):
     group = {name: profile for name, profile in profiles.items()
              if profile.get("cache_type", name) == precision
              and profile.get("gpu_class") == current.get("gpu_class")
-             and profile.get("ram_class") == current.get("ram_class")}
+             and profile.get("ram_class") == current.get("ram_class")
+             and profile.get("weights") == current.get("weights")}
     current_mtp = current.get("speculative") == "mtp"
     keep_mtp = current_mtp or key in cfg.data.get("_recovery_origin_mtp", ())
     ladder: list[str] = []

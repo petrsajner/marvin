@@ -70,13 +70,16 @@ class ReasoningLoopGuard:
         self.reason = ""
 
     @classmethod
-    def for_effort(cls, effort: str | None) -> ReasoningLoopGuard:
+    def for_effort(cls, effort: str | None, *, model: dict | None = None) -> ReasoningLoopGuard:
+        custom = ((model or {}).get("reasoning_loop_limits") or {}).get(effort or "")
         if effort == "low":
-            return cls(min_chars=4000, window=180, repeats=4,
-                       max_chars=9000, doubt_min_chars=4500, max_doubts=10)
+            defaults = {"min_chars": 4000, "window": 180, "repeats": 4,
+                        "max_chars": 9000, "doubt_min_chars": 4500, "max_doubts": 10}
+            return cls(**{**defaults, **(custom or {})})
         if effort in ("medium", "high"):
-            return cls(min_chars=6000, window=180, repeats=4,
-                       max_chars=26000, doubt_min_chars=12000, max_doubts=18)
+            defaults = {"min_chars": 6000, "window": 180, "repeats": 4,
+                        "max_chars": 26000, "doubt_min_chars": 12000, "max_doubts": 18}
+            return cls(**{**defaults, **(custom or {})})
         return cls()
 
     def feed(self, chunk: str) -> bool:
@@ -125,7 +128,7 @@ class ReasoningLoopGuard:
         return False
 
 
-REASONING_EFFORTS = ("xhigh", "high", "medium", "low")
+REASONING_EFFORTS = ("max", "xhigh", "high", "medium", "low")
 SENTENCE_END_RE = re.compile(r"[.!?…](?:[\"'»”\)\]]*)\s*$")
 
 
@@ -149,13 +152,13 @@ def resolve_reasoning_effort(cfg: Config, raw_effort: str | None = None,
                              *, work_mode: str | None = None) -> str | None:
     """Resolve the active reasoning effort for the model and work mode.
 
-    "auto" looks up the model's `auto_reasoning_by_mode` map (e.g. Qwen4 uses
-    `low` for Discussion/Writing and `high` for Research/Development/Computer),
-    falling back to `xhigh` for models without a per-mode map so existing
-    behavior stays unchanged."""
-    if not cfg.data.get("thinking", True):
-        return None
+    "auto" looks up the model's `auto_reasoning_by_mode` map (e.g. Qwen4 and
+    Mistral 5 Nano use `low` for Discussion/Writing and `high` for
+    Research/Development/Computer), falling back to `xhigh` for models without a
+    per-mode map so existing behavior stays unchanged."""
     model = cfg.model()
+    if not cfg.data.get("thinking", True):
+        return "low" if model.get("always_thinking") else None
     if not model.get("supports_reasoning_effort", True):
         return None
     effort = cfg.data.get("reasoning_effort") if raw_effort is None else raw_effort
@@ -164,34 +167,50 @@ def resolve_reasoning_effort(cfg: Config, raw_effort: str | None = None,
         by_mode = model.get("auto_reasoning_by_mode") or {}
         effort = by_mode.get(mode, "xhigh")
     allowed = tuple(model.get("reasoning_efforts") or REASONING_EFFORTS)
-    if effort == "high" and "high" not in allowed and "xhigh" in allowed:
+    if effort == "xhigh" and "xhigh" not in allowed and "max" in allowed:
+        effort = "max"
+    elif effort == "max" and "max" not in allowed and "xhigh" in allowed:
+        effort = "xhigh"
+    elif effort == "high" and "high" not in allowed and "xhigh" in allowed:
         effort = "xhigh"
     elif effort == "medium" and "medium" not in allowed and "high" in allowed:
         effort = "high"
     return effort if effort in allowed else None
 
 
-def _template_kwargs(cfg: Config) -> dict:
-    """Configure thinking and reasoning effort through chat-template parameters."""
-    if not cfg.data.get("thinking", True):
-        return {"chat_template_kwargs": {"enable_thinking": False}}
+def _template_kwargs(cfg: Config, *, thinking: bool | None = None) -> dict:
+    """Configure thinking and reasoning effort for the active model and backend."""
     model = cfg.model()
+    effective_thinking = cfg.data.get("thinking", True) if thinking is None else bool(thinking)
+    top_level = model.get("reasoning_effort_param") == "top_level"
+    if model.get("always_thinking"):
+        # Always-reasoning models (e.g. Mistral 5 on Infernix) reject enable_thinking=False
+        # and reasoning_effort="none"; map off and summarization requests to lowest effort.
+        effort = "low" if not effective_thinking else (resolve_reasoning_effort(cfg) or "low")
+        return {"reasoning_effort": effort} if top_level else {"chat_template_kwargs": {"reasoning_effort": effort}}
+    if not effective_thinking:
+        return {"chat_template_kwargs": {"enable_thinking": False}}
+    if thinking is True:
+        return {"chat_template_kwargs": {"enable_thinking": True}}
     if not model.get("supports_reasoning_effort", True):
         return {"chat_template_kwargs": {"enable_thinking": True}}
     effort = resolve_reasoning_effort(cfg)
     if effort:
-        return {"chat_template_kwargs": {"reasoning_effort": effort}}
+        return {"reasoning_effort": effort} if top_level else {"chat_template_kwargs": {"reasoning_effort": effort}}
     return {}
 
 
 class ThinkStreamParser:
-    """Stream parser separating reasoning from content across <think> tags."""
+    """Stream parser separating reasoning from content across <think> or [THINK] tags."""
+
+    _TAG_PAIRS = (("<think>", "</think>"), ("[THINK]", "[/THINK]"))
 
     def __init__(self, on_text: Callable[[str], None] | None = None,
                  on_reasoning: Callable[[str], None] | None = None) -> None:
         self.on_text = on_text
         self.on_reasoning = on_reasoning
         self.in_think = False
+        self._close_tag = "</think>"
         self.buffer = ""
 
     def feed(self, chunk: str) -> tuple[list[str], list[str]]:
@@ -202,36 +221,45 @@ class ThinkStreamParser:
 
         while self.buffer:
             if not self.in_think:
-                start_idx = self.buffer.find("<think>")
-                if start_idx != -1:
-                    before = self.buffer[:start_idx]
+                best_idx = -1
+                best_pair = None
+                for open_tag, close_tag in self._TAG_PAIRS:
+                    idx = self.buffer.find(open_tag)
+                    if idx != -1 and (best_idx == -1 or idx < best_idx):
+                        best_idx = idx
+                        best_pair = (open_tag, close_tag)
+                if best_pair is not None:
+                    open_tag, close_tag = best_pair
+                    before = self.buffer[:best_idx]
                     if before:
                         text_out.append(before)
                         if self.on_text:
                             self.on_text(before)
                     self.in_think = True
-                    self.buffer = self.buffer[start_idx + len("<think>"):].lstrip("\r\n")
+                    self._close_tag = close_tag
+                    self.buffer = self.buffer[best_idx + len(open_tag):].lstrip("\r\n")
                     continue
 
-                matched = False
-                for i in range(1, min(len("<think>"), len(self.buffer) + 1)):
-                    if "<think>".startswith(self.buffer[-i:]):
-                        safe = self.buffer[:-i]
-                        if safe:
-                            text_out.append(safe)
-                            if self.on_text:
-                                self.on_text(safe)
-                        self.buffer = self.buffer[-i:]
-                        matched = True
-                        break
-                if matched:
+                hold = 0
+                for open_tag, _ in self._TAG_PAIRS:
+                    for i in range(1, min(len(open_tag), len(self.buffer) + 1)):
+                        if open_tag.startswith(self.buffer[-i:]):
+                            hold = max(hold, i)
+                if hold:
+                    safe = self.buffer[:-hold]
+                    if safe:
+                        text_out.append(safe)
+                        if self.on_text:
+                            self.on_text(safe)
+                    self.buffer = self.buffer[-hold:]
                     break
                 text_out.append(self.buffer)
                 if self.on_text:
                     self.on_text(self.buffer)
                 self.buffer = ""
             else:
-                end_idx = self.buffer.find("</think>")
+                close_tag = self._close_tag
+                end_idx = self.buffer.find(close_tag)
                 if end_idx != -1:
                     thought = self.buffer[:end_idx]
                     if thought:
@@ -239,12 +267,12 @@ class ThinkStreamParser:
                         if self.on_reasoning:
                             self.on_reasoning(thought)
                     self.in_think = False
-                    self.buffer = self.buffer[end_idx + len("</think>"):].lstrip("\r\n")
+                    self.buffer = self.buffer[end_idx + len(close_tag):].lstrip("\r\n")
                     continue
 
                 matched = False
-                for i in range(1, min(len("</think>"), len(self.buffer) + 1)):
-                    if "</think>".startswith(self.buffer[-i:]):
+                for i in range(1, min(len(close_tag), len(self.buffer) + 1)):
+                    if close_tag.startswith(self.buffer[-i:]):
                         safe = self.buffer[:-i]
                         if safe:
                             reasoning_out.append(safe)
@@ -307,15 +335,17 @@ class LLMClient:
         """Stream a model response and return the assembled text and tool calls."""
         on_prompt_progress = on_prompt_progress or getattr(self, "on_prompt_progress", None)
         s = dict(sampling or self.cfg.sampling(thinking))
-        extra_body = _template_kwargs(self.cfg)
+        extra_body = _template_kwargs(self.cfg, thinking=thinking)
         if on_prompt_progress:
             extra_body["return_progress"] = True
-        if thinking is not None:
-            extra_body["chat_template_kwargs"] = {"enable_thinking": bool(thinking)}
         if "top_k" in s:
-            extra_body["top_k"] = s.pop("top_k")
+            top_k = s.pop("top_k")
+            if top_k is not None:
+                extra_body["top_k"] = top_k
         if "min_p" in s:  # Pass min_p through extra_body for llama-server; it is not an SDK parameter
-            extra_body["min_p"] = s.pop("min_p")
+            min_p = s.pop("min_p")
+            if min_p is not None:
+                extra_body["min_p"] = min_p
         params: dict[str, Any] = {
             "model": self.model_name,
             "messages": messages,
@@ -336,8 +366,13 @@ class LLMClient:
         stop_started = None
         generation_started = False
         parser = ThinkStreamParser(on_text=on_text, on_reasoning=on_reasoning)
-        effective_effort = None if thinking is False else resolve_reasoning_effort(self.cfg)
-        reasoning_guard = ReasoningLoopGuard.for_effort(effective_effort)
+        model_spec = self.cfg.model()
+        effective_effort = (
+            ("low" if model_spec.get("always_thinking") else None)
+            if thinking is False
+            else resolve_reasoning_effort(self.cfg)
+        )
+        reasoning_guard = ReasoningLoopGuard.for_effort(effective_effort, model=model_spec)
         if should_stop and should_stop():
             res.stopped = True
             return res
@@ -523,21 +558,21 @@ class LLMClient:
 
         thinking=None follows configuration; False explicitly disables thinking for operations such as summarization."""
         s = dict(sampling or self.cfg.sampling(thinking))
-        extra_body: dict[str, Any] = {}
+        extra_body: dict[str, Any] = _template_kwargs(self.cfg, thinking=thinking)
         if "top_k" in s:
-            extra_body["top_k"] = s.pop("top_k")
+            top_k = s.pop("top_k")
+            if top_k is not None:
+                extra_body["top_k"] = top_k
         if "min_p" in s:  # Pass min_p through extra_body for llama-server; it is not an SDK parameter
-            extra_body["min_p"] = s.pop("min_p")
-        if thinking is not None:
-            extra_body["chat_template_kwargs"] = {"enable_thinking": bool(thinking)}
+            min_p = s.pop("min_p")
+            if min_p is not None:
+                extra_body["min_p"] = min_p
         params: dict[str, Any] = {
             "model": self.model_name,
             "messages": messages,
             **_backend_fields(self.cfg),
             **s,
         }
-        if thinking is None:
-            extra_body.update(_template_kwargs(self.cfg))
         if tools:
             params["tools"] = tools
         if extra_body:
@@ -546,12 +581,14 @@ class LLMClient:
         msg = resp.choices[0].message
         raw_content = msg.content or ""
         r = getattr(msg, "reasoning_content", None) or getattr(msg, "reasoning", None) or ""
-        think_match = re.search(r"<think>(.*?)</think>", raw_content, re.DOTALL)
-        if think_match:
-            extracted_thought = think_match.group(1).strip()
-            if not r:
-                r = extracted_thought
-            raw_content = re.sub(r"<think>.*?</think>", "", raw_content, flags=re.DOTALL).lstrip("\r\n")
+        for think_re in (r"<think>(.*?)</think>", r"\[THINK\](.*?)\[/THINK\]"):
+            think_match = re.search(think_re, raw_content, re.DOTALL)
+            if think_match:
+                extracted_thought = think_match.group(1).strip()
+                if not r:
+                    r = extracted_thought
+                raw_content = re.sub(think_re, "", raw_content, flags=re.DOTALL).lstrip("\r\n")
+                break
         res = AssistantResult(content=raw_content, reasoning=r)
         for tc in msg.tool_calls or []:
             res.tool_calls.append({

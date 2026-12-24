@@ -133,6 +133,9 @@ def _model_touch_fingerprint(cfg: Config, model_key: str) -> str:
         engine_ver = str((model.get("strata") or {}).get("version") or "")
     elif backend == "infernix":
         engine_ver = str((model.get("infernix") or {}).get("version") or "")
+        if not engine_ver:
+            from harness import infernix_runtime
+            engine_ver = str(infernix_runtime.installed_record(cfg).get("version") or infernix_runtime.VERSION)
     elif backend == "seppia":
         engine_ver = str((model.get("seppia") or {}).get("version") or "")
     else:
@@ -188,14 +191,20 @@ def touch_check_model(cfg: Config, model_key: str, *, proc: subprocess.Popen | N
     if isinstance(existing, dict) and existing.get("fingerprint") == fp:
         return True
 
+    model = cfg.model(model_key)
     payload: dict = {
         "model": "local-model",
         "messages": [{"role": "user", "content": "Reply with one word: OK"}],
         "temperature": 0.0,
-        "max_tokens": 32,
+        "max_tokens": 256 if model.get("always_thinking") else 32,
         "stream": False,
     }
-    if _backend_of(cfg, model_key) in ("llama", "seppia"):
+    if model.get("always_thinking"):
+        if model.get("reasoning_effort_param") == "top_level":
+            payload["reasoning_effort"] = "low"
+        else:
+            payload["chat_template_kwargs"] = {"reasoning_effort": "low"}
+    elif _backend_of(cfg, model_key) in ("llama", "seppia"):
         payload["chat_template_kwargs"] = {"enable_thinking": False}
     try:
         resp = requests.post(f"{cfg.base_url}/v1/chat/completions", json=payload, timeout=timeout)
@@ -549,7 +558,8 @@ def _start_strata(cfg: Config, model_key: str, ctx: int, *, cancelled=None, on_p
 
 def _start_infernix(cfg: Config, model_key: str, ctx: int, *, cancelled=None, on_phase=None) -> int:
     from harness import infernix_backend
-    prepared = infernix_backend.prepare(cfg, model_key, ctx)
+    from harness.hardware import detect_hardware
+    prepared = infernix_backend.prepare(cfg, model_key, ctx, hardware=detect_hardware(fresh=True))
     if cancelled and cancelled():
         return 1
     cfg.data["_active_placement"] = prepared.placement

@@ -683,7 +683,7 @@ class ApplicationService:
             files = [self.store.file(key) for key in (attachments or [])]
             if any(not f or f["session_id"] != session_id for f in files):
                 raise ValueError("Attachment does not belong to this conversation")
-            if any(Path(f["path"]).suffix.lower() in IMG_MIMES for f in files) and not cfg.mmproj_file():
+            if any(Path(f["path"]).suffix.lower() in IMG_MIMES for f in files) and not cfg.has_vision():
                 raise ValueError("Selected model has no vision. Choose a vision-capable model; attachments remain in the draft.")
             if kind == "message" and not text.strip() and not files:
                 raise ValueError("Message is empty")

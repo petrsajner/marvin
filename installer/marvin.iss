@@ -113,7 +113,6 @@ Source: "..\build\full-payload-{#MyAppVersion}\python\*"; DestDir: "{app}\runtim
 Source: "..\build\full-payload-{#MyAppVersion}\packages\*"; DestDir: "{app}\runtime\python-packages"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\llama\*"; DestDir: "{app}\runtime\llama"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\seppia\*"; DestDir: "{app}\runtime\seppia"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\build\full-payload-{#MyAppVersion}\strata-offline\*"; DestDir: "{app}\runtime\strata-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\infernix-offline\*"; DestDir: "{app}\runtime\infernix-offline"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\build\full-payload-{#MyAppVersion}\manifest.json"; DestDir: "{app}\runtime"; DestName: "full-manifest.json"; Flags: ignoreversion
 #endif
@@ -173,13 +172,13 @@ var
   ModelList: TNewCheckListBox;
   // Populated in FillModelTable because Pascal Script does not support typed constants;
   // mirrors config.yaml (min_vram_gb is the smallest model profile)
-  ModelKeys: array[0..10] of String;
-  ModelNames: array[0..10] of String;
-  ModelMinVram: array[0..10] of Double;
-  ModelBlackwell: array[0..10] of Boolean;
-  ModelAmpere: array[0..10] of Boolean;
-  ModelRowKeys: array[0..10] of String;
-  ModelFiles: array[0..10] of String;
+  ModelKeys: array[0..8] of String;
+  ModelNames: array[0..8] of String;
+  ModelMinVram: array[0..8] of Double;
+  ModelBlackwell: array[0..8] of Boolean;
+  ModelAmpere: array[0..8] of Boolean;
+  ModelRowKeys: array[0..8] of String;
+  ModelFiles: array[0..8] of String;
 
 procedure FillModelTable;
 begin
@@ -190,10 +189,8 @@ begin
   ModelKeys[4] := 'q5';
   ModelKeys[5] := 'qwen4_iq4';
   ModelKeys[6] := 'qwen4_q5';
-  ModelKeys[7] := 'flash_next_strata';
-  ModelKeys[8] := 'flash_next_strata_iq2';
-  ModelKeys[9] := 'qwen27b_infernix';
-  ModelKeys[10] := 'flash_next_infernix';
+  ModelKeys[7] := 'qwen27b_infernix';
+  ModelKeys[8] := 'mistral5_infernix';
   ModelNames[0] := 'Qwen3.8-27B Q2_K_XL  (9.8 GB)  -  12/16 GB GPUs, cleaner Czech/prose';
   ModelNames[1] := 'Bonsai 2.5 27B Ternary  (8.6 GB)  -  12/16 GB GPUs, 2x context & fast coding, optional';
   ModelNames[2] := 'Qwen3.8-27B IQ3_S  (12.0 GB)  -  16/24 GB GPUs, Q8 64k/48k on 16 GB';
@@ -201,10 +198,8 @@ begin
   ModelNames[4] := 'Qwen3.8-27B Q5_K_M  (19.8 GB)  -  24 GB+ GPUs';
   ModelNames[5] := 'Qwen4-35B-A3B UD-IQ4_XS  (32.9 GB)  -  12 GB+ RTX 30/40/50, fast MoE + DFlash2, optional';
   ModelNames[6] := 'Qwen4-35B-A3B UD-Q5_K_M  (43.3 GB)  -  24 GB+ RTX 30/40/50, top quality 256k MoE + DFlash2, optional';
-  ModelNames[7] := 'Qwen3.8-Flash-Next IQ3_S  (84.5 GB)  -  12 GB+ GPU & 32 GB+ RAM, optional';
-  ModelNames[8] := 'Qwen3.8-Flash-Next IQ2_XS  (69 GB)  -  faster on 48/32 GB RAM, optional';
-  ModelNames[9] := 'Qwen3.8-27B NVFP4 · Infernix  (22.2 GB)  -  24 GB+ RTX 50-series, optional';
-  ModelNames[10] := 'Qwen3.8-Flash-Next IQ3_S · Infernix  (85.9 GB)  -  12 GB+ RTX 50-series, optional';
+  ModelNames[7] := 'Qwen3.8-27B NVFP4 · Infernix  (22.2 GB)  -  24 GB+ RTX 50-series, optional';
+  ModelNames[8] := 'Mistral 5 Nano 95B-A7B · Infernix  (58.6 GB)  -  24/32 GB+ RTX 50-series & 64 GB RAM, optional';
   ModelMinVram[0] := 11.0;
   ModelMinVram[1] := 11.0;
   ModelMinVram[2] := 15.0;
@@ -212,10 +207,8 @@ begin
   ModelMinVram[4] := 23.0;
   ModelMinVram[5] := 11.0;
   ModelMinVram[6] := 23.0;
-  ModelMinVram[7] := 11.0;
-  ModelMinVram[8] := 11.0;
-  ModelMinVram[9] := 23.0;
-  ModelMinVram[10] := 11.0;
+  ModelMinVram[7] := 23.0;
+  ModelMinVram[8] := 23.0;
   ModelBlackwell[0] := False;
   ModelBlackwell[1] := False;
   ModelBlackwell[2] := False;
@@ -223,10 +216,8 @@ begin
   ModelBlackwell[4] := False;
   ModelBlackwell[5] := False;
   ModelBlackwell[6] := False;
-  ModelBlackwell[7] := False;
-  ModelBlackwell[8] := False;
-  ModelBlackwell[9] := True;
-  ModelBlackwell[10] := True;
+  ModelBlackwell[7] := True;
+  ModelBlackwell[8] := True;
   ModelAmpere[0] := False;
   ModelAmpere[1] := False;
   ModelAmpere[2] := False;
@@ -236,8 +227,6 @@ begin
   ModelAmpere[6] := True;
   ModelAmpere[7] := False;
   ModelAmpere[8] := False;
-  ModelAmpere[9] := False;
-  ModelAmpere[10] := False;
   ModelFiles[0] := 'Qwen3.8-27B-UD-Q2_K_XL.gguf';
   ModelFiles[1] := 'Bonsai-2.5-27B\.marvin-verified.json';
   ModelFiles[2] := 'Qwen3.8-27B-UD-IQ3_S.gguf';
@@ -245,12 +234,9 @@ begin
   ModelFiles[4] := 'Qwen3.8-27B-UD-Q5_K_M.gguf';
   ModelFiles[5] := 'Qwen4-35B-A3B\.marvin-verified-iq4_xs.json';
   ModelFiles[6] := 'Qwen4-35B-A3B\.marvin-verified-q5_k_m.json';
-  // Flash-Next's receipts in the default paths.strata_data_dir (runtime\models\strata).
-  ModelFiles[7] := 'strata\models\.marvin-verified.json';
-  ModelFiles[8] := 'strata\models\.marvin-verified-iq2_xs.json';
   // Infernix receipts in paths.infernix_models_dir (runtime\models\infernix).
-  ModelFiles[9] := 'infernix\qwen3.8-27b-nvfp4\.marvin-verified.json';
-  ModelFiles[10] := 'infernix\flash-next-iq3_s\.marvin-verified.json';
+  ModelFiles[7] := 'infernix\qwen3.8-27b-nvfp4\.marvin-verified.json';
+  ModelFiles[8] := 'infernix\mistral-5-nano\.marvin-verified.json';
 end;
 
 function DetectVRAM: Double;
@@ -301,7 +287,7 @@ begin
   IsBlackwell := CapMajor >= 12;
   ModelsDir := AppDir + '\runtime\models';
   HasAnyModel := False;
-  for I := 0 to 10 do
+  for I := 0 to 8 do
     if FileExists(ModelsDir + '\' + ModelFiles[I]) then HasAnyModel := True;
   // Recreate TNewCheckListBox on refresh because individual items cannot be removed
   if ModelList <> nil then
@@ -310,11 +296,11 @@ begin
   ModelList.SetBounds(ScaleX(0), ScaleY(0), ModelPage.SurfaceWidth, ScaleY(235));
   ModelList.Parent := ModelPage.Surface;
   ModelList.ShowLines := False;
-  for I := 0 to 10 do
+  for I := 0 to 8 do
   begin
     Fits := (Vram <= 0) or (ModelMinVram[I] <= Vram);
     // Q2 and Bonsai 2.5 are automatic on 12 GB fresh installs and optional on 16 GB+;
-    // Qwen4-35B-A3B, Flash-Next, and Infernix are always optional.
+    // Qwen4-35B-A3B and Infernix models are always optional.
     IsOptional := (I >= 5) or (((I = 0) or (I = 1)) and ((Vram <= 0) or (Vram >= 15.0)));
     if ModelBlackwell[I] and (not IsBlackwell) then
     begin

@@ -81,7 +81,7 @@ class ViewDocumentPageTool(Tool):
     required = ["path"]
 
     def run(self, ctx, path, page=1):
-        if not ctx.cfg.mmproj_file():
+        if not ctx.cfg.has_vision():
             return "This model has no vision capability. Switch to a vision-capable model to inspect PDF images."
         import pypdfium2 as pdfium
         document = pdfium.PdfDocument(ctx.resolve(path))

@@ -78,25 +78,11 @@ print('PRIVATE_PYTHON_API_OK')
         ver = subprocess.run([str(llama), "--version"], cwd=llama.parent, env=env,
                              capture_output=True, text=True, check=True)
         sys.path.insert(0, str(ROOT))
-        from harness import infernix_runtime, runtime_update, seppia_runtime, strata_runtime
+        from harness import infernix_runtime, runtime_update, seppia_runtime
         assert runtime_update.runtime_build(llama) == runtime_update.BUILD, (
             f"Expected llama.cpp build {runtime_update.BUILD}, got: {ver.stdout} {ver.stderr}"
         )
-        # Verify preinstalled Seppia and offline engine bundles for Strata and Infernix.
-        strata_dir = payload / "strata-offline"
-        assert strata_runtime._bundled_engine_dir(strata_dir) == strata_dir / "engine", (
-            "missing or corrupt deduplicated Strata engine bundle"
-        )
-        assert not (strata_dir / "engine" / "cublasLt64_13.dll").exists(), (
-            "bundled Strata engine must share cublasLt64_13.dll with llama"
-        )
-        assert (strata_dir / strata_runtime.SOURCE["name"]).is_file(), "missing bundled Strata source"
-        assert any((strata_dir / "wheels").glob("*.whl")), "missing bundled Strata wheels"
-        strata_env = dict(env)
-        strata_env["PATH"] = f"{llama.parent}{os.pathsep}{env['PATH']}"
-        subprocess.run([str(strata_dir / "engine" / "strata.exe"), "--help"],
-                       cwd=str(strata_dir / "engine"), env=strata_env,
-                       capture_output=True, text=True, check=True)
+        # Verify preinstalled Seppia and offline Infernix archive.
         seppia_dir = payload / "seppia"
         assert (seppia_dir / "seppia.exe").is_file(), f"missing bundled Seppia binary: {seppia_dir}"
         assert not (seppia_dir / "cublasLt64_13.dll").exists(), "bundled Seppia must share cublasLt64_13.dll with llama"
@@ -113,7 +99,6 @@ print('PRIVATE_PYTHON_API_OK')
                   "conflicting_python_environment_ignored": True, "locked_dependencies": True,
                   "llama_dll_load": True, "llama_build": runtime_update.BUILD,
                   "seppia_dll_load": True, "seppia_version": seppia_runtime.VERSION,
-                  "strata_offline": strata_runtime.VERSION,
                   "infernix_offline": infernix_runtime.VERSION,
                   "fresh_api": True, "offline_backup_untouched": True}
         (ROOT / "runtime/full-runtime-check.json").write_text(json.dumps(result, indent=2))

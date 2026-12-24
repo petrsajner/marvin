@@ -24,7 +24,7 @@ from tests import test_workspace as helpers
 
 GIB = 1024**3
 M27 = "qwen27b_infernix"
-MFN = "flash_next_infernix"
+MM5 = "mistral5_infernix"
 
 BLACKWELL_32 = Hardware(
     "Intel64", 20, 20, tuple(range(8)), tuple(range(20)),
@@ -67,9 +67,7 @@ class InfernixInstallation:
             infernix_backend.server_exe(self.cfg),
             infernix_backend.chat_template_path(self.cfg, M27),
             self.cfg.model_file(M27),
-            self.cfg.model_file(MFN),
-            infernix_backend.ngram_volume_path(self.cfg, MFN),
-            infernix_backend.draft_model_path(self.cfg, MFN),
+            self.cfg.model_file(MM5),
         ]
         for path in files:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,13 +97,13 @@ class BlackwellHardwareTests(unittest.TestCase):
 
     def test_model_availability_gates_infernix_by_blackwell_and_driver(self):
         self.assertEqual(gpu.model_availability(self.cfg, "q5", hardware=ADA_24), (True, None))
-        self.assertEqual(gpu.model_availability(self.cfg, "flash_next_strata", hardware=AMPERE_12), (True, None))
+        self.assertEqual(gpu.model_availability(self.cfg, "qwen4_q5", hardware=AMPERE_12), (True, None))
         self.assertEqual(
             gpu.model_availability(self.cfg, M27, hardware=ADA_24),
             (False, "Requires NVIDIA RTX 50-series (Blackwell)"),
         )
         self.assertEqual(
-            gpu.model_availability(self.cfg, MFN, hardware=AMPERE_12),
+            gpu.model_availability(self.cfg, MM5, hardware=AMPERE_12),
             (False, "Requires NVIDIA RTX 50-series (Blackwell)"),
         )
         self.assertEqual(
@@ -113,27 +111,39 @@ class BlackwellHardwareTests(unittest.TestCase):
             (False, "Requires NVIDIA driver 580 or newer"),
         )
         self.assertEqual(gpu.model_availability(self.cfg, M27, hardware=BLACKWELL_32), (True, None))
-        self.assertEqual(gpu.model_availability(self.cfg, MFN, hardware=BLACKWELL_32), (True, None))
+        self.assertEqual(gpu.model_availability(self.cfg, MM5, hardware=BLACKWELL_32), (True, None))
 
     def test_best_fit_and_download_keys_never_select_unavailable_or_optional_infernix(self):
         with patch.object(hardware, "detect_hardware", return_value=ADA_24):
             self.assertFalse(gpu.fits(self.cfg, M27, "int8_64k_g24", 24.0))
             self.assertEqual(gpu.best_fit(self.cfg, 24.0), ("q5", "q8_0_96k"))
             self.assertNotIn(M27, gpu.download_keys(self.cfg, 24.0))
-            self.assertNotIn(MFN, gpu.download_keys(self.cfg, 24.0))
-        with patch.object(hardware, "detect_hardware", return_value=BLACKWELL_32):
+            self.assertNotIn(MM5, gpu.download_keys(self.cfg, 24.0))
+        with patch.object(hardware, "detect_hardware", return_value=BLACKWELL_32), \
+             patch.object(gpu, "installed_ram_gib", return_value=63.7):
             self.assertTrue(gpu.fits(self.cfg, M27, "int8_256k", 32.0))
+            self.assertTrue(gpu.fits(self.cfg, MM5, "int8_256k_g32", 32.0))
+            self.assertTrue(gpu.fits(self.cfg, MM5, "int8_256k_g24", 24.0))
             self.assertEqual(gpu.best_fit(self.cfg, 32.0), ("q5", "q8_0"))
             self.assertNotIn(M27, gpu.download_keys(self.cfg, 32.0))
-            self.assertNotIn(MFN, gpu.download_keys(self.cfg, 32.0))
+            self.assertNotIn(MM5, gpu.download_keys(self.cfg, 32.0))
+        # Mistral 5 Nano requires 64 GB RAM; 32 GB machines see no profiles for it.
+        with patch.object(hardware, "detect_hardware", return_value=BLACKWELL_32), \
+             patch.object(gpu, "installed_ram_gib", return_value=31.7):
+            self.assertEqual(gpu.offered_profiles(self.cfg, MM5, 32.0), {})
+            self.assertEqual(gpu.offered_profiles(self.cfg, MM5, 24.0), {})
 
     def test_recovery_ladder_keeps_precision_and_shrinks_context(self):
         self.cfg.set_kv_cache_mode(M27, "int8_256k")
         self.assertEqual(gpu.lower_memory_profiles(self.cfg, M27), ["int8_192k", "int8_128k"])
         self.cfg.set_kv_cache_mode(M27, "nvfp4_128k_g24")
         self.assertEqual(gpu.lower_memory_profiles(self.cfg, M27), ["nvfp4_64k_g24"])
-        self.cfg.set_kv_cache_mode(MFN, "int8_256k_g32")
-        self.assertEqual(gpu.lower_memory_profiles(self.cfg, MFN), ["int8_128k_g32"])
+        self.cfg.set_kv_cache_mode(MM5, "int8_256k_g32")
+        self.assertEqual(gpu.lower_memory_profiles(self.cfg, MM5), ["int8_128k_g32"])
+        self.cfg.set_kv_cache_mode(MM5, "exact_int8_256k_g32")
+        self.assertEqual(gpu.lower_memory_profiles(self.cfg, MM5), ["exact_int8_128k_g32"])
+        self.cfg.set_kv_cache_mode(MM5, "int8_256k_g24")
+        self.assertEqual(gpu.lower_memory_profiles(self.cfg, MM5), ["int8_128k_g24"])
 
 
 class WebUiGreyedOutTests(unittest.TestCase):
@@ -156,8 +166,8 @@ class WebUiGreyedOutTests(unittest.TestCase):
             client = TestClient(create_app(self.cfg, service=self.app))
             models = {m["id"]: m for m in client.get("/api/state").json()["models"]}
             self.assertIn(M27, models, "Infernix 27B stays visible as a disabled option on non-Blackwell GPUs")
-            self.assertIn(MFN, models, "Infernix Flash-Next stays visible as a disabled option on non-Blackwell GPUs")
-            for key in (M27, MFN):
+            self.assertIn(MM5, models, "Mistral 5 Nano stays visible as a disabled option on non-Blackwell GPUs")
+            for key in (M27, MM5):
                 self.assertFalse(models[key]["available"])
                 self.assertEqual(models[key]["unavailable_reason"], "Requires NVIDIA RTX 50-series (Blackwell)")
                 self.assertEqual(models[key]["profiles"], [])
@@ -171,19 +181,21 @@ class WebUiGreyedOutTests(unittest.TestCase):
 
     def test_blackwell_gpu_enables_infernix_models_with_profiles(self):
         with patch.object(hardware, "detect_hardware", return_value=BLACKWELL_32), \
-             patch.object(gpu, "vram_total_gb", return_value=32.0):
+             patch.object(gpu, "vram_total_gb", return_value=32.0), \
+             patch.object(gpu, "installed_ram_gib", return_value=63.7):
             client = TestClient(create_app(self.cfg, service=self.app))
             models = {m["id"]: m for m in client.get("/api/state").json()["models"]}
-            for key in (M27, MFN):
+            for key in (M27, MM5):
                 self.assertTrue(models[key]["available"])
                 self.assertIsNone(models[key]["unavailable_reason"])
                 self.assertGreaterEqual(len(models[key]["profiles"]), 2)
+                self.assertTrue(models[key]["vision"])
             self.assertEqual(models[M27]["speculative_builtin"], "DFlash2 + n-gram")
-            self.assertEqual(models[MFN]["speculative_builtin"], "DFlash2")
-            self.assertEqual(models["flash_next_strata"]["speculative_builtin"], "DFlash2")
+            self.assertEqual(models[MM5]["speculative_builtin"], "MTP")
+            self.assertTrue(models[MM5]["uses_system_ram"])
             self.assertIsNone(models["q5"]["speculative_builtin"])
 
-    def test_runtime_reports_speculative_label_for_infernix_and_strata(self):
+    def test_runtime_reports_speculative_label_for_infernix_models(self):
         with patch.object(servermgmt, "server_state", return_value="running"), \
              patch.object(servermgmt, "vram_value", return_value="28.0 / 32.0 GB"):
             client = TestClient(create_app(self.cfg, service=self.app))
@@ -192,10 +204,10 @@ class WebUiGreyedOutTests(unittest.TestCase):
                 self.assertTrue(prof["speculative"])
                 self.assertEqual(prof["speculative_label"], "DFlash2 + n-gram")
             client = TestClient(create_app(self.cfg, service=self.app))
-            with patch.object(servermgmt, "running_model", return_value=MFN):
+            with patch.object(servermgmt, "running_model", return_value=MM5):
                 prof = client.get("/api/runtime").json()["profile"]
                 self.assertTrue(prof["speculative"])
-                self.assertEqual(prof["speculative_label"], "DFlash2")
+                self.assertEqual(prof["speculative_label"], "MTP")
 
 
 class InfernixBackendTests(unittest.TestCase):
@@ -225,27 +237,106 @@ class InfernixBackendTests(unittest.TestCase):
         self.assertEqual(argv[argv.index("--host-context-mib") + 1], "4096")
         self.assertIn("--chat-template", argv)
         self.assertIn("--preserve-thinking", argv)
-        self.assertIn("--tolerant-tool-calls", argv)
+        self.assertEqual(argv[argv.index("--tolerant-tool-calls") + 1], "on")
         self.assertIn("--vision", argv)
         self.assertNotIn("--ngram-volume", argv)
 
-    def test_flash_next_server_argv_includes_ngram_drafter_and_exclusive_layout(self):
-        argv = infernix_backend.server_argv(self.cfg, MFN, 262144)
-        self.assertEqual(argv[argv.index("--ngram-volume") + 1], str(infernix_backend.ngram_volume_path(self.cfg, MFN)))
-        self.assertEqual(argv[argv.index("--draft-model") + 1], str(infernix_backend.draft_model_path(self.cfg, MFN)))
+    def test_mistral5_server_argv_weights_reasoning_loop_and_vram_cap(self):
+        argv = infernix_backend.server_argv(self.cfg, MM5, 262144)
+        self.assertEqual(argv[argv.index("--weights") + 1], "dense8")
+        self.assertEqual(argv[argv.index("--spec") + 1], "auto")
         self.assertEqual(argv[argv.index("--expert-ram-layout") + 1], "exclusive")
         self.assertEqual(argv[argv.index("--host-context-mib") + 1], "2048")
+        self.assertEqual(argv[argv.index("--tolerant-tool-calls") + 1], "on")
+        self.assertEqual(argv[argv.index("--reasoning-loop") + 1], "conclude")
+        self.assertIn("--vision", argv)
+        self.assertNotIn("--chat-template", argv)
         self.assertNotIn("--kv-capacity", argv)
-        self.assertNotIn("--embedding-host", argv)
+        self.assertNotIn("--ngram-volume", argv)
+        self.assertNotIn("--draft-model", argv)
+        self.assertNotIn("--vram-headroom-mib", argv)
+
+        # Selecting the exact BF16 dense profile switches --weights without changing files.
+        self.cfg.set_kv_cache_mode(MM5, "exact_int8_256k_g32")
+        argv_exact = infernix_backend.server_argv(self.cfg, MM5, 262144)
+        self.assertEqual(argv_exact[argv_exact.index("--weights") + 1], "exact")
+
+        # Explicit 24 GB VRAM cap on a 32 GB card passes --vram-headroom-mib.
+        self.cfg.set_kv_cache_mode(MM5, "int8_256k_g24")
+        self.cfg.data["hardware"]["vram_gb"] = 24
+        with patch.object(gpu, "vram_total_gb", return_value=31.84):
+            prepared = infernix_backend.prepare(self.cfg, MM5, 262144, hardware=BLACKWELL_32)
+        self.assertIn("--vram-headroom-mib", prepared.argv)
+        headroom = int(prepared.argv[prepared.argv.index("--vram-headroom-mib") + 1])
+        self.assertGreaterEqual(headroom, 8500)
+        self.assertLessEqual(headroom, 9500)
+
+    def test_mistral5_always_thinking_sampling_vision_and_touch_check(self):
+        from harness.llm import ReasoningLoopGuard, ThinkStreamParser, _template_kwargs, resolve_reasoning_effort
+
+        self.cfg.data["default_model"] = MM5
+        self.assertTrue(self.cfg.has_vision(MM5))
+        self.assertTrue(self.cfg.has_vision(M27))
+        # Sampling drops Qwen's top_k=20 while keeping Mistral's min_p=0.005.
+        samp = self.cfg.sampling(thinking=True)
+        self.assertNotIn("top_k", samp)
+        self.assertEqual(samp["temperature"], 1.0)
+        self.assertEqual(samp["top_p"], 1.0)
+        self.assertEqual(samp["min_p"], 0.005)
+
+        # Effort mapping: auto by mode, xhigh -> max, medium -> high, off/thinking=False -> low (top-level).
+        self.cfg.data["thinking"] = True
+        self.cfg.data["reasoning_effort"] = "auto"
+        self.cfg.data["work_mode"] = "discussion"
+        self.assertEqual(_template_kwargs(self.cfg), {"reasoning_effort": "low"})
+        self.cfg.data["work_mode"] = "development"
+        self.assertEqual(_template_kwargs(self.cfg), {"reasoning_effort": "high"})
+        self.cfg.data["reasoning_effort"] = "xhigh"
+        self.assertEqual(_template_kwargs(self.cfg), {"reasoning_effort": "max"})
+        self.cfg.data["reasoning_effort"] = "medium"
+        self.assertEqual(_template_kwargs(self.cfg), {"reasoning_effort": "high"})
+        self.cfg.data["thinking"] = False
+        self.assertEqual(resolve_reasoning_effort(self.cfg), "low")
+        self.assertEqual(_template_kwargs(self.cfg), {"reasoning_effort": "low"})
+        # Summarization / thinking=False override never emits enable_thinking=False.
+        self.assertEqual(_template_kwargs(self.cfg, thinking=False), {"reasoning_effort": "low"})
+
+        # Per-model loop guard raises low-effort ceiling above 9000 chars.
+        guard = ReasoningLoopGuard.for_effort("low", model=self.cfg.model(MM5))
+        self.assertEqual(guard.max_chars, 32000)
+
+        # ThinkStreamParser supports [THINK]...[/THINK] fallback tags.
+        parser = ThinkStreamParser()
+        t1, r1 = parser.feed("[THINK]plan")
+        t2, r2 = parser.feed("ning[/THINK]Answer")
+        t3, r3 = parser.flush()
+        self.assertEqual("".join(r1 + r2 + r3), "planning")
+        self.assertEqual("".join(t1 + t2 + t3), "Answer")
+
+        # Touch-check sends top-level reasoning_effort="low" and max_tokens=256 (never enable_thinking=False).
+        posted = []
+        def fake_post(url, json=None, timeout=None):
+            posted.append(json)
+            return SimpleNamespace(
+                status_code=200,
+                json=lambda: {"choices": [{"message": {"content": "OK", "reasoning_content": "ok"}}]},
+                text="",
+            )
+        with patch("requests.post", side_effect=fake_post):
+            self.assertTrue(servermgmt.touch_check_model(self.cfg, MM5))
+        self.assertEqual(len(posted), 1)
+        self.assertEqual(posted[0].get("reasoning_effort"), "low")
+        self.assertEqual(posted[0].get("max_tokens"), 256)
+        self.assertNotIn("chat_template_kwargs", posted[0])
 
     def test_missing_files_are_named_by_prepare(self):
         infernix_backend.server_exe(self.cfg).unlink()
-        infernix_backend.draft_model_path(self.cfg, MFN).unlink()
+        self.cfg.model_file(MM5).unlink()
         with self.assertRaises(RuntimeError) as raised:
-            infernix_backend.prepare(self.cfg, MFN, 262144)
+            infernix_backend.prepare(self.cfg, MM5, 262144)
         message = str(raised.exception)
         self.assertIn("the Infernix server", message)
-        self.assertIn("the DFlash2 drafter", message)
+        self.assertIn("the model weights", message)
 
     def test_monitor_probe_distinguishes_active_and_background_requests(self):
         def fake_get(payload, status=200):
@@ -356,8 +447,8 @@ class InfernixRuntimeTests(unittest.TestCase):
         self.cfg = Config(copy.deepcopy(load_config().data), self.root)
         exe_name = "infernix-serve.exe" if infernix_backend.WINDOWS else "infernix-serve"
         self.archive_bytes = zip_bytes({
-            f"infernix-2026.11.20-windows-x64/{exe_name}": b"binary",
-            "infernix-2026.11.20-windows-x64/chat_templates/qwen3_8.jinja": b"template",
+            f"infernix-{infernix_runtime.VERSION}-windows-x64/{exe_name}": b"binary",
+            f"infernix-{infernix_runtime.VERSION}-windows-x64/chat_templates/qwen3_8.jinja": b"template",
         })
         self.spec = {
             **infernix_runtime.ENGINE,
@@ -407,14 +498,19 @@ class InfernixRuntimeTests(unittest.TestCase):
         self.assertFalse((self.root / "escaped.dll").exists())
         self.assertFalse((stage / "ok.dll").exists())
 
-    def test_prepare_model_fetches_flash_next_dflash2_companion(self):
+    def test_prepare_model_skips_companion_for_mistral5_and_fetches_when_configured(self):
         calls = []
         with patch("harness.model_files.model_ready", return_value=False), \
              patch("harness.model_files.download_pinned_model", side_effect=lambda root, spec, **kw: calls.append((root, spec))):
-            infernix_runtime.prepare_model(self.cfg, MFN, progress=lambda *_: None)
+            # Mistral 5 Nano bundles MTP inside its main files, so no companion download occurs.
+            infernix_runtime.prepare_model(self.cfg, MM5, progress=lambda *_: None)
+            self.assertEqual(calls, [])
+            # A model with a draft_catalog still fetches its companion artifact.
+            self.cfg.data["models"][MM5]["infernix"]["draft_catalog"] = "QWEN4_DFLASH2"
+            infernix_runtime.prepare_model(self.cfg, MM5, progress=lambda *_: None)
         self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0][0], self.cfg.model_root(MFN))
-        self.assertEqual(calls[0][1]["download_dir"], "flash-next-dflash2")
+        self.assertEqual(calls[0][0], self.cfg.model_root(MM5))
+        self.assertEqual(calls[0][1]["download_dir"], "Qwen4-35B-A3B/dflash2")
 
     def test_offline_backup_collects_infernix_runtime_and_models(self):
         from scripts import offline_backup

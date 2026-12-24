@@ -30,7 +30,7 @@ Selecting a project gives the model access to that directory through tools. It d
 | GPU | NVIDIA RTX 5090 with 32 GB VRAM |
 | Driver | Current NVIDIA driver compatible with the bundled CUDA build |
 | System RAM | Enough for Windows, model mapping, projects, and tools; 64 GB or more is comfortable |
-| Free disk space | Depends on selected models; Flash-Next IQ3_S needs about 92 GB (84.5 GB of weights and about 7 GB it prepares) |
+| Free disk space | Depends on selected models; Mistral 5 Nano needs about 59 GB, Qwen4-35B-A3B Q5 needs about 44 GB |
 | Python | Full: private Python 3.12 included. Minimal: install 64-bit Python 3.12 separately |
 | Desktop window | WebView2 prepared automatically; Full includes the offline runtime |
 | Browser tools | Microsoft Edge, normally present on Windows 11 |
@@ -57,15 +57,13 @@ The default installation directory is:
 %LOCALAPPDATA%\QwenHarness
 ```
 
-Download size depends on the selected models. Interrupted downloads can be resumed by running **Set up environment and models** again from the Start Menu. The optional Flash-Next model downloads when selected in the application or in the installer's model list.
+Download size depends on the selected models. Interrupted downloads can be resumed by running **Set up environment and models** again from the Start Menu. Optional models such as Qwen4-35B-A3B and Mistral 5 Nano download when selected in the application or in the installer's model list.
 
-## Qwen3.8-Flash-Next
+## Mistral 5 Nano (Infernix, RTX 50-series)
 
-Select **Qwen 3.8 Flash-Next · IQ3_S** in model settings, or **Qwen 3.8 Flash-Next · IQ2_XS** for smaller weights that answer faster on PCs with 48 or 32 GB of RAM. On the first selection Marvin prepares everything the model needs: its model engine, the weights (downloaded and verified, including image support), the model files it reads the weights through, and a draft layer of about 5 GB that speeds up answers. Each phase shows its progress; a transfer can be stopped and resumed later. On this PC the whole first preparation took about 20 minutes, most of it the draft layer's download; later starts take 30 seconds to a minute and a half.
+Select **Mistral 5 Nano · Infernix** in model settings on an NVIDIA RTX 50-series (Blackwell, 24 GB or 32 GB+ VRAM) GPU with at least 64 GB of system RAM and driver 580 or newer. On the first selection Marvin prepares the `Infernix 2026.12.21` binary and downloads and verifies the 58.6 GB two-part artifact (`Mistral-5-Nano-95B-A7B-Infernix`), which bundles the native MXFP4 experts, FP8/BF16 dense weights, Pixtral vision tower, and MTP speculative decoding head in one package. Progress is visible and interrupted downloads resume where they left off; later starts load in ~17 seconds.
 
-Chat, attachments and tools use the same controls as with any other model, and you can switch to Flash-Next and back within the same chat: the conversation, its files and earlier answers carry over.
-
-Flash-Next keeps most of its weights in system RAM and the parts it uses most on the graphics card. It runs on NVIDIA cards with 16 GB or more, on PCs with 32 GB of RAM or more, with NVIDIA driver 580 or newer. Marvin picks the profile measured for your card and your RAM; both offer 256k and 128k of context. On a 48 or 96 GB card it uses the same settings as on a 32 GB card and fills the extra graphics memory with more of the model's experts, which makes it faster (estimated, not measured). A long new document is read in about a minute; follow-up questions reuse what was read.
+Chat, attachments, vision, and agent tools use the same controls as with any other model, and you can switch between Mistral 5 Nano and other models within the same chat: the conversation, its files and earlier answers carry over. Mistral 5 Nano is an always-reasoning model: choosing **Light** or **Off** uses its lowest reasoning effort (`low`), while **Auto** automatically uses `low` in Discussion/Writing and `high` in Research/Development/Computer.
 
 ## First launch
 
@@ -307,11 +305,11 @@ Thinking depth also stays beside the prompt because it can change between questi
 | 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+) | Q8 / BF16 | **256k / 192k / 128k (Q8 + DFlash2)**, **256k (BF16 + DFlash2)** |
 | 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`, RTX 30+) | Q8 | **256k / 192k / 128k (Q8 + DFlash2)** |
 | 24–96 GB (RTX 50-series) | Qwen 27B NVFP4 (Infernix) | Q8 / NVFP4 | 256k / 192k / 128k (32 GB+); 64k Q8, 128k / 64k NVFP4 (24 GB) |
-| 12–96 GB (RTX 50-series) | Flash-Next IQ3_S (Infernix) | Q8 | 256k / 128k |
+| 24–96 GB (RTX 50-series, 64 GB RAM) | **Mistral 5 Nano** (Infernix, MTP) | Q8 | **256k / 128k** (`dense8` default; plus optional `BF16 dense` on 32 GB+) |
 
 On 32 GB-class cards, the new-installation default is Qwen Q5 with Q8 KV and 192k context. Smaller cards (down to 12 GB) select an appropriate Q8 profile from the table. F16 is an explicit option only for Qwen Q4/Q5 on 32 GB-class cards. IQ3 is offered on 16/24 GB cards only. Each model and KV precision group offers the two highest relevant context choices.
 
-The **Infernix** models require an NVIDIA RTX 50-series (Blackwell, compute capability 12.0+) GPU and driver 580 or newer. On older NVIDIA cards (RTX 20/30/40 series), they remain visible in the model picker as greyed-out options with a hardware notice, while every llama.cpp and Strata model works normally.
+The **Infernix** models require an NVIDIA RTX 50-series (Blackwell, compute capability 12.0+) GPU and driver 580 or newer. On older NVIDIA cards (RTX 20/30/40 series), they remain visible in the model picker as greyed-out options with a hardware notice, while every `llama.cpp` and Seppia model works normally.
 
 Cards with 48 GB or more (64 and 72 GB cards included) use their own **48 GB** profiles and cards with 96 GB the **96 GB** ones. They are estimated from the 32 GB measurements, not measured, because no such card was available: everything that fits a 32 GB card, plus Qwen Q4/Q5 at Q8 256k (also with MTP) and F16 256k. Qwen stays at most at 256k.
 
@@ -321,7 +319,7 @@ While a speculative profile is running, the header shows an **MTP** or **DFlash2
 
 **Semantic search** (Settings > Model and device) adds meaning-based retrieval over the project files and past conversations — Czech and English, including paraphrases — combined with keyword search. It is off by default; enabling it downloads a small embedding model (~635 MB) that runs only on the CPU, without touching the graphics card. The first search in a project builds the index in the background; the agent sees the progress and repeats the search when needed.
 
-Both Qwen3.8-27B and Flash-Next include image support. The model list reports file availability; Flash-Next requires its shards, its projector and its prepared files, and Marvin prepares any that are missing when you select it. Qwen also offers compact profiles for smaller cards (12–16 GB). The table does not promise that every combination will run on every PC; the selected model's settings show its exact profile choices.
+All built-in models (Qwen4-35B-A3B, Qwen3.8-27B, Bonsai 2.5, and Mistral 5 Nano) include image support. The model list reports file availability and Marvin prepares any missing components automatically when you select a model. Qwen also offers compact profiles for smaller cards (12–16 GB). The table does not promise that every combination will run on every PC; the selected model's settings show its exact profile choices.
 
 ## GPU memory budget and automatic recovery
 
@@ -331,23 +329,19 @@ Qwen Q2 covers 12 GB cards (Q8 32k/16k and Q4 64k/32k), Qwen IQ3 uses Q8 64k/48k
 
 If an actual allocation failure or sustained critical physical RAM interrupts a task, Marvin retries the next smaller context with the same model, cache precision and weight placement. Completed tool results remain in history. It never alternates Q8 and F16 during recovery. A session that started on an MTP variant first drops the draft at the same context, then interleaves lower contexts with and without MTP. If no smaller supported context remains, the task stops with a memory explanation; select another model and use **Continue**. Successful settings are remembered for each GPU budget.
 
-## Flash-Next settings and realistic waiting times
+## Mistral 5 Nano settings and measured performance
 
-**IQ3_S** downloads 84.5 GB in three files. **IQ2_XS** downloads 69 GB, of which 29.7 GB (the second shard and the image projector) are the same files as IQ3_S's, so beside IQ3_S it adds about 39 GB. The first preparation adds about 7 GB of model files and 0.7 GB for the model engine. Later starts use the local copies; changing the context repeats none of it.
+**Mistral 5 Nano** (95B total / 7B active MoE) downloads 58.6 GB in two `.infernix` files with embedded vision and MTP speculative decoding. It keeps hot experts and the full 256k Q8 KV cache on the GPU and streams cold experts from system RAM (`--expert-ram-layout exclusive`), requiring **64 GB+ system RAM** and an **RTX 50-series (24 GB or 32 GB+)** GPU.
 
-Loading takes about 30 seconds with 64 GB of RAM and up to about a minute and a half on smaller PCs, which read part of the weights from the SSD. While the model fills system RAM the PC may respond slowly for a moment.
+Measured in December 2026 on an RTX 5090 (32 GB and 24 GB simulated budget, 64 GB RAM):
 
-Both weights use Q8 cache with 256k and 128k profiles. Marvin chooses by your card (32, 24 or 16 GB) and your RAM (64, 48 or 32 GB; more than 64 GB uses the 64 GB profiles). Measured in October 2026 on an RTX 5090, with smaller cards and RAM simulated; *answer* is a short reply with thinking off, *long input* the first answer to an input that fills 256k:
+| Profile | GPU class | Decode (prose / code) | 245k prefill | Warm follow-up | Peak VRAM / Steady RAM |
+|---|---|---|---|---|---|
+| `Q8 · 256k` (`dense8`, default) | 32 GB+ | **265 / 256 tok/s** (69% MTP) | **6,125 tok/s** (40 s) | **0.15 s** | 29.5 GiB / 38.4 GiB (14.7 GiB free) |
+| `Q8 · 256k · BF16 dense` (`exact`) | 32 GB+ | **205 / 193 tok/s** | **4,004 tok/s** (61 s) | **0.47 s** | 29.5 GiB / 39.8 GiB (13.4 GiB free) |
+| `Q8 · 256k` (`dense8`) | 24 GB | **166 / 184 tok/s** | **5,916 tok/s** (41.5 s) | **0.18 s** | 21.6 GiB / 44.8 GiB (9.5 GiB free) |
 
-| IQ3_S | 32 GB card | 24 GB card | 16 GB card |
-|---|---|---|---|
-| 64 GB RAM | 110 tokens/s, long input 43 s | 92 tokens/s, 43 s | 73 tokens/s, 49 s |
-| 48 GB RAM | 72 tokens/s, 56 s | 41 tokens/s, 71 s | 25 tokens/s, 4.3 min |
-| 32 GB RAM | 45 tokens/s, 2.9 min | 24 tokens/s, 4.7 min | 13 tokens/s, 10 min |
-
-IQ2_XS answers at 107–136 tokens/s with 64 or 48 GB of RAM on every card, and at 119 / 71 / 32 tokens/s with 32 GB of RAM on a 32 / 24 / 16 GB card. A cached follow-up returns in about one second everywhere. For comparison, the previous Flash-Next build answered at about 25 tokens/s and needed about 44 minutes for the same long input on the strongest PC.
-
-If memory runs short during a task, Marvin restarts the same model at 128k with the same settings and continues; completed tool results stay in the history. With 48 GB of RAM and a 16 GB card, a very long input can exceed the memory even at 128k; then select a smaller model and use **Continue**.
+Both `dense8` and `BF16 dense` use the exact same downloaded weights — switching between them in **Advanced** settings requires no extra download. If memory runs short during a task, Marvin steps down from 256k to 128k while keeping the same weight precision and continues; completed tool results stay in history.
 
 Profile names 128k/192k/256k refer to 131,072 / 196,608 / 262,144 tokens. The numeric indicator may round the same capacity to a value such as 262k.
 
@@ -366,7 +360,7 @@ Marvin ships **two compact 27B models** that fit entirely on a 12 GB or 16 GB gr
 
 > NOTE: **Rule of thumb for 12 GB and 16 GB cards:** Pick **Bonsai 2.5 27B** whenever you are **coding, running multi-step tools, working with long repositories/documents, reading screenshots, or writing in English** — it turns a 12 GB GPU into a genuinely comfortable 64k–128k coding workstation. Pick **Qwen 3.8 27B · Q2** (or **Qwen IQ3_S** on 16 GB) whenever you are **writing polished Czech emails, articles, or free-form Czech text**. Keeping **both** installed takes only ~18.4 GB total (less than a single Q5 model) and lets you switch between them inside the same conversation anytime.
 
-On 24 GB and 32 GB GPUs, **Qwen Q4 / Q5** (or **Qwen 27B NVFP4 on Infernix** and **Flash-Next**) remain strictly better in both Czech and coding, so Bonsai 2.5 is mainly intended for 12–16 GB cards.
+On 24 GB and 32 GB GPUs, **Qwen4-35B-A3B**, **Qwen Q4 / Q5**, or **Mistral 5 Nano / Qwen 27B NVFP4 on Infernix** remain strictly better in both Czech and coding, so Bonsai 2.5 is mainly intended for 12–16 GB cards.
 
 ## Choosing Qwen4-35B-A3B vs. Qwen3.8 Q5 or Q4
 
@@ -380,7 +374,7 @@ Q5 with Q8 is a strong general default. On 32 GB-class cards, the optional F16 c
 
 ## KV cache precision
 
-KV cache stores the model's attention history. It is separate from weight quantization: **IQ3_S** describes Flash-Next's weights, while **Q8** describes its context cache. Changing KV does not change the downloaded weight files.
+KV cache stores the model's attention history. It is separate from weight quantization: **Q5_K_M** or **dense8** describes a model's weights, while **Q8** describes its context cache. Changing KV does not change the downloaded weight files.
 
 | Setting | Benefit | Tradeoff |
 |---|---|---|
@@ -391,7 +385,7 @@ Changing KV precision restarts the server. It does not delete or reset the chat.
 
 ## Thinking levels
 
-**Auto** (the default) adjusts reasoning depth automatically to the active work mode on **Qwen4-35B-A3B** (`low` in Discussion and Writing so everyday replies stay crisp and fast; `high` in Research, Development, and Computer) while keeping `xhigh` (Deep) on Qwen 3.8, Bonsai 2.5, and Flash-Next. Choosing `xhigh` (Deep), `medium` (Balanced), `low` (Light), or `off` (None) explicitly always overrides Auto and can be changed between prompts in the same chat. Built-in loop recovery and effort-aware overthinking protection stop runaway thinking loops without invalidating the KV prompt cache.
+**Auto** (the default) adjusts reasoning depth automatically to the active work mode on **Qwen4-35B-A3B** and **Mistral 5 Nano** (`low` in Discussion and Writing so everyday replies stay crisp and fast; `high` in Research, Development, and Computer) while keeping `xhigh` (Deep) on Qwen 3.8 and Bonsai 2.5. Choosing `xhigh` (Deep), `medium` (Balanced), `low` (Light), or `off` (None) explicitly always overrides Auto and can be changed between prompts in the same chat (on Mistral 5 Nano, `off` uses `low` because the model always reasons). Built-in loop recovery and effort-aware overthinking protection stop runaway thinking loops without invalidating the KV prompt cache.
 
 Reasoning tokens consume generation time and temporary context while the response is being produced. The UI shows a live estimate. Reasoning is saved with the answer and can be expanded in history. Persistent context estimates include reasoning sent back to the model; measured usage refers to the last completed request.
 
@@ -985,7 +979,7 @@ The installer creates **Marvin (CLI)** in the Start Menu. It opens `run_cli.bat`
 | Command | Purpose |
 |---|---|
 | `/memory` | Show global, active-mode, and project memory. |
-| `/model q2\|bonsai25\|q3\|q4\|q5\|qwen4_iq4\|qwen4_q5\|flash_next_strata` | Switch model; restarts the server. |
+| `/model q2\|bonsai25\|q3\|q4\|q5\|qwen4_iq4\|qwen4_q5\|qwen27b_infernix\|mistral5_infernix` | Switch model; restarts the server. |
 | `/work discussion\|research\|writing\|development\|computer` | Select work mode. |
 | `/mode chat\|agent\|computer` | Compatibility shortcut for legacy agent mode. |
 | `/autonomy supervised\|semi\|auto` | Set confirmation behavior. |
@@ -1012,9 +1006,8 @@ During confirmation, `y` allows, `n` denies, and `a` allows all remaining writes
 | `runtime\llama` | `llama.cpp` CUDA binaries |
 | `runtime\workspace-settings.json` | Current workspace UI preferences and the last successful model |
 | `runtime\application.sqlite3` | Durable task queue, events, and file registry |
-| `runtime\models\strata` | Flash-Next's weights and the model files prepared from them |
-| `runtime\strata` | Flash-Next's model engine, prepared automatically |
-| `runtime\models\infernix` | Infernix model artifacts and DFlash2 drafter (RTX 50-series) |
+| `runtime\seppia` | Seppia (`cu134`) engine binary for Qwen4-35B-A3B |
+| `runtime\models\infernix` | Infernix model artifacts (RTX 50-series) |
 | `runtime\infernix` | Infernix engine binaries and chat templates, prepared automatically |
 | `sessions\<id>` | Messages, metadata, attachments, task state, research, compression, exports |
 | `projects` | Managed project folders created by the app |
@@ -1057,7 +1050,7 @@ Backup creation copies model, runtime, and Python dependency files directly from
    - When Setup.exe is inside the backup folder beside `manifest.json`, run it there; it detects the backup automatically.
    - Put the backup beside Setup.exe and rename it exactly to `QwenHarness-Offline-Backup`; the installer detects it automatically.
    - Install Marvin, open the Start Menu, run **Set up from offline backup**, and select the backup folder.
-4. When Setup recognizes a backup beside itself, the first preparation restores local files first. A complete restore copies every model included in the bundle, including Flash-Next and its model engine, and verifies SHA-256. The wizard's model selection governs any additional downloads.
+4. When Setup recognizes a backup beside itself, the first preparation restores local files first. A complete restore copies every model included in the bundle, including Qwen4-35B-A3B, Infernix models, and their engines, and verifies SHA-256. The wizard's model selection governs any additional downloads.
 5. The Start Menu command **Set up from offline backup** also restores locally first. Ordinary setup without that selection uses the internet and a registered backup as fallback. Anything absent from the local bundle still has to be obtained separately.
 
 Use **Use as fallback** to register a backup for future download failures, **Verify SHA-256** to check every file against its manifest, and **Clear selection** to stop using that fallback. Selecting a backup does not disable internet access. Keep Setup.exe, `manifest.json`, `README-OFFLINE.txt`, `requirements.txt`, `python-dependencies`, and `payload` together in the same backup folder.
@@ -1072,20 +1065,20 @@ The offline installation backup does not include chats, projects, memory, or per
 | `runtime\app.log` | Native app lifecycle/crash details |
 | `runtime\webapp.log` | Web UI startup and Python errors |
 | `runtime\llama-server.log` | Model loading, context, CUDA, inference, and timing |
-| `runtime\strata-server.log` | Flash-Next loading and inference |
-| `runtime\infernix-server.log` | Infernix loading and inference (RTX 50-series) |
+| `runtime\seppia-server.log` | Seppia (Qwen4-35B-A3B) loading and inference |
+| `runtime\infernix-server.log` | Infernix (Qwen 27B NVFP4 / Mistral 5 Nano) loading and inference (RTX 50-series) |
 
 # 19. Troubleshooting
 
 ## Server does not start
 
 - Open **Settings > Model and device**, read the error, and try restart.
-- Confirm all selected model files are complete, including Flash-Next's shards and projector.
-- Read `runtime\llama-server.log`, `runtime\strata-server.log` for Strata, or `runtime\infernix-server.log` for Infernix.
+- Confirm all selected model files are complete, including multi-part shards and vision projectors.
+- Read `runtime\llama-server.log`, `runtime\seppia-server.log` for Seppia, or `runtime\infernix-server.log` for Infernix.
 - Check NVIDIA driver/GPU availability.
 - Stop another process using port 8080.
-- If memory allocation fails, check both free VRAM and system RAM. Flash-Next keeps its weights in system RAM; other large programs left open reduce what it can use.
-- Flash-Next needs NVIDIA driver 580 or newer.
+- If memory allocation fails, check both free VRAM and system RAM. Large MoE models (such as Mistral 5 Nano and 12–16 GB Qwen4 profiles) also use system RAM; other large programs left open reduce what they can use.
+- Seppia and Infernix require NVIDIA driver 580 or newer.
 
 ## Web UI port is occupied
 

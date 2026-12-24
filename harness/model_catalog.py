@@ -1,102 +1,13 @@
 """Pinned optional model specifications, reusable by setup and isolated validation."""
 
-# Qwen3.8-Flash-Next on the Strata engine (docs/design/2026-10-05-strata-backend.md).
-# Strata has no K-quant expert kernels, so it needs ISTA-DASLab's GSQ-RCO files
-# instead of Unsloth's. It replaced the llama.cpp entry once it was qualified
-# (owner, 2026-10-07). Paths are relative to paths.strata_data_dir,
-# laid out as Strata's own data folder (models/, packs/, mtp/), so a folder that
-# Strata's setup prepared can be used as it is.
-#
-# The engine is an implementation detail: names and labels describe the model
-# and its weights only, so switching to it looks like switching any other model.
-FLASH_NEXT_STRATA = {
-    "backend": "strata",
-    "alias": "Qwen3.8-Flash-Next IQ3_S (85 GB, text and vision)",
-    "status_label": "Qwen 3.8 Flash-Next · IQ3_S",
-    "family": "qwen4exp",
-    "repo": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
-    "revision": "ed59f92082b1e93c0e96d60a8b11aab089b52f09",
-    "download_dir": "models",
-    "download_transport": "range",
-    "file": "models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
-    "mmproj": "models/mmproj-Qwen3.8-Flash-Next-BF16.gguf",
-    "assets": [
-        {"path": "IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf", "size": 54817524224,
-         "sha256": "4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3"},
-        {"path": "IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf", "size": 28800138432,
-         "sha256": "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113"},
-        {"path": "mmproj-Qwen3.8-Flash-Next-BF16.gguf", "size": 907543008,
-         "sha256": "b1a82259702816a5330d7bd7607cd9676b11780e79ff7348c21103ff3ce49bd0"},
-    ],
-    "optional_download": True,
-    "vision": True,
-    # Every expert stays in RAM; the GPU holds the dense weights and an expert cache.
-    "uses_system_ram": True,
-    # Strata reads an image in at most 1,024 tokens by default; the calibration
-    # from each answer's usage corrects the estimate per conversation.
-    "image_tokens": 1024,
-    "read_timeout": 1800,
-    "sampling": {
-        "thinking": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0},
-        "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
-    },
-    "strata": {
-        "version": "0.2.17",
-        "model_name": "qwen3.8-flash-next-iq3_s",
-        # The n-gram (PLE) table, read lazily from the SSD.
-        "ple_gguf": "models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf",
-        "pack": "packs/iq3_s",
-        "mtp": "mtp/rt",
-        "dflash2": "dflash2/qwen3.8-flash-next-dflash2.strata1.q4_0-selq4.pack",
-        "draft_vocab": "data/draft_vocab.bin",
-        "dflash2_spec": 6,
-        "dflash2_conf": 0.5,
-        "expert_profile": "data/expert-profile.bin",   # relative to paths.strata_dir
-        "kv": "int8",
-        "spec": 4,
-        "spec_min_p": 0.5,
-        "vision": "gpu",
-        "vision_max_tokens": 1024,
-        "vram_reserve_mib": 700,
-        "resident_experts": False,
-        # A per-request effort change then keeps the cached prompt.
-        "effort_position": "end",
-    },
-}
-
-# The same model with IQ2_XS experts: 2-3x faster than IQ3_S on 48 and 32 GB of
-# RAM, at a cost in weight quality the user takes on knowingly (owner,
-# 2026-10-07; docs/design/strata-qualification-2026-10-07.md). The second shard
-# and the projector are IQ3_S's files: a download links them instead of fetching
-# them again, and its own receipt keeps the two entries from unverifying each other.
-FLASH_NEXT_STRATA_IQ2 = {
-    **FLASH_NEXT_STRATA,
-    "alias": "Qwen3.8-Flash-Next IQ2_XS (69 GB, text and vision, faster on smaller PCs)",
-    "status_label": "Qwen 3.8 Flash-Next · IQ2_XS",
-    "receipt": ".marvin-verified-iq2_xs.json",
-    "file": "models/IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf",
-    "assets": [
-        {"path": "IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf", "size": 39225954592,
-         "sha256": "92cee27ae5bbadcd732416a0f7a7f0acc092399dbbe8f5a5efa707c2ec0a49d7"},
-        {"path": "IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00002-of-00002.gguf", "size": 28800138432,
-         "sha256": "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113"},
-        {"path": "mmproj-Qwen3.8-Flash-Next-BF16.gguf", "size": 907543008,
-         "sha256": "b1a82259702816a5330d7bd7607cd9676b11780e79ff7348c21103ff3ce49bd0"},
-    ],
-    "strata": {
-        **FLASH_NEXT_STRATA["strata"],
-        "model_name": "qwen3.8-flash-next-iq2_xs",
-        "ple_gguf": "models/IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00002-of-00002.gguf",
-        "pack": "packs/iq2_xs",
-    },
-}
-
 # Blackwell-accelerated (RTX 50-series, sm_120+) models on the Infernix engine.
-# Measured on 2026-11-22 (docs/design/2026-11-22-inference-engine-evaluation.md):
+# Measured on 2026-11-22 (docs/design/2026-11-22-inference-engine-evaluation.md)
+# and 2026-12-24 (docs/design/2026-12-24-mistral5-nano-evaluation.md):
 # - Qwen3.8-27B NVFP4-QAD: 184-448 tok/s decode, 5,087 tok/s prefill, 6.6 s load, 8.6 GiB RAM.
-# - Qwen3.8-Flash-Next IQ3_S + DFlash2: 197-282 tok/s decode, 7,288 tok/s prefill, 6.9 GiB free RAM.
+# - Mistral 5 Nano 95B-A7B (dense8 / exact BF16): 265/256 tok/s decode (32 GB), 166/184 tok/s
+#   (24 GB), 6,125 tok/s 245K prefill, 0.15 s warm follow-up, built-in MTP + vision.
 # Both entries stay optional and visibly disabled on non-Blackwell GPUs so every user sees
-# what Marvin offers while older GPUs keep full llama.cpp and Strata support.
+# what Marvin offers while older GPUs keep full llama.cpp and Seppia support.
 QWEN27B_INFERNIX = {
     "backend": "infernix",
     "requires_gpu": "blackwell",
@@ -122,6 +33,7 @@ QWEN27B_INFERNIX = {
         "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
     },
     "infernix": {
+        "version": "2026.12.21",
         "model_id": "local-model",
         "chat_template": "chat_templates/qwen3_8.jinja",
         "spec": "dflash2",
@@ -135,60 +47,71 @@ QWEN27B_INFERNIX = {
     },
 }
 
-# Companion DFlash2 drafter for Flash-Next on Infernix; downloaded automatically during model preparation.
-FLASH_NEXT_INFERNIX_DFLASH2 = {
-    "alias": "Qwen3.8-Flash-Next DFlash2 drafter (776 MB, Infernix)",
-    "repo": "Wallawalla47/Qwen3.8-Flash-Next-DFlash2-Infernix",
-    "revision": "9f450f303e07e087a8db1d56718e8f0e591701ba",
-    "download_dir": "flash-next-dflash2",
-    "download_transport": "range",
-    "optional_download": True,
-    "assets": [
-        {"path": "Qwen3.8-Flash-Next-DFlash2-Infernix.infernix", "size": 776075776,
-         "sha256": "8325b68b3790811754bc6a5f803c2f27b5daa868eb295efaa04ba88cc923d704"},
-    ],
-}
-
-FLASH_NEXT_INFERNIX = {
+# Mistral 5 Nano (95B total / 7B active MoE, native MXFP4 experts + BF16 dense + vision + MTP)
+# on Infernix (Blackwell RTX 50-series, 24 GB+ VRAM, 64 GB+ RAM).
+# Qualified on 2026-12-24 (docs/design/2026-12-24-mistral5-nano-evaluation.md):
+# - 32 GB dense8 (default): 265/256 tok/s decode (69% MTP), 6,125 tok/s 245K prefill,
+#   0.145 s warm follow-up, 29.49 GiB peak VRAM delta, 38.35 GiB RSS (14.7 GiB free RAM).
+# - 32 GB exact (BF16 dense, same files): 205/193 tok/s decode, 4,004 tok/s 245K prefill,
+#   29.53 GiB peak VRAM delta, 39.77 GiB RSS (13.4 GiB free RAM).
+# - 24 GB dense8: 166/184 tok/s decode, 5,916 tok/s 245K prefill, 0.184 s warm follow-up,
+#   21.55 GiB peak VRAM delta, 44.84 GiB RSS (9.46 GiB free RAM).
+# Mistral 5 is an always-reasoning model: Infernix rejects enable_thinking=False and
+# reasoning_effort="none", so Marvin maps off/summarization calls to reasoning_effort="low".
+MISTRAL5_NANO_INFERNIX = {
     "backend": "infernix",
     "requires_gpu": "blackwell",
-    "alias": "Qwen3.8-Flash-Next IQ3_S · Infernix (85.9 GB, Blackwell RTX 50-series)",
-    "status_label": "Qwen 3.8 Flash-Next · IQ3_S (Infernix)",
-    "family": "qwen4exp",
-    "repo": "Wallawalla47/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-Infernix",
-    "revision": "7552fca2c143b80fd3a8e34508baf9243162b681",
-    "download_dir": "flash-next-iq3_s",
+    "alias": "Mistral 5 Nano 95B-A7B · Infernix (58.6 GB, 24/32 GB+ RTX 50-series, 64 GB RAM)",
+    "status_label": "Mistral 5 Nano · Infernix",
+    "family": "mistral5",
+    "repo": "wallawalla47/Mistral-5-Nano-95B-A7B-Infernix",
+    "revision": "704897e1bad1b92a944aa8a1805b2f90b5c434d4",
+    "download_dir": "mistral-5-nano",
     "download_transport": "range",
-    "file": "flash-next-iq3_s/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-Infernix-00001-of-00002.infernix",
+    "file": "mistral-5-nano/Mistral-5-Nano-95B-A7B-Infernix-00001-of-00002.infernix",
     "assets": [
-        {"path": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-Infernix-00001-of-00002.infernix", "size": 32000000000,
-         "sha256": "98b1861995e1136d16b6221c6382b91a50c0386d0ec03a9dae02b06cdbc218f7"},
-        {"path": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-Infernix-00002-of-00002.infernix", "size": 24755219968,
-         "sha256": "ae501d462740f9aefb537fcdc3b8997346971796eab645534f6dfcb5302b9850"},
-        {"path": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-Infernix.ngram", "size": 29127258112,
-         "sha256": "5b0de8e2f86e391b60340a66ebe883cce527d231541b18e149847da8c8f04ccb"},
+        {"path": "Mistral-5-Nano-95B-A7B-Infernix-00001-of-00002.infernix", "size": 32000000000,
+         "sha256": "db10a94ff4f565da9835f473e4415c8668d5e29a43586a3feab61015ce28ee39"},
+        {"path": "Mistral-5-Nano-95B-A7B-Infernix-00002-of-00002.infernix", "size": 30908175616,
+         "sha256": "24da6f2c8cf81652d6bb3418805f8579189cbdf3cdab33bd0a30b70607cd8104"},
     ],
     "optional_download": True,
     "vision": True,
     "uses_system_ram": True,
+    "always_thinking": True,
     "image_tokens": 1024,
     "read_timeout": 1800,
+    "reasoning_efforts": ["max", "high", "low"],
+    "reasoning_effort_param": "top_level",
+    "auto_reasoning_by_mode": {
+        "discussion": "low",
+        "writing": "low",
+        "research": "high",
+        "development": "high",
+        "computer": "high",
+    },
+    # Mistral 5 Nano routinely thinks for 10k-25k chars even at low effort on coding tasks;
+    # Infernix runs with --reasoning-loop conclude, so Marvin raises its soft ceilings
+    # while keeping verbatim-repetition protection intact.
+    "reasoning_loop_limits": {
+        "low": {"max_chars": 32000, "doubt_min_chars": 16000, "max_doubts": 24},
+        "medium": {"max_chars": 64000, "doubt_min_chars": 32000, "max_doubts": 36},
+        "high": {"max_chars": 64000, "doubt_min_chars": 32000, "max_doubts": 36},
+    },
     "sampling": {
-        "thinking": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0},
-        "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
+        "thinking": {"temperature": 1.0, "top_p": 1.0, "top_k": None, "min_p": 0.005, "presence_penalty": 0.0},
+        "non_thinking": {"temperature": 0.7, "top_p": 0.95, "top_k": None, "min_p": 0.005, "presence_penalty": 0.0},
     },
     "infernix": {
+        "version": "2026.12.21",
         "model_id": "local-model",
-        "ngram_volume": "flash-next-iq3_s/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-Infernix.ngram",
-        "draft_model": "flash-next-dflash2/Qwen3.8-Flash-Next-DFlash2-Infernix.infernix",
-        "draft_catalog": "FLASH_NEXT_INFERNIX_DFLASH2",
-        "chat_template": "chat_templates/qwen3_8.jinja",
-        "spec": "dflash2",
-        "draft_tokens": "auto",
-        "lm_head_draft": True,
+        "weights": "dense8",
+        "spec": "auto",
+        "spec_label": "MTP",
         "expert_ram_layout": "exclusive",
         "host_context_mib": 2048,
         "kv_dtype": "int8",
+        "reasoning_loop": "conclude",
         "vision": True,
     },
 }

@@ -140,7 +140,6 @@ def build():
             shutil.copy2(source, package_file)
             copied.add(relative)
     shutil.copytree(ROOT / "runtime/llama", target / "llama", dirs_exist_ok=True)
-    strata = bundle_strata(target / "strata-offline")
     seppia = bundle_seppia(target / "seppia")
     infernix = bundle_infernix(target / "infernix-offline")
     # App-local MSVC runtime: do not rely on a machine-wide VC++ installation.
@@ -161,7 +160,7 @@ def build():
     content = (ROOT / "requirements.txt").read_bytes() + b"\nLOCK\n" + (ROOT / "requirements-windows-py312.lock").read_bytes()
     manifest = {"app_version": version, "python": sys.version.split()[0], "packages_files": len(copied),
                 "requirements_digest": hashlib.sha256(content).hexdigest(),
-                "strata": strata, "seppia": seppia, "infernix": infernix}
+                "seppia": seppia, "infernix": infernix}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     # Swap the new payload in, then drop the old one. Keeping it aside used to be
     # permanent and leaked 1.2 GB of build output per full build.

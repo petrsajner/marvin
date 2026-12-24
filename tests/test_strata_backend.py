@@ -21,8 +21,9 @@ import unittest
 from unittest.mock import patch
 
 from harness import servermgmt, strata_backend
-from harness.config import Config, load_config
+from harness.config import Config, REPLACED_MODELS, load_config
 from harness.hardware import Hardware, shared_working_set
+from harness.measured_profiles import DERIVED_MEASUREMENT_ID, LARGER_CARDS, strata_menu
 GIB = 1024**3
 
 KEY = "flash_next_strata"
@@ -36,11 +37,129 @@ HYBRID = Hardware("Intel64 Family 6 Model 198", 20, 20, tuple(range(8)), tuple(r
                   int(31.84 * GIB), int(29.4 * GIB))
 UNIFORM = replace(HYBRID, performance_cpus=tuple(range(16)), physical_cpus=tuple(range(16)))
 
+_STRATA_IQ3_ROWS = [
+    (64, 32, "normal", False, ((256, 30.535, None), (128, 30.56, None))),
+    (64, 24, "normal", False, ((256, 21.943, 4110), (128, 21.945, 4882))),
+    (64, 16, "normal", True, ((256, 14.344, 2240), (128, 14.345, 2330))),
+    (64, 12, "normal", True, ((256, 8.919, 900), (128, 8.84, 950))),
+    (48, 32, "resident", False, ((256, 30.468, None), (128, 30.346, None))),
+    (48, 24, "resident", False, ((256, 21.941, 4118), (128, 21.942, 4890))),
+    (48, 16, "resident", False, ((256, 14.349, 1054), (128, 14.349, 1054))),
+    (48, 12, "resident", False, ((128, 8.895, 500), (64, 8.844, 850))),
+    (32, 32, "resident", False, ((256, 30.469, None), (128, 30.401, None))),
+    (32, 24, "resident", False, ((256, 21.94, 4129), (128, 21.941, 4901))),
+    (32, 16, "resident", False, ((256, 14.345, 1065), (128, 14.344, 1837))),
+    (32, 12, "resident", False, ((128, 8.895, 500), (64, 8.844, 850))),
+]
+_STRATA_IQ2_ROWS = [
+    (64, 32, "normal", False, ((256, 30.081, None), (128, 30.518, None))),
+    (64, 24, "normal", False, ((256, 21.95, 7921), (128, 21.95, 9282))),
+    (64, 16, "normal", True, ((256, 14.349, 4619), (128, 14.35, 4780))),
+    (64, 12, "normal", True, ((256, 8.26, 1800), (128, 8.26, 1800))),
+    (48, 32, "normal", False, ((256, 30.081, None), (128, 30.411, None))),
+    (48, 24, "normal", False, ((256, 21.95, 7921), (128, 21.95, 9282))),
+    (48, 16, "normal", False, ((256, 14.348, 2517), (128, 14.348, 3878))),
+    (48, 12, "resident", False, ((128, 8.076, 1000), (64, 8.034, 1600))),
+    (32, 32, "resident", False, ((256, 30.332, None), (128, 30.342, None))),
+    (32, 24, "resident", False, ((256, 21.952, 7940), (128, 21.946, 9300))),
+    (32, 16, "resident", False, ((256, 14.349, 2535), (128, 14.349, 3896))),
+    (32, 12, "resident", False, ((128, 8.076, 1000), (64, 8.034, 1600))),
+]
+
+
+def _strata_profiles(rows):
+    menu = strata_menu(rows)
+    derived = strata_menu([(ram, gpu, mode, kv, contexts) for gpu in LARGER_CARDS
+                           for ram, cls, mode, kv, contexts in rows if cls == 32])
+    for spec in derived.values():
+        spec["measurement_id"] = DERIVED_MEASUREMENT_ID
+    menu.update(derived)
+    return menu
+
+
+_STRATA_FIXTURE_IQ3 = {
+    "backend": "strata",
+    "alias": "Qwen3.8-Flash-Next IQ3_S (85 GB, text and vision)",
+    "status_label": "Qwen 3.8 Flash-Next · IQ3_S",
+    "family": "qwen4exp",
+    "repo": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
+    "revision": "ed59f92082b1e93c0e96d60a8b11aab089b52f09",
+    "download_dir": "models",
+    "download_transport": "range",
+    "file": "models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+    "mmproj": "models/mmproj-Qwen3.8-Flash-Next-BF16.gguf",
+    "assets": [
+        {"path": "IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf", "size": 54817524224,
+         "sha256": "4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3"},
+        {"path": "IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf", "size": 28800138432,
+         "sha256": "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113"},
+        {"path": "mmproj-Qwen3.8-Flash-Next-BF16.gguf", "size": 907543008,
+         "sha256": "b1a82259702816a5330d7bd7607cd9676b11780e79ff7348c21103ff3ce49bd0"},
+    ],
+    "optional_download": True,
+    "vision": True,
+    "uses_system_ram": True,
+    "image_tokens": 1024,
+    "read_timeout": 1800,
+    "sampling": {
+        "thinking": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0},
+        "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
+    },
+    "strata": {
+        "version": "0.2.17",
+        "model_name": "qwen3.8-flash-next-iq3_s",
+        "ple_gguf": "models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf",
+        "pack": "packs/iq3_s",
+        "mtp": "mtp/rt",
+        "dflash2": "dflash2/qwen3.8-flash-next-dflash2.strata1.q4_0-selq4.pack",
+        "draft_vocab": "data/draft_vocab.bin",
+        "dflash2_spec": 6,
+        "dflash2_conf": 0.5,
+        "expert_profile": "data/expert-profile.bin",
+        "kv": "int8",
+        "spec": 4,
+        "spec_min_p": 0.5,
+        "vision": "gpu",
+        "vision_max_tokens": 1024,
+        "vram_reserve_mib": 700,
+        "resident_experts": False,
+        "effort_position": "end",
+    },
+    "kv_cache_profiles": _strata_profiles(_STRATA_IQ3_ROWS),
+    "kv_cache": P256,
+    "ctx_size": 262144,
+}
+_STRATA_FIXTURE_IQ2 = {
+    **_STRATA_FIXTURE_IQ3,
+    "alias": "Qwen3.8-Flash-Next IQ2_XS (69 GB, text and vision, faster on smaller PCs)",
+    "status_label": "Qwen 3.8 Flash-Next · IQ2_XS",
+    "receipt": ".marvin-verified-iq2_xs.json",
+    "file": "models/IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf",
+    "assets": [
+        {"path": "IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf", "size": 39225954592,
+         "sha256": "92cee27ae5bbadcd732416a0f7a7f0acc092399dbbe8f5a5efa707c2ec0a49d7"},
+        {"path": "IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00002-of-00002.gguf", "size": 28800138432,
+         "sha256": "316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113"},
+        {"path": "mmproj-Qwen3.8-Flash-Next-BF16.gguf", "size": 907543008,
+         "sha256": "b1a82259702816a5330d7bd7607cd9676b11780e79ff7348c21103ff3ce49bd0"},
+    ],
+    "strata": {
+        **_STRATA_FIXTURE_IQ3["strata"],
+        "model_name": "qwen3.8-flash-next-iq2_xs",
+        "ple_gguf": "models/IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00002-of-00002.gguf",
+        "pack": "packs/iq2_xs",
+    },
+    "kv_cache_profiles": _strata_profiles(_STRATA_IQ2_ROWS),
+}
+
 
 def strata_config(root: Path, *, extra="") -> Config:
     path = root / "config.yaml"
     path.write_text(extra, encoding="utf-8")
-    return load_config(path, root=root)
+    cfg = load_config(path, root=root)
+    cfg.data["models"][KEY] = copy.deepcopy(_STRATA_FIXTURE_IQ3)
+    cfg.data["models"][IQ2] = copy.deepcopy(_STRATA_FIXTURE_IQ2)
+    return cfg
 
 
 class StrataInstallation:
@@ -94,13 +213,18 @@ class ConfigTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_both_weights_are_built_in(self):
+    def test_retired_flash_next_models_migrate_cleanly(self):
         cfg = load_config(self.root / "missing.yaml", root=self.root)
-        self.assertIn(KEY, cfg.data["models"])
-        self.assertIn(IQ2, cfg.data["models"])
-        self.assertEqual(len(cfg.kv_cache_profiles(KEY)), 36, "eighteen RAM and GPU classes, two contexts each")
-        self.assertEqual(cfg.kv_cache_mode(KEY), P256)
-        self.assertEqual(cfg.context_size(KEY), 262144)
+        self.assertNotIn(KEY, cfg.data["models"])
+        self.assertNotIn(IQ2, cfg.data["models"])
+        self.assertNotIn("flash_next_infernix", cfg.data["models"])
+        self.assertEqual(REPLACED_MODELS[KEY], "qwen4_q5")
+        self.assertEqual(REPLACED_MODELS[IQ2], "qwen4_iq4")
+        self.assertEqual(REPLACED_MODELS["flash_next_infernix"], "mistral5_infernix")
+        custom = strata_config(self.root)
+        self.assertEqual(len(custom.kv_cache_profiles(KEY)), 36, "eighteen RAM and GPU classes, two contexts each")
+        self.assertEqual(custom.kv_cache_mode(KEY), P256)
+        self.assertEqual(custom.context_size(KEY), 262144)
 
     def test_backend_is_a_closed_choice(self):
         cfg = strata_config(self.root)
@@ -1017,25 +1141,31 @@ class SeamlessSwitchTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_a_saved_llama_flash_next_selection_moves_to_the_same_model(self):
-        """The llama.cpp entry was removed once this one was qualified (owner, 2026-10-07)."""
+    def test_a_saved_retired_flash_next_selection_migrates_cleanly(self):
+        """Retired Flash-Next selections migrate to Qwen4 / Mistral 5 Nano on startup."""
         from harness.application import ApplicationService
         from tests import test_workspace as helpers
-        with tempfile.TemporaryDirectory() as temporary:
-            cfg = strata_config(Path(temporary))
-            runtime = cfg.path("paths.runtime_dir")
-            runtime.mkdir(parents=True, exist_ok=True)
-            (runtime / "workspace-settings.json").write_text(json.dumps({
-                "model": "flash_next_q3", "last_running_model": "flash_next_q3",
-                "adaptive_kv_requests": {"flash_next_q3": "q8_0_192k"}}), encoding="utf-8")
-            service = ApplicationService(cfg, llm_factory=helpers.Model, manage_model=False)
-            try:
-                self.assertEqual(service.preferences["model"], KEY)
-                self.assertEqual(service.preferences["last_running_model"], KEY)
-                self.assertNotIn("adaptive_kv_requests", service.preferences)
-            finally:
-                service.close()
-                service.models.wait(3)
+        for old_key, expected in (
+            ("flash_next_q3", "qwen4_q5"),
+            ("flash_next_strata", "qwen4_q5"),
+            ("flash_next_strata_iq2", "qwen4_iq4"),
+            ("flash_next_infernix", "mistral5_infernix"),
+        ):
+            with self.subTest(old_key=old_key), tempfile.TemporaryDirectory() as temporary:
+                cfg = load_config(Path(temporary) / "missing.yaml", root=Path(temporary))
+                runtime = cfg.path("paths.runtime_dir")
+                runtime.mkdir(parents=True, exist_ok=True)
+                (runtime / "workspace-settings.json").write_text(json.dumps({
+                    "model": old_key, "last_running_model": old_key,
+                    "adaptive_kv_requests": {old_key: "q8_0_192k"}}), encoding="utf-8")
+                service = ApplicationService(cfg, llm_factory=helpers.Model, manage_model=False)
+                try:
+                    self.assertEqual(service.preferences["model"], expected)
+                    self.assertEqual(service.preferences["last_running_model"], expected)
+                    self.assertNotIn("adaptive_kv_requests", service.preferences)
+                finally:
+                    service.close()
+                    service.models.wait(3)
 
     def test_nothing_the_user_sees_names_the_engine(self):
         model = self.cfg.model(KEY)

@@ -66,6 +66,7 @@ BONSAI25_MEASUREMENT = "bonsai25-profiles-2026-11-27"
 QWEN4_35B_MEASUREMENT = "qwen4-35b-profiles-2026-12-04"
 POLYSTRATA_QWEN4_MEASUREMENT = "polystrata-qwen4-2026-12-06"
 SEPPIA_QWEN4_MEASUREMENT = "seppia-qwen4-2026-12-22"
+MISTRAL5_INFERNIX_MEASUREMENT = "mistral5-infernix-2026-12-24"
 
 # Strata (docs/design/2026-10-05-strata-backend.md), approved by the owner on
 # 2026-10-07 from docs/design/strata-qualification-2026-10-07.md.
@@ -76,23 +77,32 @@ INFERNIX_SHORT = {"int8": "Q8", "nvfp4": "NVFP4", "fp8": "FP8", "bf16": "BF16"}
 
 
 def infernix_profile(context, gpu_class, measured, *, kv_dtype="int8", kv_capacity="exact",
+                     weights=None, min_ram_gb=None, label_suffix=None,
                      measurement=INFERNIX_MEASUREMENT_ID):
     """One measured Infernix placement for a Blackwell GPU class.
 
     `kv_capacity="exact"` passes `--kv-capacity <ctx>` so recovery steps genuinely
     shrink VRAM allocation; `"auto"` lets Infernix fill remaining VRAM with its
-    expert cache (Flash-Next) or prefix block cache (48/96 GB cards).
+    expert cache (Mistral 5 Nano) or prefix block cache (48/96 GB cards).
     """
     prefix = INFERNIX_SHORT.get(kv_dtype, kv_dtype)
-    return {
+    label = f"{prefix} · {context}k"
+    if label_suffix:
+        label += f" · {label_suffix}"
+    spec = {
         "cache_type": kv_dtype,
         "ctx_size": context * 1024,
         "gpu_class": gpu_class,
         "min_vram_gb": measured,
-        "label": f"{prefix} · {context}k",
+        "label": label,
         "measurement_id": measurement,
         "kv_capacity": kv_capacity,
     }
+    if weights:
+        spec["weights"] = weights
+    if min_ram_gb:
+        spec["min_ram_gb"] = min_ram_gb
+    return spec
 
 
 AUTO_CACHE_VRAM_RESERVE_MIB = 1100
@@ -357,41 +367,6 @@ PROFILES = {
         "q8_0_256k_g24": seppia_profile(256, 24, 22.384, vram_budget="20.5gb", ram_overrides=_SEPPIA_Q5_G24_RAM, min_ram_gb=32),
         "q8_0_128k_g24": seppia_profile(128, 24, 21.800, vram_budget="20.5gb", ram_overrides=_SEPPIA_Q5_G24_RAM, min_ram_gb=32),
     },
-    # Measured server VRAM and the cache budgets of the 2026-10-07 record (16-32 GB)
-    # and the 2026-11-22 record (12 GB). Below 64 GB of RAM the resident mode won
-    # everywhere; with 64 GB a 12-16 GB card keeps the KV cache in RAM.
-    "flash_next_strata": strata_menu(STRATA_IQ3_ROWS := [
-        (64, 32, "normal", False, ((256, 30.535, None), (128, 30.56, None))),
-        (64, 24, "normal", False, ((256, 21.943, 4110), (128, 21.945, 4882))),
-        (64, 16, "normal", True, ((256, 14.344, 2240), (128, 14.345, 2330))),
-        (64, 12, "normal", True, ((256, 8.919, 900), (128, 8.84, 950))),
-        (48, 32, "resident", False, ((256, 30.468, None), (128, 30.346, None))),
-        (48, 24, "resident", False, ((256, 21.941, 4118), (128, 21.942, 4890))),
-        # 128k with its own larger cache ran out of memory on the long input; this
-        # is the 256k placement with a smaller KV, as recovery from 256k runs it.
-        (48, 16, "resident", False, ((256, 14.349, 1054), (128, 14.349, 1054))),
-        (48, 12, "resident", False, ((128, 8.895, 500), (64, 8.844, 850))),
-        (32, 32, "resident", False, ((256, 30.469, None), (128, 30.401, None))),
-        (32, 24, "resident", False, ((256, 21.94, 4129), (128, 21.941, 4901))),
-        (32, 16, "resident", False, ((256, 14.345, 1065), (128, 14.344, 1837))),
-        (32, 12, "resident", False, ((128, 8.895, 500), (64, 8.844, 850))),
-    ]),
-    "flash_next_strata_iq2": strata_menu(STRATA_IQ2_ROWS := [
-        (64, 32, "normal", False, ((256, 30.081, None), (128, 30.518, None))),
-        (64, 24, "normal", False, ((256, 21.95, 7921), (128, 21.95, 9282))),
-        (64, 16, "normal", True, ((256, 14.349, 4619), (128, 14.35, 4780))),
-        (64, 12, "normal", True, ((256, 8.26, 1800), (128, 8.26, 1800))),
-        # The 48 GB / 256k run lost its server's VRAM counter; the placement is the
-        # 64 GB one, which RAM does not change.
-        (48, 32, "normal", False, ((256, 30.081, None), (128, 30.411, None))),
-        (48, 24, "normal", False, ((256, 21.95, 7921), (128, 21.95, 9282))),
-        (48, 16, "normal", False, ((256, 14.348, 2517), (128, 14.348, 3878))),
-        (48, 12, "resident", False, ((128, 8.076, 1000), (64, 8.034, 1600))),
-        (32, 32, "resident", False, ((256, 30.332, None), (128, 30.342, None))),
-        (32, 24, "resident", False, ((256, 21.952, 7940), (128, 21.946, 9300))),
-        (32, 16, "resident", False, ((256, 14.349, 2535), (128, 14.349, 3896))),
-        (32, 12, "resident", False, ((128, 8.076, 1000), (64, 8.034, 1600))),
-    ]),
     # Blackwell-only Infernix profiles sized with infernix-serve --plan and validated
     # live on RTX 5090 (docs/design/2026-11-22-inference-engine-evaluation.md).
     "qwen27b_infernix": {
@@ -402,17 +377,26 @@ PROFILES = {
         "nvfp4_128k_g24": infernix_profile(128, 24, 21.638, kv_dtype="nvfp4"),
         "nvfp4_64k_g24": infernix_profile(64, 24, 20.513, kv_dtype="nvfp4"),
     },
-    # Flash-Next on Infernix adapts its VRAM expert cache to DXGI free budget and
-    # dynamically balances RAM vs SSD expert tiers (--expert-ram-layout exclusive).
-    "flash_next_infernix": {
-        "int8_256k_g32": infernix_profile(256, 32, 28.767, kv_capacity="auto"),
-        "int8_128k_g32": infernix_profile(128, 32, 28.768, kv_capacity="auto"),
-        "int8_256k_g24": infernix_profile(256, 24, 20.766, kv_capacity="auto"),
-        "int8_128k_g24": infernix_profile(128, 24, 20.768, kv_capacity="auto"),
-        "int8_256k_g16": infernix_profile(256, 16, 12.768, kv_capacity="auto"),
-        "int8_128k_g16": infernix_profile(128, 16, 12.768, kv_capacity="auto"),
-        "int8_256k_g12": infernix_profile(256, 12, 8.767, kv_capacity="auto"),
-        "int8_128k_g12": infernix_profile(128, 12, 8.767, kv_capacity="auto"),
+    # Mistral 5 Nano (95B-A7B, MXFP4 experts + BF16/FP8 dense + MTP + vision) on Infernix.
+    # Measured live on RTX 5090 (32 GB and 24 GB simulated budget, 64 GB RAM) on 2026-12-24
+    # (docs/design/2026-12-24-mistral5-nano-evaluation.md).
+    # `dense8` is the default (265/256 tok/s on 32 GB, 166/184 tok/s on 24 GB); `exact`
+    # keeps 100% BF16 dense weights from the exact same artifact (205/193 tok/s on 32 GB).
+    "mistral5_infernix": {
+        "int8_256k_g32": infernix_profile(256, 32, 29.490, kv_capacity="auto", weights="dense8",
+                                          min_ram_gb=64, measurement=MISTRAL5_INFERNIX_MEASUREMENT),
+        "int8_128k_g32": infernix_profile(128, 32, 29.490, kv_capacity="auto", weights="dense8",
+                                          min_ram_gb=64, measurement=MISTRAL5_INFERNIX_MEASUREMENT),
+        "exact_int8_256k_g32": infernix_profile(256, 32, 29.530, kv_capacity="auto", weights="exact",
+                                                min_ram_gb=64, label_suffix="BF16 dense",
+                                                measurement=MISTRAL5_INFERNIX_MEASUREMENT),
+        "exact_int8_128k_g32": infernix_profile(128, 32, 29.530, kv_capacity="auto", weights="exact",
+                                                min_ram_gb=64, label_suffix="BF16 dense",
+                                                measurement=MISTRAL5_INFERNIX_MEASUREMENT),
+        "int8_256k_g24": infernix_profile(256, 24, 21.550, kv_capacity="auto", weights="dense8",
+                                          min_ram_gb=64, measurement=MISTRAL5_INFERNIX_MEASUREMENT),
+        "int8_128k_g24": infernix_profile(128, 24, 21.550, kv_capacity="auto", weights="dense8",
+                                          min_ram_gb=64, measurement=MISTRAL5_INFERNIX_MEASUREMENT),
     },
 }
 
@@ -471,12 +455,18 @@ for _gpu in LARGER_CARDS:
         f"int8_192k_g{_gpu}": infernix_profile(192, _gpu, 25.575, kv_capacity="auto", measurement=DERIVED_MEASUREMENT_ID),
         f"int8_128k_g{_gpu}": infernix_profile(128, _gpu, 23.513, kv_capacity="auto", measurement=DERIVED_MEASUREMENT_ID),
     })
-    PROFILES["flash_next_infernix"].update({
-        f"int8_256k_g{_gpu}": infernix_profile(256, _gpu, 28.767, kv_capacity="auto", measurement=DERIVED_MEASUREMENT_ID),
-        f"int8_128k_g{_gpu}": infernix_profile(128, _gpu, 28.768, kv_capacity="auto", measurement=DERIVED_MEASUREMENT_ID),
+    PROFILES["mistral5_infernix"].update({
+        f"int8_256k_g{_gpu}": infernix_profile(256, _gpu, 29.490, kv_capacity="auto", weights="dense8",
+                                               min_ram_gb=64, measurement=DERIVED_MEASUREMENT_ID),
+        f"int8_128k_g{_gpu}": infernix_profile(128, _gpu, 29.490, kv_capacity="auto", weights="dense8",
+                                               min_ram_gb=64, measurement=DERIVED_MEASUREMENT_ID),
+        f"exact_int8_256k_g{_gpu}": infernix_profile(256, _gpu, 29.530, kv_capacity="auto", weights="exact",
+                                                     min_ram_gb=64, label_suffix="BF16 dense",
+                                                     measurement=DERIVED_MEASUREMENT_ID),
+        f"exact_int8_128k_g{_gpu}": infernix_profile(128, _gpu, 29.530, kv_capacity="auto", weights="exact",
+                                                     min_ram_gb=64, label_suffix="BF16 dense",
+                                                     measurement=DERIVED_MEASUREMENT_ID),
     })
-PROFILES["flash_next_strata"].update(larger_card_strata(STRATA_IQ3_ROWS))
-PROFILES["flash_next_strata_iq2"].update(larger_card_strata(STRATA_IQ2_ROWS))
 
 
 def install_profiles(models):

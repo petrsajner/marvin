@@ -30,7 +30,7 @@ Výběr projektu dá modelu přístup k danému adresáři prostřednictvím ná
 | GPU | NVIDIA RTX 5090 s 32 GB VRAM |
 | Ovladač | Aktuální NVIDIA ovladač kompatibilní s přibaleným CUDA buildem |
 | Systémová RAM | Dost pro Windows, mapování modelu, projekty a nástroje; komfortní je 64 GB a více |
-| Volné místo | Podle vybraných modelů; Flash-Next IQ3_S potřebuje asi 92 GB (84,5 GB vah a zhruba 7 GB, které si připraví) |
+| Volné místo | Podle vybraných modelů; Mistral 5 Nano potřebuje asi 59 GB, Qwen4-35B-A3B Q5 asi 44 GB |
 | Python | Full: vlastní Python 3.12 přibalený. Minimal: 64bitový Python 3.12 instalovaný samostatně |
 | Desktopové okno | WebView2 se připraví automaticky; Full obsahuje offline runtime |
 | Prohlížečové nástroje | Microsoft Edge, běžně součást Windows 11 |
@@ -57,15 +57,13 @@ Výchozí instalační adresář je:
 %LOCALAPPDATA%\QwenHarness
 ```
 
-Objem stahování závisí na zvolených modelech. Přerušené stahování lze obnovit opětovným spuštěním **Instalace prostředí a modelů** z nabídky Start. Volitelný Flash-Next se stahuje až při výběru v aplikaci nebo v seznamu modelů instalátoru.
+Objem stahování závisí na zvolených modelech. Přerušené stahování lze obnovit opětovným spuštěním **Instalace prostředí a modelů** z nabídky Start. Volitelné modely (Qwen4-35B-A3B, Mistral 5 Nano) se stahují až při výběru v aplikaci nebo v seznamu modelů instalátoru.
 
-## Qwen3.8-Flash-Next
+## Mistral 5 Nano (Infernix, RTX řady 50)
 
-V nastavení modelu vyberte **Qwen 3.8 Flash-Next · IQ3_S**, případně **Qwen 3.8 Flash-Next · IQ2_XS** s menšími vahami, které na počítačích se 48 nebo 32 GB RAM odpovídají rychleji. Při prvním výběru si Marvin připraví vše, co model potřebuje: jeho jádro, váhy (stáhne je a ověří včetně podpory obrázků), soubory, přes které váhy čte, a pomocnou vrstvu pro rychlejší odpovědi o velikosti asi 5 GB. Každá fáze ukazuje svůj průběh; přenos lze zastavit a později obnovit. Na testovacím počítači trvala celá první příprava asi 20 minut, většinu z toho stahování pomocné vrstvy; další starty trvají 30 sekund až minutu a půl.
+V nastavení modelu vyberte **Mistral 5 Nano · Infernix** na grafické kartě NVIDIA RTX řady 50 (Blackwell, 24 GB nebo 32 GB+ VRAM) s alespoň 64 GB systémové RAM a ovladačem 580 nebo novějším. Při prvním výběru Marvin připraví jádro `Infernix 2026.12.21` a stáhne i ověří dvousouborový artefakt o velikosti 58,6 GB (`Mistral-5-Nano-95B-A7B-Infernix`), který obsahuje nativní MXFP4 experty, FP8/BF16 husté váhy, vestavěný Pixtral vision i MTP spekulativní dekódování. Průběh se zobrazuje živě a přerušené stahování naváže tam, kde skončilo; další starty trvají přibližně 17 sekund.
 
-Ovládání chatu, příloh a nástrojů je stejné jako u ostatních modelů a na Flash-Next i zpět můžete přepnout uprostřed chatu: konverzace, její soubory i dřívější odpovědi zůstávají.
-
-Flash-Next drží většinu vah v systémové RAM a nejpoužívanější části na grafické kartě. Běží na kartách NVIDIA se 16 GB a více, na počítačích s 32 GB RAM a více a s ovladačem NVIDIA 580 nebo novějším. Marvin vybere profil změřený pro vaši kartu a vaši RAM; oba nabízejí kontext 256k a 128k. Na kartě se 48 nebo 96 GB použije stejné nastavení jako na 32GB kartě a větší grafickou paměť zaplní dalšími experty modelu, takže běží rychleji (odhad, neměřeno). Dlouhý nový dokument přečte zhruba za minutu; navazující otázky využívají již přečtený kontext.
+Ovládání chatu, příloh, obrázků a nástrojů je stejné jako u ostatních modelů a mezi Mistral 5 Nano a jinými modely lze přepínat uprostřed chatu. Mistral 5 Nano je always-reasoning model: volba **Lehké** i **Vypnuto** používá jeho nejnižší úroveň uvažování (`low`), zatímco **Auto** volí `low` v režimech Diskuse/Psaní a `high` ve Výzkumu/Vývoji/Počítači.
 
 ## První spuštění
 
@@ -274,11 +272,11 @@ Myšlení zůstává také u promptu, protože ho můžete měnit mezi otázkami
 | 32 GB | **Qwen4-35B-A3B** (`UD-IQ4_XS`, RTX 30+) | Q8 / BF16 | **256k / 192k / 128k (Q8 + DFlash2)**, **256k (BF16 + DFlash2)** |
 | 32 GB | **Qwen4-35B-A3B** (`UD-Q5_K_M`, RTX 30+) | Q8 | **256k / 192k / 128k (Q8 + DFlash2)** |
 | 24–96 GB (RTX řady 50) | Qwen 27B NVFP4 (Infernix) | Q8 / NVFP4 | 256k / 192k / 128k (32 GB+); 64k Q8, 128k / 64k NVFP4 (24 GB) |
-| 12–96 GB (RTX řady 50) | Flash-Next IQ3_S (Infernix) | Q8 | 256k / 128k |
+| 24–96 GB (RTX řady 50, 64 GB RAM) | **Mistral 5 Nano** (Infernix, MTP) | Q8 | **256k / 128k** (`dense8` výchozí; plus volitelné `BF16 dense` na 32 GB+) |
 
 Na kartách třídy 32 GB je výchozí Qwen Q5 s Q8 KV a kontextem 192k. Menší karty (od 12 GB) dostanou odpovídající Q8 profil podle tabulky. F16 je volitelně pouze pro Qwen Q4/Q5 na 32GB kartách. IQ3 se nabízí pouze na 16/24GB kartách. Každá kombinace modelu a přesnosti KV nabízí dvě nejvyšší odpovídající velikosti kontextu.
 
-Modely **Infernix** vyžadují grafickou kartu NVIDIA RTX řady 50 (Blackwell, compute capability 12.0+) a ovladač 580 nebo novější. Na starších kartách NVIDIA (RTX řady 20/30/40) zůstávají v nabídce modelů viditelné jako zašedlé položky s upozorněním na požadavek Blackwellu, zatímco všechny modely na llama.cpp i Stratě fungují normálně.
+Modely **Infernix** vyžadují grafickou kartu NVIDIA RTX řady 50 (Blackwell, compute capability 12.0+) a ovladač 580 nebo novější. Na starších kartách NVIDIA (RTX řady 20/30/40) zůstávají v nabídce modelů viditelné jako zašedlé položky s upozorněním na požadavek Blackwellu, zatímco všechny modely na `llama.cpp` i Seppii fungují normálně.
 
 Karty se 48 GB a více (včetně 64 a 72GB karet) používají vlastní profily **48 GB** a karty s 96 GB profily **96 GB**. Jsou odhadnuté ze změřených hodnot pro 32 GB, nikoli změřené, protože taková karta nebyla k dispozici: vše, co se vejde na 32GB kartu, a navíc Qwen Q4/Q5 s Q8 256k (i s MTP) a F16 256k. Qwen zůstává nejvýš na 256k.
 
@@ -295,7 +293,7 @@ Když běží spekulativní profil, záhlaví zobrazuje odznak **MTP** nebo **DF
 
 Qwen3.8 Q5/Q4 zůstávají úspornější hustou alternativou (16,5–19,8 GB, menší nároky na RAM). Q5 používejte pro náročný vývoj, architekturu a finální kvalitu; Q4 je vhodný pro vyšší rychlost nebo kontext 256k.
 
-Qwen3.8-27B i Flash-Next mají vlastní podporu obrazových vstupů. Nabídka modelů ukazuje dostupnost souborů; Flash-Next potřebuje své shardy, projektor a připravené soubory a chybějící si Marvin připraví při jeho výběru. Podle karty jsou u Qwenu dostupné také kompaktní profily pro 12–16 GB karty. Tabulka není příslibem, že každá kombinace poběží na každém počítači; přesný výběr najdete u zvoleného modelu v nastavení.
+Všechny vestavěné modely (Qwen4-35B-A3B, Qwen3.8-27B, Bonsai 2.5 i Mistral 5 Nano) mají podporu obrazových vstupů. Nabídka modelů ukazuje dostupnost souborů a chybějící součásti si Marvin automaticky připraví při výběru modelu. Podle karty jsou u Qwenu dostupné také kompaktní profily pro 12–16 GB karty. Tabulka není příslibem, že každá kombinace poběží na každém počítači; přesný výběr najdete u zvoleného modelu v nastavení.
 
 ## Který model zvolit na 12 GB a 16 GB kartě: Qwen Q2 vs. Bonsai 2.5
 
@@ -312,7 +310,7 @@ Marvin nabízí **dva kompaktní 27B modely**, které se celé vejdou na 12 GB n
 
 > POZNÁMKA: **Jednoduché pravidlo pro 12 GB a 16 GB karty:** Zvolte **Bonsai 2.5 27B** vždy pro **kódování, vícekrokovou práci agenta s nástroji, dlouhé repozitáře/dokumenty, čtení screenshotů nebo práci v angličtině** — z 12 GB karty udělá plnohodnotnou 64k–128k vývojovou stanici. Zvolte **Qwen 3.8 27B · Q2** (na 16 GB kartě případně **Qwen IQ3_S**) vždy, když potřebujete **psát čistou češtinou — e-maily, články nebo delší české texty**. Mít nainstalované **oba** modely zabere dohromady jen asi 18,4 GB (méně než jediný model Q5) a můžete mezi nimi kdykoli přepnout i uprostřed rozpracovaného chatu.
 
-Na kartách s 24 GB a 32 GB VRAM zůstávají jasnou volbou **Qwen Q4 / Q5** (případně **Qwen 27B NVFP4 na Infernixu** a **Flash-Next**), které jsou silnější v češtině i v kódování — Bonsai 2.5 je určen hlavně pro 12–16 GB karty.
+Na kartách s 24 GB a 32 GB VRAM zůstávají jasnou volbou **Qwen4-35B-A3B**, **Qwen Q4 / Q5**, případně **Mistral 5 Nano / Qwen 27B NVFP4 na Infernixu**, které jsou silnější v češtině i v kódování — Bonsai 2.5 je určen hlavně pro 12–16 GB karty.
 
 ## Limit paměti GPU a automatická obnova
 
@@ -322,33 +320,29 @@ Qwen Q2 pokrývá 12 GB karty (Q8 32k/16k a Q4 64k/32k), Qwen IQ3 používá na 
 
 Pokud skutečná chyba alokace nebo trvající kritický nedostatek fyzické RAM přeruší úlohu, Marvin zkusí nejbližší menší kontext se stejným modelem, přesností cache i rozložením vah. Výsledky dokončených nástrojů zůstanou v historii. Obnova nepřepíná mezi Q8 a F16. Relace spuštěná s variantou MTP nejprve zruší draft na stejném kontextu a poté postupně zkouší nižší kontexty s MTP i bez něj. Pokud už menší podporovaný kontext nezbývá, úloha se zastaví s vysvětlením; můžete vybrat jiný model a použít **Pokračovat**. Úspěšné nastavení se pamatuje pro každý limit GPU.
 
-## Flash-Next: nastavení a reálné čekání
+## Mistral 5 Nano: nastavení a změřený výkon
 
-**IQ3_S** stáhne 84,5 GB ve třech souborech. **IQ2_XS** stáhne 69 GB, z toho 29,7 GB (druhý shard a projektor obrázků) jsou tytéž soubory jako u IQ3_S, takže vedle IQ3_S přidá asi 39 GB. První příprava přidá zhruba 7 GB souborů modelu a 0,7 GB jádra. Další starty používají místní kopie; změna kontextu nic z toho neopakuje.
+**Mistral 5 Nano** (95B celkem / 7B aktivních parametrů, MoE) stahuje 58,6 GB ve dvou souborech `.infernix` s vestavěným vision i MTP spekulativním dekódováním. Nejčastější experty a celou 256k Q8 KV cache drží ve VRAM, studené experty streamuje ze systémové RAM (`--expert-ram-layout exclusive`) a vyžaduje **64 GB+ RAM** a kartu **RTX řady 50 (24 GB nebo 32 GB+)**.
 
-Načtení trvá asi 30 sekund s 64 GB RAM a na menších počítačích, které část vah čtou z SSD, až kolem minuty a půl. Zatímco model plní systémovou RAM, může počítač chvíli reagovat pomaleji.
+Změřeno v prosinci 2026 na RTX 5090 (32 GB a simulovaný limit 24 GB, 64 GB RAM):
 
-Obě varianty vah používají Q8 cache s profily 256k a 128k. Marvin vybírá podle karty (32, 24 nebo 16 GB) a RAM (64, 48 nebo 32 GB; více než 64 GB používá profily pro 64 GB). Změřeno v říjnu 2026 na RTX 5090 se simulovanými menšími kartami a RAM; *odpověď* je krátká odpověď bez thinking, *dlouhý vstup* první odpověď na vstup, který zaplní 256k:
+| Profil | Třída GPU | Generování (próza / kód) | 245k prefill | Navazující dotaz | Špička VRAM / RAM |
+|---|---|---|---|---|---|
+| `Q8 · 256k` (`dense8`, výchozí) | 32 GB+ | **265 / 256 tok/s** (69 % MTP) | **6 125 tok/s** (40 s) | **0,15 s** | 29,5 GiB / 38,4 GiB (14,7 GiB volno) |
+| `Q8 · 256k · BF16 dense` (`exact`) | 32 GB+ | **205 / 193 tok/s** | **4 004 tok/s** (61 s) | **0,47 s** | 29,5 GiB / 39,8 GiB (13,4 GiB volno) |
+| `Q8 · 256k` (`dense8`) | 24 GB | **166 / 184 tok/s** | **5 916 tok/s** (41,5 s) | **0,18 s** | 21,6 GiB / 44,8 GiB (9,5 GiB volno) |
 
-| IQ3_S | karta 32 GB | karta 24 GB | karta 16 GB |
-|---|---|---|---|
-| 64 GB RAM | 110 tokenů/s, dlouhý vstup 43 s | 92 tokenů/s, 43 s | 73 tokenů/s, 49 s |
-| 48 GB RAM | 72 tokenů/s, 56 s | 41 tokenů/s, 71 s | 25 tokenů/s, 4,3 min |
-| 32 GB RAM | 45 tokenů/s, 2,9 min | 24 tokenů/s, 4,7 min | 13 tokenů/s, 10 min |
-
-IQ2_XS odpovídá rychlostí 107–136 tokenů/s s 64 nebo 48 GB RAM na všech kartách a s 32 GB RAM rychlostí 119 / 71 / 32 tokenů/s na kartě 32 / 24 / 16 GB. Navazující dotaz z cache se všude vrátí zhruba za sekundu. Pro srovnání: předchozí verze Flash-Next odpovídala asi 25 tokeny/s a na stejně dlouhý vstup potřebovala na nejsilnějším počítači asi 44 minut.
-
-Když během úlohy dojde paměť, Marvin spustí stejný model znovu na 128k se stejným nastavením a pokračuje; výsledky dokončených nástrojů zůstanou v historii. Se 48 GB RAM a 16GB kartou může velmi dlouhý vstup přesáhnout paměť i na 128k; pak vyberte menší model a použijte **Pokračovat**.
+Profily `dense8` a `BF16 dense` používají úplně stejné stažené váhy — přepnutí v **Pokročilém** nastavení nic dalšího nestahuje. Pokud během úlohy dojde paměť, Marvin sníží kontext z 256k na 128k při zachování stejné přesnosti vah a pokračuje; výsledky dokončených nástrojů zůstanou v historii.
 
 Profily používají tradiční označení 128k/192k/256k pro 131 072 / 196 608 / 262 144 tokenů. Číselný ukazatel může tutéž kapacitu zaokrouhlit například na 262k.
 
 ## Přesnost KV
 
-Kvantizace vah a KV cache jsou dvě různé věci: **IQ3_S** u Flash-Next popisuje váhy modelu, **Q8** jeho průběžnou paměť kontextu. F16 používá více paměti pro KV, Q8 ji šetří. Výslednou velikost okna určuje konkrétní profil a dostupná paměť. Změna KV restartuje server, nikoli chat.
+Kvantizace vah a KV cache jsou dvě různé věci: **Q5_K_M** nebo **dense8** popisuje váhy modelu, **Q8** jeho průběžnou paměť kontextu. F16 používá více paměti pro KV, Q8 ji šetří. Výslednou velikost okna určuje konkrétní profil a dostupná paměť. Změna KV restartuje server, nikoli chat.
 
 ## Thinking
 
-**Auto** (výchozí) automaticky přizpůsobuje hloubku přemýšlení pracovnímu režimu u **Qwen4-35B-A3B** (`low` v režimu Diskuse a Psaní, aby běžné odpovědi byly rychlé a bez zbytečného přemýšlení; `high` ve Výzkumu, Vývoji a Počítači), zatímco u Qwen 3.8, Bonsai 2.5 a Flash-Next ponechává `xhigh` (Hluboké). Ruční volba `xhigh` (Hluboké), `medium` (Vyvážené), `low` (Lehké) nebo `off` (Vypnuto) režim Auto vždy přepíše. Vestavěná ochrana proti cyklům a nadměrnému přemýšlení zastaví zaseknuté uvažování bez zneplatnění KV cache.
+**Auto** (výchozí) automaticky přizpůsobuje hloubku přemýšlení pracovnímu režimu u **Qwen4-35B-A3B** a **Mistral 5 Nano** (`low` v režimu Diskuse a Psaní, aby běžné odpovědi byly rychlé a bez zbytečného přemýšlení; `high` ve Výzkumu, Vývoji a Počítači), zatímco u Qwen 3.8 a Bonsai 2.5 ponechává `xhigh` (Hluboké). Ruční volba `xhigh` (Hluboké), `medium` (Vyvážené), `low` (Lehké) nebo `off` (Vypnuto) režim Auto vždy přepíše (u Mistral 5 Nano volba `off` používá nejnižší úroveň `low`, protože model vždy přemýšlí). Vestavěná ochrana proti cyklům a nadměrnému přemýšlení zastaví zaseknuté uvažování bez zneplatnění KV cache.
 
 Reasoning tokeny používají čas i kontext; UI je živě odhaduje. Uložené uvažování lze rozbalit u odpovědi. Odhad persistentního kontextu zahrnuje i uvažování předávané zpět modelu.
 
@@ -731,7 +725,7 @@ Instalátor přidá **Marvin (CLI)** do nabídky Start. Spouští `run_cli.bat` 
 | Příkaz | Účel |
 |---|---|
 | `/memory` | Zobrazit globální, režimovou a projektovou paměť. |
-| `/model q2\|bonsai25\|q3\|q4\|q5\|qwen4_iq4\|qwen4_q5\|flash_next_strata` | Přepnout model a restartovat server. |
+| `/model q2\|bonsai25\|q3\|q4\|q5\|qwen4_iq4\|qwen4_q5\|qwen27b_infernix\|mistral5_infernix` | Přepnout model a restartovat server. |
 | `/work discussion\|research\|writing\|development\|computer` | Zvolit pracovní režim. |
 | `/mode chat\|agent\|computer` | Legacy kompatibilní režimová zkratka. |
 | `/autonomy supervised\|semi\|auto` | Nastavit potvrzování. |
@@ -753,9 +747,8 @@ Při potvrzení `y` povolí, `n` zamítne a `a` povolí zbývající WRITE akce 
 | `runtime\llama` | CUDA binárky `llama.cpp` |
 | `runtime\workspace-settings.json` | Aktuální nastavení webového pracovního okna a poslední úspěšný model |
 | `runtime\application.sqlite3` | Fronta úloh, trvalé události a registr souborů |
-| `runtime\models\strata` | Váhy Flash-Next a soubory z nich připravené |
-| `runtime\strata` | Jádro Flash-Next, připravené automaticky |
-| `runtime\models\infernix` | Artefakty modelů Infernix a DFlash2 drafter (RTX řady 50) |
+| `runtime\seppia` | Jádro Seppia (`cu134`) pro Qwen4-35B-A3B |
+| `runtime\models\infernix` | Artefakty modelů Infernix (RTX řady 50) |
 | `runtime\infernix` | Binárky a šablony jádra Infernix, připravené automaticky |
 | `sessions\<id>` | Zprávy, přílohy, task state, research, komprese a exporty |
 | `projects` | Projekty vytvořené aplikací |
@@ -787,7 +780,7 @@ Modely, runtime i Python závislosti se kopírují přímo z aktuálního adres�
    - Pokud je Setup.exe uvnitř zálohy vedle `manifest.json`, spusťte ho přímo tam; zálohu rozpozná automaticky.
    - Položte zálohu vedle Setup.exe a přejmenujte ji přesně na `QwenHarness-Offline-Backup`; instalátor ji rozpozná automaticky.
    - Nainstalujte Marvin, v nabídce Start spusťte **Instalace z offline zálohy** a vyberte složku zálohy.
-4. Když instalátor rozpozná zálohu vedle sebe, první příprava použije místní obnovu přednostně. Úplná obnova přenese všechny modely obsažené v balíčku, včetně Flash-Next a jeho jádra, a kontroluje jejich SHA-256. Výběr modelů v průvodci řídí případné další stahování.
+4. Když instalátor rozpozná zálohu vedle sebe, první příprava použije místní obnovu přednostně. Úplná obnova přenese všechny modely obsažené v balíčku, včetně Qwen4-35B-A3B, modelů Infernix a jejich jader, a kontroluje jejich SHA-256. Výběr modelů v průvodci řídí případné další stahování.
 5. Příkaz **Instalace z offline zálohy** v nabídce Start také obnovuje místní data přednostně. Běžné nastavení bez této volby používá internet a zaregistrovanou zálohu jako náhradní zdroj. Pokud součást není ani místně, dokončení vyžaduje její získání.
 
 Tlačítkem **Použít jako zálohu** zaregistrujete složku pro případ budoucího selhání downloadu, **Ověřit SHA-256** zkontroluje každý soubor podle manifestu a **Zapomenout výběr** tuto pojistku vypne. Výběr zálohy nezakazuje přístup k internetu. Setup.exe, `manifest.json`, `README-OFFLINE.txt`, `requirements.txt`, `python-dependencies` a `payload` musí zůstat společně v jedné záložní složce.
@@ -800,14 +793,14 @@ Offline instalační záloha neobsahuje chaty, projekty, paměť ani osobní ski
 | `runtime\app.log` | Nativní aplikace a crashe |
 | `runtime\webapp.log` | Web UI a Python chyby |
 | `runtime\llama-server.log` | Model, kontext, CUDA, inference a timing |
-| `runtime\strata-server.log` | Načítání a inference Flash-Next |
-| `runtime\infernix-server.log` | Načítání a inference Infernix (RTX řady 50) |
+| `runtime\seppia-server.log` | Načítání a inference Seppia (Qwen4-35B-A3B) |
+| `runtime\infernix-server.log` | Načítání a inference Infernix (Qwen 27B NVFP4 / Mistral 5 Nano, RTX řady 50) |
 
 # 19. Řešení problémů
 
 ## Server nestartuje
 
-Otevřete **Nastavení > Model a zařízení**, přečtěte hlášení a zkuste restart. Ověřte kompletní model, kompatibilní NVIDIA ovladač a volnou paměť. Flash-Next drží váhy v systémové RAM; další velké otevřené programy zmenšují, co může použít, a potřebuje ovladač NVIDIA 580 nebo novější. Podrobnosti jsou v `runtime\llama-server.log`, u Straty v `runtime\strata-server.log` a u Infernixu v `runtime\infernix-server.log`.
+Otevřete **Nastavení > Model a zařízení**, přečtěte hlášení a zkuste restart. Ověřte kompletní model, kompatibilní NVIDIA ovladač a volnou paměť. Velké MoE modely (např. Mistral 5 Nano nebo 12–16 GB profily Qwen4) využívají i systémovou RAM; další velké otevřené programy zmenšují, co mohou použít, a Seppia i Infernix vyžadují ovladač NVIDIA 580 nebo novější. Podrobnosti jsou v `runtime\llama-server.log`, u Seppie v `runtime\seppia-server.log` a u Infernixu v `runtime\infernix-server.log`.
 
 ## Chybí model nebo projektor
 
@@ -823,7 +816,7 @@ Zkontrolujte kontext, použijte Q5/Q8 192k nebo Q4/Q8 256k, ručně komprimujte,
 
 ## UI vypadá zamrzle
 
-Sledujte fázi a uplynulý čas: může probíhat stahování, kontrola vah, zpracování dlouhého vstupu, thinking nebo nástroj. U Flash-Next může nový velký vstup trvat od desítek sekund do několika minut podle RAM a karty. **Zastavit úlohu** ukončí aktuální požadavek; samostatný proces na pozadí zastavte v **Průběh > Procesy**. Modelový server se zastavuje zvlášť v **Model a zařízení**.
+Sledujte fázi a uplynulý čas: může probíhat stahování, kontrola vah, zpracování dlouhého vstupu, thinking nebo nástroj. U velkých modelů (např. Mistral 5 Nano) může první zpracování dlouhého vstupu trvat desítky sekund. **Zastavit úlohu** ukončí aktuální požadavek; samostatný proces na pozadí zastavte v **Průběh > Procesy**. Modelový server se zastavuje zvlášť v **Model a zařízení**.
 
 ## Izolovaný browser nestartuje
 

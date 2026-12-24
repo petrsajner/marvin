@@ -20,12 +20,12 @@ from harness import infernix_backend
 from harness.config import ROOT, Config
 from harness.runtime_update import activate_runtime, sha256
 
-VERSION = "2026.11.20"
+VERSION = "2026.12.21"
 RELEASE_TAG = f"windows-{VERSION}"
 ENGINE = {
     "url": f"https://github.com/Wallawalla47/Infernix/releases/download/{RELEASE_TAG}/infernix-{VERSION}-windows-x64.zip",
     "name": f"infernix-{VERSION}-windows-x64.zip",
-    "sha256": "bedf320786ae919b2122fd8e942c9d0ef78a36bb4d485fc97b613daa939499b9",
+    "sha256": "208ae227ce5ba05d5617bf748152dd125e43b5b9a3c68f015f59827aeb22da81",
 }
 # The Full installer's offline copy of the pinned release archive (scripts/build_full_payload.py).
 BUNDLED = ROOT / "runtime" / "infernix-offline"
@@ -164,7 +164,7 @@ def ensure_runtime(cfg: Config, key: str, *, cancelled=None, progress=print, on_
 
 def prepare_model(cfg: Config, key: str, *, cancelled=None, progress=print,
                   on_phase=None, on_download_progress=None) -> None:
-    """Ensure any companion Infernix artifacts (such as Flash-Next's DFlash2 drafter) are present."""
+    """Ensure any companion Infernix artifacts (such as an external drafter) are present."""
     catalog_name = infernix_backend.settings(cfg, key).get("draft_catalog")
     if not catalog_name:
         return

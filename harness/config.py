@@ -40,9 +40,7 @@ BUILTIN_MODELS: dict[str, dict[str, Any]] = {'q4': {'alias': 'Qwen3.8-27B Q4_K_M
 
 from harness.model_catalog import (
     BONSAI_25_Q2,
-    FLASH_NEXT_INFERNIX,
-    FLASH_NEXT_STRATA,
-    FLASH_NEXT_STRATA_IQ2,
+    MISTRAL5_NANO_INFERNIX,
     QWEN27B_INFERNIX,
     QWEN4_35B_IQ4,
     QWEN4_35B_Q5,
@@ -51,10 +49,8 @@ from harness.model_catalog import (
 BUILTIN_MODELS["bonsai25"] = copy.deepcopy(BONSAI_25_Q2)
 BUILTIN_MODELS["qwen4_iq4"] = copy.deepcopy(QWEN4_35B_IQ4)
 BUILTIN_MODELS["qwen4_q5"] = copy.deepcopy(QWEN4_35B_Q5)
-BUILTIN_MODELS["flash_next_strata"] = copy.deepcopy(FLASH_NEXT_STRATA)
-BUILTIN_MODELS["flash_next_strata_iq2"] = copy.deepcopy(FLASH_NEXT_STRATA_IQ2)
 BUILTIN_MODELS["qwen27b_infernix"] = copy.deepcopy(QWEN27B_INFERNIX)
-BUILTIN_MODELS["flash_next_infernix"] = copy.deepcopy(FLASH_NEXT_INFERNIX)
+BUILTIN_MODELS["mistral5_infernix"] = copy.deepcopy(MISTRAL5_NANO_INFERNIX)
 
 from harness.measured_profiles import install_profiles
 install_profiles(BUILTIN_MODELS)
@@ -63,11 +59,14 @@ install_profiles(BUILTIN_MODELS)
 # servermgmt branches on it at the few places that touch the server process.
 BACKENDS = ("llama", "strata", "infernix", "seppia")
 # Entries replaced by another: a saved selection of the old one moves to the new
-# one where it is available. The llama.cpp Flash-Next gave way to Strata once
-# qualified (2026-10-07); Ornith and Nemotron were retired (2026-11-22) in favor
-# of the main Qwen3.8 models.
+# one where it is available. Flash-Next was retired (2026-12-24) in favor of
+# Mistral 5 Nano (Infernix, Blackwell) and Qwen4-35B-A3B (Seppia, Ampere+);
+# Ornith and Nemotron were retired (2026-11-22) in favor of Qwen3.8 models.
 REPLACED_MODELS = {
-    "flash_next_q3": "flash_next_strata",
+    "flash_next_q3": "qwen4_q5",
+    "flash_next_strata": "qwen4_q5",
+    "flash_next_strata_iq2": "qwen4_iq4",
+    "flash_next_infernix": "mistral5_infernix",
     "ornith_q5": "q5",
     "nemotron_q4": "q4",
     "nemotron_q5": "q5",
@@ -253,8 +252,10 @@ class Config:
     # -- models ------------------------------------------------------------
     def model_key(self) -> str:
         key = self.data.get("default_model", "q4")
-        key = REPLACED_MODELS.get(key, key)
-        return key if key in self.data.get("models", {}) else next(iter(self.data["models"]), "q4")
+        models = self.data.get("models", {})
+        if key not in models:
+            key = REPLACED_MODELS.get(key, key)
+        return key if key in models else next(iter(models), "q4")
 
     def model(self, key: str | None = None) -> dict:
         key = key or self.model_key()
@@ -288,11 +289,16 @@ class Config:
         return model_ready(self.model_root(key), self.model(key))
 
     def mmproj_file(self, key: str | None = None) -> Path | None:
-        """Path to the vision projector; None for text-only models without mmproj."""
+        """Path to the vision projector; None for text-only or embedded-vision models."""
         mmproj = self.model(key).get("mmproj")
         if not mmproj:
             return None
         return self.model_root(key) / mmproj
+
+    def has_vision(self, key: str | None = None) -> bool:
+        """Whether the model accepts image inputs (embedded vision or a separate mmproj)."""
+        model = self.model(key)
+        return bool(model.get("vision", bool(model.get("mmproj"))))
 
     def mmproj_repo(self, key: str | None = None) -> str:
         model = self.model(key)
@@ -385,7 +391,8 @@ class Config:
         key = "thinking" if thinking else "non_thinking"
         sampling = self.data["sampling"][key]
         model_sampling = self.model().get("sampling", {}).get(key, {})
-        return _deep_merge(sampling, model_sampling)
+        merged = _deep_merge(sampling, model_sampling)
+        return {k: v for k, v in merged.items() if v is not None}
 
     # -- convenience accessors ---------------------------------------------
     @property

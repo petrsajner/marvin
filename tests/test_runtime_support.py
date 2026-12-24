@@ -436,15 +436,23 @@ class SwitchingPreparationTests(unittest.TestCase):
     def test_optional_model_is_not_downloaded_by_automatic_setup(self):
         from harness.gpu import download_keys
         from harness.measured_profiles import PROFILES
-        from harness.model_catalog import FLASH_NEXT_STRATA
+        from harness.model_catalog import MISTRAL5_NANO_INFERNIX
         cfg = load_config()
-        cfg.data["models"]["flash_next_strata"] = {**copy.deepcopy(FLASH_NEXT_STRATA),
-                                                   "kv_cache_profiles": copy.deepcopy(PROFILES["flash_next_strata"])}
-        with patch("harness.gpu.installed_ram_gib", return_value=63.7):
-            self.assertNotIn("flash_next_strata", download_keys(cfg, None))
-            self.assertNotIn("flash_next_strata", download_keys(cfg, 32))
-            cfg.data["default_model"] = "flash_next_strata"
-            self.assertIn("flash_next_strata", download_keys(cfg, 32))
+        cfg.data["models"]["mistral5_infernix"] = {
+            **copy.deepcopy(MISTRAL5_NANO_INFERNIX),
+            "kv_cache_profiles": copy.deepcopy(PROFILES["mistral5_infernix"]),
+        }
+        blackwell = Hardware(
+            "Intel64", 20, 20, tuple(range(8)), tuple(range(20)),
+            64 * GIB, 48 * GIB, "NVIDIA GeForce RTX 5090", "GPU-5090", "610.88",
+            int(31.84 * GIB), int(29.0 * GIB), "12.0",
+        )
+        with patch("harness.hardware.detect_hardware", return_value=blackwell), \
+             patch("harness.gpu.installed_ram_gib", return_value=63.7):
+            self.assertNotIn("mistral5_infernix", download_keys(cfg, None))
+            self.assertNotIn("mistral5_infernix", download_keys(cfg, 32))
+            cfg.data["default_model"] = "mistral5_infernix"
+            self.assertIn("mistral5_infernix", download_keys(cfg, 32))
 
     def test_stop_without_owned_pid_does_not_kill_other_servers(self):
         from harness import servermgmt

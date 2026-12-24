@@ -2197,10 +2197,10 @@ def test_user_manuals() -> None:
 
     expected = {
         "Marvin-Manual-EN.pdf": (
-            15, (APP_VERSION, "Flash-Next", "Python 3.12", "Installing from the offline backup", "Work Modes",
+            15, (APP_VERSION, "Mistral 5 Nano", "Python 3.12", "Installing from the offline backup", "Work Modes",
                  "User-Facing Tool Reference", "Troubleshooting")),
         "Marvin-Manual-CS.pdf": (
-            10, (APP_VERSION, "Flash-Next", "Python 3.12", *locale_data("manual_headings"))),
+            10, (APP_VERSION, "Mistral 5 Nano", "Python 3.12", *locale_data("manual_headings"))),
     }
     for filename, (minimum_pages, required_text) in expected.items():
         # Manuals live under output/pdf in development and docs in an installed copy.
