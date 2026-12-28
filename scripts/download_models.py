@@ -74,11 +74,9 @@ def main() -> int:
             if m.get("backend") == "infernix" and (m.get("infernix") or {}).get("draft_catalog"):
                 from harness import infernix_runtime
                 infernix_runtime.prepare_model(cfg, key)
-            elif m.get("backend") == "strata" and (m.get("strata") or {}).get("dflash2_catalog"):
-                from harness import model_catalog
-                spec = getattr(model_catalog, str(m["strata"]["dflash2_catalog"]), None)
-                if spec:
-                    download_pinned_model(cfg.model_root(key), spec)
+            elif m.get("backend") == "seppia" and (m.get("seppia") or {}).get("dflash2_catalog"):
+                from harness import seppia_runtime
+                seppia_runtime.prepare_model(cfg, key)
             continue
         target = models_dir / m["file"]
         if target.exists() and target.stat().st_size > 1 << 30:

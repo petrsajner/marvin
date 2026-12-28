@@ -57,7 +57,7 @@ install_profiles(BUILTIN_MODELS)
 
 # The inference engines a model entry can name. A closed list, not a registry:
 # servermgmt branches on it at the few places that touch the server process.
-BACKENDS = ("llama", "strata", "infernix", "seppia")
+BACKENDS = ("llama", "infernix", "seppia")
 # Entries replaced by another: a saved selection of the old one moves to the new
 # one where it is available. Flash-Next was retired (2026-12-24) in favor of
 # Mistral 5 Nano (Infernix, Blackwell) and Qwen4-35B-A3B (Seppia, Ampere+);
@@ -141,11 +141,6 @@ DEFAULTS: dict[str, Any] = {
         "llama_dir": "runtime/llama",
         "models_dir": "runtime/models",
         "sessions_dir": "sessions",
-        # Strata's program folder (serve/, data/, engine/, .venv) and its data
-        # folder (models/, packs/, mtp/). PolyStrata lives alongside it for Qwen4.
-        "strata_dir": "runtime/strata",
-        "polystrata_dir": "runtime/polystrata",
-        "strata_data_dir": "runtime/models/strata",
         # Infernix's program folder (infernix-serve.exe, chat_templates/) and
         # its model artifacts (Blackwell RTX 50-series only).
         "infernix_dir": "runtime/infernix",
@@ -262,7 +257,7 @@ class Config:
         return self.data["models"][key]
 
     def backend(self, key: str | None = None) -> str:
-        """The engine that serves a model: llama (the default), strata, infernix, or seppia."""
+        """The engine that serves a model: llama (the default), infernix, or seppia."""
         value = self.model(key).get("backend", "llama")
         if value not in BACKENDS:
             raise ValueError(f"Model '{key or self.model_key()}' names the unknown inference backend "
@@ -275,8 +270,6 @@ class Config:
         if explicit:
             return self.path(str(explicit))
         backend = self.backend(key)
-        if backend == "strata":
-            return self.path("paths.strata_data_dir")
         if backend == "infernix":
             return self.path("paths.infernix_models_dir")
         return self.path("paths.models_dir")

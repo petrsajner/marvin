@@ -74,18 +74,7 @@ def _version(root: Path) -> str:
     return "unknown"
 
 
-# Flash-Next's draft layer is used from mtp/rt; the downloaded BF16 tensors and the
-# packed GGUF it was built from (about 5.7 GB) are only intermediates.
-MTP_INTERMEDIATES = ("tensors", "mtp-q2_0.gguf", "mtp-q2_0.gguf.report.json", "mtp-inventory.json",
-                     "mtp-inventory.md", "mtp-manifest.json")
-
-
 def _skipped_model_file(relative: Path, exclude: tuple[str, ...]) -> bool:
-    parts = relative.parts
-    if "mtp" in parts:
-        after = parts[parts.index("mtp") + 1:]
-        if after and (after[0] in MTP_INTERMEDIATES or after[0].startswith(("rt-incomplete-", "rt.partial"))):
-            return True
     text = relative.as_posix()
     return any(text == item or text.startswith(item.rstrip("/") + "/") for item in exclude)
 
@@ -126,14 +115,6 @@ def _runtime_sources(root: Path, exclude: tuple[str, ...] = ()) -> list[tuple[Pa
             if source.is_file():
                 rel = Path("payload") / "runtime" / "openart" / source.relative_to(openart)
                 sources.append((source, rel, "openart"))
-    for folder_name in ("strata", "polystrata"):
-        engine_dir = runtime / folder_name
-        if engine_dir.is_dir():
-            # Strata / PolyStrata engines with their private Python environments, once prepared.
-            for source in sorted(engine_dir.rglob("*")):
-                if source.is_file() and "__pycache__" not in source.parts:
-                    rel = Path("payload") / "runtime" / folder_name / source.relative_to(engine_dir)
-                    sources.append((source, rel, "strata"))
     infernix = runtime / "infernix"
     if infernix.is_dir():
         # Blackwell-accelerated Infernix engine, once prepared.
@@ -175,23 +156,6 @@ def _same_file_key(path: Path) -> tuple[int, int] | None:
 
 def _payload_target(root: Path, relative: str) -> Path:
     return root / Path(*_safe_relative(relative).parts[1:])
-
-
-def _fix_strata_environment(root: Path) -> str:
-    """Restored engine environments point at the Python they were made from; point them at this one's."""
-    base = root / "runtime" / "python"
-    if not (base / "python.exe").is_file():
-        return "unchanged"
-    updated = False
-    for folder_name in ("strata", "polystrata"):
-        config = root / "runtime" / folder_name / ".venv" / "pyvenv.cfg"
-        if not config.is_file():
-            continue
-        lines = config.read_text(encoding="utf-8").splitlines()
-        fixed = [f"home = {base}" if line.split("=", 1)[0].strip() == "home" else line for line in lines]
-        config.write_text("\n".join(fixed) + "\n", encoding="utf-8")
-        updated = True
-    return f"home = {base}" if updated else "unchanged"
 
 
 def _write_readme(path: Path) -> None:
@@ -425,11 +389,8 @@ def restore_backup(root: Path, backup: Path,
     dependency_state = "not-requested"
     if components is None or "python-dependencies" in components:
         dependency_state = _restore_dependencies(root, backup, manifest)
-    engine = _fix_strata_environment(root) if any(
-        str(path).replace("\\", "/").startswith(("runtime/strata/", "runtime/polystrata/"))
-        for path in restored) else "not-restored"
     result = {"ok": True, "restored": restored, "skipped": skipped,
-              "dependencies": dependency_state, "strata_environment": engine,
+              "dependencies": dependency_state,
               "app_version": manifest.get("app_version")}
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return result
@@ -536,7 +497,7 @@ APPLICATION_FILES = (
 )
 
 
-RUNTIME_COMPONENTS = {"models", "llama", "strata", "infernix", "seppia", "whisper", "openart", "webview2", "settings"}
+RUNTIME_COMPONENTS = {"models", "llama", "infernix", "seppia", "whisper", "openart", "webview2", "settings"}
 
 
 def refresh_backup(root: Path, backup: Path, *, runtime_root: Path | None = None,
@@ -702,7 +663,7 @@ def _main() -> int:
     restore.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
     restore.add_argument("--components", default=None,
                          help="comma-separated components "
-                              "(models,llama,strata,infernix,seppia,whisper,openart,webview2,settings,python-dependencies)")
+                              "(models,llama,infernix,seppia,whisper,openart,webview2,settings,python-dependencies)")
     info = sub.add_parser("info")
     info.add_argument("--backup", required=True)
     refresh = sub.add_parser("refresh")

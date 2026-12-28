@@ -129,7 +129,6 @@ Source: "..\run_app.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\run_cli.bat"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\requirements-windows-py312.lock"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\requirements-strata-py312.lock"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\ui_dist\*"; DestDir: "{app}\ui_dist"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "version.txt"; DestDir: "{app}"; DestName: "version.txt"; Flags: ignoreversion
 Source: "..\config.yaml"; DestDir: "{app}"; Flags: ignoreversion onlyifdoesntexist

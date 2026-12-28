@@ -1,7 +1,6 @@
 """Model integrity and hardware planning contracts, without downloads or GPU allocation."""
 import copy
 import hashlib
-import copy
 import threading
 import zipfile
 from types import SimpleNamespace
@@ -233,26 +232,24 @@ class ModelFileTests(unittest.TestCase):
             for expected in ("weights.gguf", "llama-server.exe", "whisper-cli.exe"):
                 self.assertIn(expected, collected)
 
-    def test_flash_next_engine_and_its_shared_shard_travel_once(self):
-        """The engine Marvin prepared goes along; the second shard IQ3_S and IQ2_XS share
-        is stored once and linked again on restore, and the engine's environment is
-        pointed at the restoring installation's Python."""
+    def test_seppia_and_infernix_engines_and_shared_shard_travel_once(self):
+        """Prepared Seppia and Infernix runtimes travel in the backup, and a shared
+        model file linked under two folders is stored once and re-linked on restore."""
         import os
         from scripts.offline_backup import create_backup, restore_backup, verify_backup
         with tempfile.TemporaryDirectory() as temporary:
             outer = Path(temporary)
             source = outer / "source"
-            models = source / "runtime/models/strata/models"
-            (models / "IQ3_S").mkdir(parents=True)
-            (models / "IQ2_XS").mkdir()
-            (models / "IQ3_S/shard-2.gguf").write_bytes(b"SHARED" * 1000)
-            os.link(models / "IQ3_S/shard-2.gguf", models / "IQ2_XS/shard-2.gguf")
-            (models / "IQ3_S/shard-1.gguf").write_bytes(b"IQ3" * 100)
-            engine = source / "runtime/strata"
-            (engine / "engine").mkdir(parents=True)
-            (engine / "engine/strata.exe").write_bytes(b"ENGINE")
-            (engine / ".venv").mkdir()
-            (engine / ".venv/pyvenv.cfg").write_text("home = C:\\Elsewhere\\Python312\nversion = 3.12.9\n")
+            models = source / "runtime/models/Qwen4-35B-A3B"
+            (models / "UD-IQ4_XS").mkdir(parents=True)
+            (models / "UD-Q5_K_M").mkdir()
+            (models / "UD-IQ4_XS/shared-mmproj.gguf").write_bytes(b"SHARED" * 1000)
+            os.link(models / "UD-IQ4_XS/shared-mmproj.gguf", models / "UD-Q5_K_M/shared-mmproj.gguf")
+            (models / "UD-Q5_K_M/shard-1.gguf").write_bytes(b"Q5" * 100)
+            (source / "runtime/seppia").mkdir(parents=True)
+            (source / "runtime/seppia/seppia.exe").write_bytes(b"SEPPIA")
+            (source / "runtime/infernix").mkdir(parents=True)
+            (source / "runtime/infernix/infernix-serve.exe").write_bytes(b"INFERNIX")
             (source / "runtime/llama").mkdir(parents=True)
             (source / "runtime/llama/llama-server.exe").write_bytes(b"LLAMA")
             (source / ".venv/Lib/site-packages/example").mkdir(parents=True)
@@ -262,31 +259,30 @@ class ModelFileTests(unittest.TestCase):
             backup = outer / "backup"
             manifest = create_backup(source, backup)
             linked = [item for item in manifest["files"] if item.get("link_to")]
-            self.assertEqual([Path(item["path"]).parent.name for item in linked], ["IQ3_S"])
-            self.assertEqual(len(list(backup.rglob("shard-2.gguf"))), 1, "the shared shard is stored once")
-            self.assertIn("payload/runtime/strata/engine/strata.exe", {item["path"] for item in manifest["files"]})
+            self.assertEqual([Path(item["path"]).parent.name for item in linked], ["UD-Q5_K_M"])
+            self.assertEqual(len(list(backup.rglob("shared-mmproj.gguf"))), 1, "the shared file is stored once")
+            paths = {item["path"] for item in manifest["files"]}
+            self.assertIn("payload/runtime/seppia/seppia.exe", paths)
+            self.assertIn("payload/runtime/infernix/infernix-serve.exe", paths)
             self.assertTrue(verify_backup(backup)["ok"])
             restored = outer / "restored"
             (restored / ".venv/Scripts").mkdir(parents=True)
             (restored / ".venv/Scripts/python.exe").touch()
-            (restored / "runtime/python").mkdir(parents=True)
-            (restored / "runtime/python/python.exe").touch()
             (restored / "requirements.txt").write_text("example==1.0\n")
             result = restore_backup(restored, backup)
-            first = restored / "runtime/models/strata/models/IQ2_XS/shard-2.gguf"
-            second = restored / "runtime/models/strata/models/IQ3_S/shard-2.gguf"
+            self.assertTrue(result["ok"])
+            first = restored / "runtime/models/Qwen4-35B-A3B/UD-IQ4_XS/shared-mmproj.gguf"
+            second = restored / "runtime/models/Qwen4-35B-A3B/UD-Q5_K_M/shared-mmproj.gguf"
             self.assertEqual(second.read_bytes(), b"SHARED" * 1000)
             self.assertTrue(first.samefile(second), "linked again, not copied twice")
-            self.assertIn(f"home = {restored / 'runtime/python'}",
-                          (restored / "runtime/strata/.venv/pyvenv.cfg").read_text())
-            self.assertTrue(result["strata_environment"].startswith("home = "))
+            self.assertEqual((restored / "runtime/seppia/seppia.exe").read_bytes(), b"SEPPIA")
+            self.assertEqual((restored / "runtime/infernix/infernix-serve.exe").read_bytes(), b"INFERNIX")
 
 
 class BackupRefreshTests(unittest.TestCase):
     def test_refresh_takes_the_installation_and_sets_stale_payload_aside(self):
-        """1.19.0 (owner, 8 October): models and runtimes from the installed copy, the application from the
-        repository; the removed llama.cpp Flash-Next moves aside; draft-layer intermediates and excluded
-        weights stay out."""
+        """Models and runtimes come from the installed copy, application files from the
+        repository; retired models move to quarantine and excluded model paths stay out."""
         from scripts.offline_backup import create_backup, refresh_backup, verify_backup
         with tempfile.TemporaryDirectory() as temporary:
             outer = Path(temporary)
@@ -301,33 +297,56 @@ class BackupRefreshTests(unittest.TestCase):
                 (root / "runtime/models/q5.gguf").write_bytes(b"Q5")
             (repo / "runtime/models/Qwen3.8-Flash-Next").mkdir()
             (repo / "runtime/models/Qwen3.8-Flash-Next/old.gguf").write_bytes(b"OLD FLASH")
-            (repo / "version.txt").write_text("1.18.2\n")
+            (repo / "version.txt").write_text("1.28.0\n")
             backup = outer / "backup"
             create_backup(repo, backup)
-            (repo / "version.txt").write_text("1.19.0\n")
+            (repo / "version.txt").write_text("1.29.0\n")
             (repo / "dist").mkdir()
-            (repo / "dist/Marvin-Setup-1.19.0-Full.exe").write_bytes(b"SETUP")
-            data = installed / "runtime/models/strata"
-            for relative, content in (("models/IQ3_S/shard-1.gguf", b"IQ3"), ("models/IQ2_XS/shard-1.gguf", b"IQ2"),
-                                      ("packs/iq3_s/native_experts.txt", b"P"), ("mtp/rt/experts.bin", b"RT"),
-                                      ("mtp/tensors/mtp.fc.bin", b"BF16"), ("mtp/mtp-q2_0.gguf", b"PACKED")):
+            (repo / "dist/Marvin-Setup-1.29.0-Full.exe").write_bytes(b"SETUP")
+            data = installed / "runtime/models"
+            for relative, content in (
+                ("Qwen4-35B-A3B/UD-Q5_K_M/shard-1.gguf", b"Q5SHARD"),
+                ("Qwen4-35B-A3B/UD-IQ4_XS/shard-1.gguf", b"IQ4SHARD"),
+                ("infernix/mistral-5-nano/model.infernix", b"MISTRAL"),
+            ):
                 (data / relative).parent.mkdir(parents=True, exist_ok=True)
                 (data / relative).write_bytes(content)
-            (installed / "runtime/strata/engine").mkdir(parents=True)
-            (installed / "runtime/strata/engine/strata.exe").write_bytes(b"ENGINE")
+            (installed / "runtime/seppia").mkdir(parents=True)
+            (installed / "runtime/seppia/seppia.exe").write_bytes(b"SEPPIA")
+            (installed / "runtime/infernix").mkdir(parents=True)
+            (installed / "runtime/infernix/infernix-serve.exe").write_bytes(b"INFERNIX")
             quarantine = outer / "set-aside"
             manifest = refresh_backup(repo, backup, runtime_root=installed,
-                                      exclude=("strata/models/IQ2_XS",), quarantine=quarantine)
+                                      exclude=("Qwen4-35B-A3B/UD-IQ4_XS",), quarantine=quarantine)
             paths = {item["path"] for item in manifest["files"]}
-            self.assertIn("payload/runtime/models/strata/models/IQ3_S/shard-1.gguf", paths)
-            self.assertIn("payload/runtime/models/strata/mtp/rt/experts.bin", paths)
-            self.assertIn("payload/runtime/strata/engine/strata.exe", paths)
-            self.assertFalse(any("IQ2_XS" in p or "/tensors/" in p or p.endswith("mtp-q2_0.gguf") for p in paths))
+            self.assertIn("payload/runtime/models/Qwen4-35B-A3B/UD-Q5_K_M/shard-1.gguf", paths)
+            self.assertIn("payload/runtime/models/infernix/mistral-5-nano/model.infernix", paths)
+            self.assertIn("payload/runtime/seppia/seppia.exe", paths)
+            self.assertIn("payload/runtime/infernix/infernix-serve.exe", paths)
+            self.assertFalse(any("UD-IQ4_XS" in p for p in paths))
             self.assertNotIn("payload/runtime/models/Qwen3.8-Flash-Next/old.gguf", paths)
             self.assertEqual((quarantine / "payload/runtime/models/Qwen3.8-Flash-Next/old.gguf").read_bytes(),
                              b"OLD FLASH", "set aside, not deleted")
-            self.assertEqual(manifest["app_version"], "1.19.0")
+            self.assertEqual(manifest["app_version"], "1.29.0")
             self.assertTrue(verify_backup(Path(manifest.get("path", backup)))["ok"])
+
+
+class MemoryGuardTests(unittest.TestCase):
+    def test_ram_backed_guard_adds_shared_working_set_and_respects_commit_headroom(self):
+        from harness import servermgmt
+        proc = SimpleNamespace(pid=4242)
+        tree = SimpleNamespace(children=lambda recursive=True: [SimpleNamespace(pid=4243)])
+        with patch("psutil.virtual_memory", return_value=SimpleNamespace(available=200 * 1024**2)), \
+             patch("psutil.Process", return_value=tree), \
+             patch("harness.hardware.shared_working_set", return_value=4 * GIB) as shared:
+            self.assertEqual(servermgmt.guard_available(proc, ram_backed=True), 200 * 1024**2 + 4 * GIB)
+            shared.assert_called_once_with([4242, 4243])
+            self.assertEqual(servermgmt.guard_available(proc, ram_backed=False), 200 * 1024**2)
+        with patch("harness.hardware.commit_headroom", return_value=8 * GIB):
+            self.assertEqual(servermgmt.guard_patience(ram_backed=True), servermgmt.GUARD_PAGING_SECONDS)
+            self.assertEqual(servermgmt.guard_patience(ram_backed=False), servermgmt.GUARD_SECONDS)
+        with patch("harness.hardware.commit_headroom", return_value=512 * 1024**2):
+            self.assertEqual(servermgmt.guard_patience(ram_backed=True), servermgmt.GUARD_SECONDS)
 
 
 class HardwareIdentityTests(unittest.TestCase):

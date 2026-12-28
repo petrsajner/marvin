@@ -74,7 +74,7 @@ def installed_ram_gib() -> float:
 def model_availability(cfg, model_key: str, *, hardware=None) -> tuple[bool, str | None]:
     """Return (available, reason) for hardware-gated models (Infernix Blackwell-only, Seppia Ampere+).
 
-    Standard llama/strata entries do not require a GPU architecture check and return (True, None)
+    Standard llama entries do not require a GPU architecture check and return (True, None)
     without invoking nvidia-smi.
     """
     model = cfg.model(model_key)
@@ -107,7 +107,7 @@ def fitting_profiles(cfg, model_key: str, vram_gb: float | None) -> dict[str, di
     """Return profiles compatible with a known GPU capacity budget and this PC's RAM class."""
     profiles = cfg.kv_cache_profiles(model_key)
     if any("ram_class" in prof for prof in profiles.values()):
-        # Profiles measured per RAM class (Strata keeps the experts in RAM).
+        # Profiles measured per RAM class (for RAM-backed models).
         from harness.measured_profiles import ram_class
         machine = ram_class(installed_ram_gib())
         profiles = {key: prof for key, prof in profiles.items() if prof.get("ram_class", machine) == machine}

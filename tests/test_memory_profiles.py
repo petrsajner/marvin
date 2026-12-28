@@ -195,7 +195,7 @@ class MemoryProfileTests(unittest.TestCase):
                 actual = {}
                 for key in self.cfg.data["models"]:
                     if self.cfg.backend(key) != "llama":
-                        continue        # Flash-Next's menu also depends on RAM: tests/test_strata_backend.py
+                        continue        # Seppia and Infernix menus are tested in their own backend suites
                     for profile in gpu.offered_profiles(self.cfg, key, capacity - .16).values():
                         context = f"{profile['ctx_size'] // 1024}k" + ("·MTP" if profile.get("speculative") else "")
                         # Keys and values can differ, and a menu that merged them

@@ -13,49 +13,6 @@ from packaging.requirements import Requirement
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def bundle_strata(target: Path) -> dict:
-    """Flash-Next's engine downloads and its Python packages as wheels, so a Full or offline
-    installation prepares the engine without the internet (harness/strata_runtime.py).
-
-    Unpacks the Strata engine binaries into `strata-offline/engine/` omitting the duplicate
-    505 MB CUDA 13 cuBLAS DLLs already shipped in `runtime/llama/` so Inno Setup's LZMA2
-    compresses strata.exe directly without shipping a second copy of cublasLt64_13.dll.
-    """
-    import subprocess
-    sys.path.insert(0, str(ROOT))
-    from harness import strata_runtime
-    cache = ROOT / "runtime" / "runtime-archives" / f"strata-{strata_runtime.VERSION}"
-    cache.mkdir(parents=True, exist_ok=True)
-    target.mkdir(parents=True)
-    for spec in (strata_runtime.SOURCE, strata_runtime.GGUF_PY):
-        shutil.copy2(strata_runtime._fetch(spec, cache), target / spec["name"])
-    engine_archive = strata_runtime._fetch(strata_runtime.ENGINE, cache)
-    engine_dir = target / "engine"
-    engine_dir.mkdir(parents=True)
-    strata_runtime._extract_engine(engine_archive, engine_dir, skip_shared_cuda=True)
-    engine_files = {
-        p.relative_to(engine_dir).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in sorted(engine_dir.rglob("*")) if p.is_file()
-    }
-    engine_manifest = {
-        "version": strata_runtime.VERSION,
-        "engine_version": strata_runtime.ENGINE_VERSION,
-        "archive_sha256": strata_runtime.ENGINE["sha256"],
-        "shared_llama_cuda": True,
-        "files": engine_files,
-    }
-    (engine_dir / "manifest.json").write_text(json.dumps(engine_manifest, indent=2), encoding="utf-8")
-    wheels = target / "wheels"
-    subprocess.run([sys.executable, "-m", "pip", "download", "--require-hashes", "--no-deps", "--only-binary=:all:",
-                    "--platform", "win_amd64", "--python-version", "3.12", "--implementation", "cp",
-                    "--disable-pip-version-check", "-d", str(wheels), "-r", str(strata_runtime.LOCK)], check=True)
-    shutil.copy2(strata_runtime.LOCK, target / strata_runtime.LOCK.name)
-    record = {"version": strata_runtime.VERSION, "engine_version": strata_runtime.ENGINE_VERSION,
-              "shared_llama_cuda": True, "wheels": sorted(p.name for p in wheels.glob("*.whl"))}
-    (target / "manifest.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
-    return record
-
-
 def bundle_seppia(target: Path) -> dict:
     """Unpack Seppia's pinned Windows CUDA 13.4 binary (omitting duplicate CUDA 13 DLLs
     shared from runtime/llama) so Full installs have Qwen4 ready immediately without

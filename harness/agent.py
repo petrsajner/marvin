@@ -148,8 +148,8 @@ OVERFLOW_RE = re.compile(
     r"prompt is too long|maximum context|leaves no room to answer",
     re.IGNORECASE,
 )
-# Strata parses tool calls itself and fails the whole reply when one is not in the
-# format the chat template defines, instead of returning it as text.
+# Some inference servers parse tool calls strictly and fail the whole reply when
+# one is not in the format the chat template defines, instead of returning it as text.
 MALFORMED_TOOL_CALL_RE = re.compile(r"malformed tool call", re.IGNORECASE)
 # Consecutive unreadable replies before the step reports the error; any readable
 # reply starts the count again.
@@ -879,7 +879,7 @@ class Agent:
         # Research planning runs inline in the model's own thinking/first step rather than via
         # an out-of-band plan_research() request: a separate 2-message call with different system
         # prompt and tools=None evicts the entire conversation KV cache on single-slot servers
-        # (strata-poly, llama-server, infernix) and plans blindly without conversation history.
+        # (seppia, llama-server, infernix) and plans blindly without conversation history.
 
         # 3) Model call; discussion mode also has memory tools.
         tools = self.registry.schemas() if self.registry.names() else None

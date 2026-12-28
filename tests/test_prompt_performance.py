@@ -128,7 +128,7 @@ class PromptPerformanceTests(unittest.TestCase):
     def test_research_followup_preserves_kv_prefix_without_out_of_band_planner(self):
         """Follow-up questions in Research mode must never send a separate 2-message
         plan_research() call with tools=None, which evicts the entire conversation KV
-        cache on single-slot servers (strata-poly, llama-server, infernix)."""
+        cache on single-slot servers (seppia, llama-server, infernix)."""
         from harness.agent import Agent, build_registry
         from harness.llm import AssistantResult
         from harness.safety import SafetyPolicy

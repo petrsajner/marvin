@@ -232,7 +232,7 @@ class Session:
         return int((chars / cls.CHARS_PER_TOKEN + images * per_image) * scale)
 
     def image_tokens(self) -> int:
-        """One picture's cost on the current model's engine; Strata reads one in at most 1,024 tokens.
+        """One picture's cost on the current model's engine (default 1,600; 1,024 on capped-token engines).
 
         The agent of each run sets image_token_cost from its own model, since a
         conversation continues across model switches."""

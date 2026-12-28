@@ -271,7 +271,7 @@ installer/build_installer.bat     # builds dist/Marvin-Setup-<version>.exe
 
 ```
 /ws [path]              show/set the project folder (workspace)
-/model q2|q3|q4|q5|flash_next_strata  switch model (server restart)
+/model q2|q3|q4|q5|qwen4_q5|mistral5_infernix  switch model (server restart)
 /work <mode>            discussion | research | writing | development | computer
 /mode chat|agent|computer     compatibility shortcut
 /autonomy supervised|semi|auto   autonomy level
@@ -366,21 +366,21 @@ project layers too.
 
 ## Benchmark (RTX 5090 32 GB, 64 GB RAM — November–December 2026)
 
-Measured through Marvin's real `LLMClient` and `Agent` loop (`scripts/engine_eval.py`, 9/9 scenarios including 8-tool JSON calling, vision OCR, end-to-end coding agent, and near-ceiling needle-in-a-haystack; see [engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md) and [PolyStrata Qwen4 evaluation](docs/design/2026-12-06-polystrata-qwen4-evaluation.md)):
+Measured through Marvin's real `LLMClient` and `Agent` loop (end-to-end tool calling, vision OCR, coding agent, near-ceiling needle-in-a-haystack, and warm prefix follow-up; see [Mistral 5 Nano evaluation](docs/design/2026-12-24-mistral5-nano-evaluation.md), [Seppia Qwen4 evaluation](docs/design/2026-12-22-seppia-qwen4-evaluation.md), and [engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md)):
 
-| Model & Engine | GPU Support | Context | Load | Prose / Code Decode | Long Prefill | Agent e2e | Peak RAM |
+| Model & Engine | GPU Support | Context | Load | Prose / Code Decode | Long Prefill | Warm Follow-up | Steady RAM |
 |---|---|---|---:|---:|---:|---:|---:|
-| **Qwen4-35B-A3B · UD-Q5_K_M** (`PolyStrata` + DFlash2) | All NVIDIA 32–96 GB | **256k Q8** *(192k / 128k)* | 35.6 s | **261 / 345 tok/s** | 4,111 tok/s | **7.7 s** *(5.5 s @ 192k)* | **21.7 GiB** |
-| **Qwen4-35B-A3B · UD-IQ4_XS** (`PolyStrata` + DFlash2) | All NVIDIA 12–96 GB | **256k Q8 / F16** *(24 GB: 256k Q8; 12–16 GB: 128k Q8 / opt-in 256k BasinKV)* | 30.5 s | **263 / 366 tok/s** | **4,766 tok/s** | **6.5 s** | **13.6 GiB** |
-| **Qwen3.8-27B · NVFP4** (`Infernix 2026.11.20` + DFlash2) | RTX 50-series (Blackwell) | 256k INT8 | **6.6 s** | **184 / 448 tok/s** | 5,087 tok/s | **11.6 s** | **8.4 GiB** |
-| **Qwen3.8-Flash-Next · IQ3_S** (`Infernix 2026.11.20` + DFlash2) | RTX 50-series (Blackwell) | 256k INT8 | 22.1 s | **197 / 282 tok/s** | **7,288 tok/s** | **11.4 s** | 44.2 GiB |
-| **Qwen3.8-Flash-Next · IQ3_S** (`Strata 0.2.17` + DFlash2) | All NVIDIA 12–96 GB | 256k Q8 | 24.4 s | 152 / 209 tok/s | 6,810 tok/s | 16.7 s | 50.5 GiB |
-| **Qwen3.8-27B · Q5_K_M + MTP** (`llama.cpp b12974`) | All NVIDIA 24–96 GB | 192k Q8 | 22.9 s | 113 / 150 tok/s | 1,477 tok/s | 19.3 s | 27.7 GiB |
-| **Bonsai 2.5 27B · Ternary Q2_0** (`llama.cpp b12974`) | All NVIDIA 12–96 GB | 64k Q8 / 128k Q4 *(12 GB)*; 256k Q4 *(16 GB)* | **4.6 s** | 111 / 111 tok/s | 3,177 tok/s | 55.0 s *(3-bug hard)* | 17.3 GiB |
-| **Qwen3.8-27B · Q2_K_XL** (`llama.cpp b12974`) | All NVIDIA 12–96 GB | 32k Q8 / 64k Q4 *(12 GB)*; 192k Q4 *(16 GB)* | ~10–35 s | 95 / 96 tok/s | 2,894 tok/s | 67.3 s *(3-bug hard)* | 20.4 GiB |
-| **Qwen3.8-27B · Q4_K_M / Q5_K_M** (`llama.cpp`, plain) | All NVIDIA 12–96 GB | Q8 256k / 192k *(F16 128k / 96k)* | ~20 s | ~70–82 tok/s | ~1,400 tok/s | — | ~26 GiB |
+| **Mistral 5 Nano · 95B-A7B (`dense8`)** (`Infernix 2026.12.21` + MTP) | RTX 50-series 32–96 GB *(64 GB RAM)* | **256k INT8** *(128k; optional `exact` BF16 dense)* | 17.0 s | **265 / 256 tok/s** | 6,125 tok/s *(40.1 s @ 245k)* | **0.15 s** | 38.4 GiB |
+| **Mistral 5 Nano · 95B-A7B (`dense8`, 24 GB)** (`Infernix 2026.12.21` + MTP) | RTX 50-series 24 GB *(64 GB RAM)* | **256k INT8** *(128k)* | 17.6 s | **166 / 184 tok/s** | 5,916 tok/s *(41.5 s @ 245k)* | **0.18 s** | 44.8 GiB |
+| **Qwen4-35B-A3B · UD-Q5_K_M** (`Seppia 0.8.2` + DFlash2) | RTX 30/40/50 24–96 GB | **256k Q8** *(192k / 128k)* | 12.0 s | **402 / 789 tok/s** | 21,018 tok/s *(11.7 s @ 248k)* | **0.10 s** | **16.3 GiB** |
+| **Qwen4-35B-A3B · UD-IQ4_XS** (`Seppia 0.8.2` + DFlash2) | RTX 30/40/50 12–96 GB | **256k Q8 / BF16** *(16–24 GB: 256k Q8; 12 GB: 128k Q8)* | 10.2 s | **425 / 864 tok/s** | **25,950 tok/s** *(9.5 s @ 247k)* | **0.06 s** | **14.7 GiB** |
+| **Qwen3.8-27B · NVFP4** (`Infernix 2026.12.21` + DFlash2) | RTX 50-series (Blackwell) | **256k INT8** *(24 GB: 64k INT8 / 128k NVFP4)* | **6.6 s** | **184 / 448 tok/s** | 5,087 tok/s | **0.14 s** | **8.4 GiB** |
+| **Qwen3.8-27B · Q5_K_M + MTP** (`llama.cpp b12974`) | All NVIDIA 24–96 GB | 192k Q8 *(128k; F16 128k / 96k)* | 22.9 s | 113 / 150 tok/s | 1,477 tok/s | 0.72 s | 27.7 GiB |
+| **Bonsai 2.5 27B · Ternary Q2_0** (`llama.cpp b12974`) | All NVIDIA 12–96 GB | 64k Q8 / 128k Q4 *(12 GB)*; 256k Q4 *(16 GB)* | **4.6 s** | 111 / 111 tok/s | 3,177 tok/s | — | 17.3 GiB |
+| **Qwen3.8-27B · Q2_K_XL** (`llama.cpp b12974`) | All NVIDIA 12–96 GB | 32k Q8 / 64k Q4 *(12 GB)*; 192k Q4 *(16 GB)* | ~10–35 s | 95 / 96 tok/s | 2,894 tok/s | — | 20.4 GiB |
+| **Qwen3.8-27B · Q4_K_M / Q5_K_M** (`llama.cpp`, plain) | All NVIDIA 12–96 GB | Q8 256k / 192k *(F16 128k / 96k)* | ~20 s | ~70–82 tok/s | ~1,400 tok/s | 0.72 s | ~26 GiB |
 
-Cached follow-up turns at 180k–246k context return in **0.14 s** (Infernix 27B), **0.24–0.50 s** (Qwen4-35B-A3B on PolyStrata), **0.56 s** (Strata Flash-Next), and **0.72 s** (Qwen3.8-27B on `llama.cpp`). Custom benchmark: `.venv/Scripts/python scripts/bench.py [--model q5]` or `scripts/engine_eval.py`.
+Custom benchmark: `.venv/Scripts/python scripts/bench.py [--model q5]`.
 
 ## Tests
 
@@ -480,11 +480,11 @@ sessions/         development conversation history (gitignored)
 - The llama-server default port will change to 9931 in the future (currently 8080,
   see the notice in the log)
 - An alternative to native engines is SGLang/vLLM under WSL2 (faster batching, more
-  complex setup) — for desktop/computer-use on Windows, native `llama.cpp`, Strata,
+  complex setup) — for desktop/computer-use on Windows, native `llama.cpp`, Seppia,
   and Infernix are the most stable path
 
 ## Measured model profiles
 
-The [approved profile table and 55-case qualification](docs/design/profile-remeasurement-2026-09-15.md) and the [November 2026 engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md) include reusable JSON/CSV measurements, exact arguments, long-input coverage, and smaller-card (down to 12 GB VRAM) profiles. [Memory selection and recovery](docs/design/memory-profiles.md) documents the current behavior. Q8 is the default; F16 is optional only for Qwen Q4/Q5 on 32 GB-class GPUs.
+The [approved profile table and 55-case qualification](docs/design/profile-remeasurement-2026-09-15.md), [November 2026 engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md), [Seppia Qwen4 evaluation](docs/design/2026-12-22-seppia-qwen4-evaluation.md), and [Mistral 5 Nano evaluation](docs/design/2026-12-24-mistral5-nano-evaluation.md) include reusable JSON/CSV measurements, exact arguments, long-input coverage, and smaller-card (down to 12 GB VRAM) profiles. [Memory selection and recovery](docs/design/memory-profiles.md) documents the current behavior. Q8 is the default; F16/BF16 is optional on 32 GB-class GPUs.
 
-Qwen3.8 Q4/Q5 additionally offer opt-in **MTP speculative variants** (e.g. "Q8 · 192k · MTP" or "Q8 · 256k · MTP") that generate about 2–3× faster through a pinned 1.4 GB MTP draft model (downloaded automatically on first start) at 1.9–2.8 GiB of extra VRAM. **Qwen4-35B-A3B** runs on **PolyStrata** with **DFlash2** speculative decoding (790 MB companion drafter downloaded automatically, reaching 261–366 tok/s at 256k Q8 on 32 GB, or embedded MTP on 12 GB Q8 profiles). Under memory pressure a session started on MTP first drops the draft at the same context, then lowers the context with MTP, then without. See [MTP profiles](docs/design/mtp-profiles.md) and [PolyStrata Qwen4 evaluation](docs/design/2026-12-06-polystrata-qwen4-evaluation.md).
+Qwen3.8 Q4/Q5 additionally offer opt-in **MTP speculative variants** (e.g. "Q8 · 192k · MTP" or "Q8 · 256k · MTP") that generate about 2–3× faster through a pinned 1.4 GB MTP draft model (downloaded automatically on first start) at 1.9–2.8 GiB of extra VRAM. **Qwen4-35B-A3B** runs on **Seppia** (`0.8.2`, cu134) with **Tree-DFlash2 + Suffix** speculative decoding (790 MB companion drafter downloaded automatically, reaching 387–864 tok/s at 256k exact INT8/BF16 KV on 32 GB, and exact INT8 KV down to 12 GB). **Mistral 5 Nano 95B-A7B** runs on **Infernix** (`2026.12.21`) with built-in **MTP** speculative decoding on 24–96 GB RTX 50-series cards (64 GB RAM). Under memory pressure a session started on MTP first drops the draft at the same context, then lowers the context with MTP, then without. See [MTP profiles](docs/design/mtp-profiles.md).

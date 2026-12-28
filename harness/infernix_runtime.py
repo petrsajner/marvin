@@ -1,7 +1,7 @@
 """Prepare the Infernix engine and companion model artifacts inside Marvin.
 
 Infernix ships as a self-contained Windows x64 archive (C++/CUDA binary +
-chat_templates/qwen3_8.jinja, zero Python runtime). Like llama.cpp and Strata,
+chat_templates/qwen3_8.jinja, zero Python runtime). Like llama.cpp and Seppia,
 it is downloaded on first selection (or unpacked from runtime/infernix-offline
 in a Full installation), checksum-verified, validated with `infernix-serve --help`,
 and swapped into runtime/infernix atomically.

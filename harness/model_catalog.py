@@ -149,7 +149,7 @@ BONSAI_25_Q2 = {
     },
 }
 
-# Companion DFlash2 speculative drafter for Qwen4-35B-A3B on PolyStrata.
+# Companion DFlash2 speculative drafter for Qwen4-35B-A3B on Seppia.
 # Shared by both UD-IQ4_XS and UD-Q5_K_M; downloaded automatically during model preparation.
 QWEN4_DFLASH2 = {
     "alias": "Qwen4-35B-A3B DFlash2 drafter (790 MB, speculative decoding)",

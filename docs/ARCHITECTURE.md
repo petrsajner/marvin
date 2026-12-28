@@ -53,10 +53,10 @@ The following features are explicit non-goals and must not be proposed or introd
 └──────────────────────────────┬───────────────────────────────┘
                                │ OpenAI-compatible HTTP Stream
 ┌──────────────────────────────▼───────────────────────────────┐
-│  Local Inference Server (llama-server / llama.cpp)           │
-│  - Qwen3.8-27B, Flash-Next, Ornith, Nemotron                 │
-│  - Native vision projection (mmproj)                         │
-│  - KV cache precision: F16 (accuracy) or Q8 (double context) │
+│  Local Inference Server (llama.cpp / Seppia / Infernix)      │
+│  - Qwen3.8-27B, Bonsai 2.5, Qwen4-35B-A3B, Mistral 5 Nano    │
+│  - Native vision projection (mmproj / embedded Pixtral ViT)  │
+│  - KV cache precision: Q8/INT8 (default) or F16/BF16         │
 │  - Native reasoning / thinking effort control                │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -170,39 +170,39 @@ When older messages are compressed out of active context, the model can actively
 
 ---
 
-## 5. Runtime, Packaging & Installers (v1.9.0)
+## 5. Runtime, Packaging & Installers
 
 Marvin provides two distinct installer options:
-1. **Minimal Installer** (`dist/Marvin-Setup-<version>-Minimal.exe`, ~52 MB):
+1. **Minimal Installer** (`dist/Marvin-Setup-<version>-Minimal.exe`):
    - Requires 64-bit Python 3.12 pre-installed on the host system.
-   - Creates a dedicated `.venv` and downloads pip dependencies and llama.cpp binaries during setup.
-2. **Full Installer** (`dist/Marvin-Setup-<version>-Full.exe`, ~727 MB):
+   - Creates a dedicated `.venv` and downloads pip dependencies and inference binaries during setup.
+2. **Full Installer** (`dist/Marvin-Setup-<version>-Full.exe`):
    - Fully self-contained offline runtime.
-   - Bundles a private CPython 3.12.9 distribution (`runtime/python`), locked wheels (`runtime/python-packages`), and CUDA-accelerated llama.cpp (`runtime/llama`).
+   - Bundles a private CPython 3.12 distribution (`runtime/python`), locked packages (`runtime/python-packages`), `llama.cpp` CUDA 13 (`runtime/llama`), `Seppia` (`runtime/seppia`, sharing CUDA 13 DLLs), and the offline `Infernix` archive (`runtime/infernix-offline`).
    - Completely isolated: does not modify system PATH, system Python, or global environment variables.
    - Safe against conflicting system `PYTHONHOME`, `PYTHONPATH`, or `PYTHONUSERBASE`.
 3. **Model Management**:
-   - Model weights are downloaded on demand or restored from a complete offline backup. The 1.8.0 backup with all seven model variants is approximately 208 GiB; Flash-Next alone occupies 84.65 GiB including its projector.
+   - Model weights are downloaded on demand or restored from a complete offline backup.
    - The application automatically remembers and autostarts the last active model and KV profile upon launch.
 
-### Flash-Next preparation and lifecycle
+### Inference backends and lifecycle
 
-Qwen3.8-Flash-Next runs on the Strata engine (`strata_backend.py`, [design](design/2026-10-05-strata-backend.md)); the llama.cpp entry with its adaptive planner was removed once Strata was qualified ([record](design/strata-qualification-2026-10-07.md)). `model_catalog.py` pins two weights, IQ3_S (the default) and IQ2_XS (optional), which share Strata's data folder, the second shard and the vision projector. `model_files.py` owns completeness checks, SHA-256 verification, resumable downloads and cancellation; each entry keeps its own receipt, and a file another entry already verified is hard-linked instead of downloaded again.
+Marvin supports three native Windows inference backends (`harness/config.py`):
 
-`strata_runtime.py` prepares the rest when the model is selected: the engine first (Strata's pinned server and tools, the release engine, llama.cpp's gguf-py and a private Python environment from `requirements-strata-py312.lock`, staged under `runtime/strata-candidates` and swapped into `runtime/strata` like the llama.cpp runtime), then, after the weights, the pack and the MTP draft layer in the data folder. A folder Strata's own setup prepared is used as it is. The offline backup carries `runtime/strata`, stores the shared shard once and points the restored environment at the restoring installation's Python.
+- **`llama.cpp` (`llama-server.exe`):** Runs Qwen3.8-27B (Q2/IQ3/Q4/Q5, optional MTP draft) and Bonsai 2.5 27B across all 12–96 GB NVIDIA GPUs. `runtime_update.py` installs the pinned upstream release into staging, verifies hashes and CUDA loading, and activates it with rollback.
+- **`Seppia` (`seppia_backend.py`, `seppia_runtime.py`):** Native C++/CUDA engine (`v0.8.2`, `cu134`) for Qwen4-35B-A3B (`UD-IQ4_XS` and `UD-Q5_K_M`) with Tree-DFlash2 + Suffix speculative decoding and exact INT8/BF16 KV cache on RTX 30/40/50 cards (12–96 GB VRAM), sharing CUDA 13 DLLs from `runtime/llama/` ([evaluation](design/2026-12-22-seppia-qwen4-evaluation.md)).
+- **`Infernix` (`infernix_backend.py`, `infernix_runtime.py`):** Native Blackwell (RTX 50-series) C++/CUDA engine (`windows-2026.12.21`) for Mistral 5 Nano 95B-A7B (`dense8` / `exact`, 24–96 GB VRAM, 64 GB RAM, built-in MTP + vision) and Qwen3.8-27B NVFP4 + DFlash2 ([evaluation](design/2026-12-24-mistral5-nano-evaluation.md)).
 
-`measured_profiles.py` gives each weights a 256k and a 128k profile per RAM class (64, 48, 32 GB) and GPU class (32, 24, 16 GB): the expert mode (every expert in RAM, or resident below 64 GB), KV in RAM on a 16 GB card with 64 GB, and a fixed expert cache for the smaller cards. `gpu.py` matches the installed RAM as well as the card, and recovery steps down to 128k within the same classes, keeping the expert cache.
-
-`servermgmt.py` scopes lifecycle operations to the owned process, reports preparation progress and stops a server if available RAM stays below the emergency threshold; for Strata it counts the GGUF pages the engine maps as available, since Windows drops them under pressure. A failed model switch restores the prior selection and effective profile. `runtime_update.py` installs the pinned upstream llama.cpp for the other models into staging, verifies hashes and CUDA loading, and activates it with rollback.
+`model_files.py` owns completeness checks, SHA-256 verification, resumable range downloads, hard-linking shared verified assets, and cancellation. `servermgmt.py` scopes lifecycle operations to the owned process (binding Seppia and Infernix servers to a Windows Job object via `winjob.py`), runs one-time deterministic touch verification (`touch_check_model`), reports preparation progress, and stops a server if available RAM stays below the emergency threshold (counting file-backed working-set pages for RAM-backed MoE engines). A failed model switch restores the prior selection and effective profile.
 
 The right column has one scrollable detail body; the copyright footer is its sibling and stays fixed at the bottom. Startup screens show the same copyright. Completion and steering handoff share a lock, so a message arriving at the end of a run is queued before the active worker is cleared.
 
-See [Windows distribution](design/windows-distribution.md) for packaging and [release verification](distribution/RELEASE-1.8.0.md) for measured coverage and remaining limits.
+See [Windows distribution](design/windows-distribution.md) for packaging and the current release record under `docs/distribution/`.
 
-Version 1.8.1 preserves the exact request prefix by persisting only changed context sections as hidden internal messages; unchanged pinned documents are not repeated when the task plan changes. Native prompt progress reports new-token processing separately from cached history. Web fetch supports literal passage search, pagination and task-local reuse while retaining the full fetched source in the research ledger. Weights, Q8 KV, reasoning settings and runtime are unchanged. See [performance measurements](distribution/PERFORMANCE-1.8.1.md).
+Request prefix stability preserves the exact prompt prefix by persisting only changed context sections as hidden internal messages; unchanged pinned documents are not repeated when the task plan changes. Native prompt progress reports new-token processing separately from cached history. Web fetch supports literal passage search, pagination and task-local reuse while retaining the full fetched source in the research ledger.
 
-`jsonl.py` handles physical record boundaries and lossless Unicode escaping. Session reads recover damaged records under the same file lock used by writers, preserving original bytes and using complete durable message events where an ID can be matched. Recovery notes stay internal; startup opens the conversation without a repair dialog. See [startup recovery verification](distribution/STARTUP-RECOVERY-1.8.2.md).
+`jsonl.py` handles physical record boundaries and lossless Unicode escaping. Session reads recover damaged records under the same file lock used by writers, preserving original bytes and using complete durable message events where an ID can be matched. Recovery notes stay internal; startup opens the conversation without a repair dialog.
 
-Measured model profiles are centralized in harness/measured_profiles.py. See [current memory planning and recovery](design/memory-profiles.md) and the [reusable qualification](design/profile-remeasurement-2026-09-15.md).
+Measured model profiles are centralized in `harness/measured_profiles.py`. See [current memory planning and recovery](design/memory-profiles.md) and the [reusable qualification](design/profile-remeasurement-2026-09-15.md).
 
 Qwen Q4/Q5 ship opt-in MTP speculative variants: the profile's `speculative` field makes `servermgmt` resolve, download and SHA-256-verify the pinned draft model (`model_catalog.QWEN27B_MTP_DRAFT`) and append `--spec-type draft-mtp --spec-draft-model`. Recovery of an MTP session first drops the draft at the same context, then interleaves lower contexts as MTP/plain pairs; `gpu.lower_memory_profiles` and the `_recovery_origin_mtp` intent marker own that order. See [mtp-profiles](design/mtp-profiles.md).

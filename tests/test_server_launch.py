@@ -1,11 +1,11 @@
 """Golden launch contract for the llama-server path, without a process, GPU or download.
 
-The Strata backend branches servermgmt at the few places that touch the process
-(docs/design/2026-10-05-strata-backend.md, section 2.10). These tests pin what
-the llama path does today, so that branch can prove it changed nothing:
+Additional inference backends (Seppia, Infernix) branch servermgmt at the few
+places that touch the server process. These tests pin what the llama path does,
+so backend changes prove they leave llama-server launches untouched:
 
-- the exact argv of every built-in llama model and profile, Flash-Next's
-  adaptive plan, MTP drafts, a manual GPU budget and a frozen recovery placement
+- the exact argv of every built-in llama model and profile, MTP drafts, a manual
+  GPU budget and a frozen recovery placement
   (tests/fixtures/llama_launch_golden.json);
 - the launch side effects: PID file, run record, log header, guard thread;
 - process identity, stop, readiness and the recovery ladder.
@@ -188,7 +188,7 @@ class Installation:
 
 
 def golden_cases() -> dict:
-    """Every built-in llama model and profile, plus the launch variants the Strata branch must not touch."""
+    """Every built-in llama model and profile, plus the launch variants other backends must not affect."""
     cases = {}
     installation = Installation()
     try:

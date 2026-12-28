@@ -1,8 +1,7 @@
 """Manage the inference server: start, stop, switch and status.
 
-llama-server runs every model except those whose entry names `backend: strata`
-(harness/strata_backend.py), `backend: infernix` (harness/infernix_backend.py),
-or `backend: seppia` (harness/seppia_backend.py).
+llama-server runs every model except those whose entry names `backend: infernix`
+(harness/infernix_backend.py) or `backend: seppia` (harness/seppia_backend.py).
 Each function that touches the server process branches once on the backend.
 
 Shared by the CLI, TUI and web application."""
@@ -20,18 +19,18 @@ from harness.config import Config
 
 HEALTH_TIMEOUT = 900  # Seconds; the initial load of a large model can take time.
 _start_lock = threading.Lock()
-# A Strata server pins tens of gigabytes of RAM, so it ends with this process
-# however it ends (harness/winjob.py). The CLI, which starts a server and exits,
-# turns this off.
+# Large RAM-backed servers (Infernix, Seppia) pin tens of gigabytes of RAM, so
+# they end with this process however it ends (harness/winjob.py). The CLI, which
+# starts a server and exits, turns this off.
 BIND_SERVER_TO_PROCESS = True
 MEMORY_MARKERS = ("out of memory", "cudaerrormemoryallocation", "failed to allocate",
                   "cannot allocate memory", "std::bad_alloc")
 # The emergency guard ends a server after ten seconds below this much available RAM.
 GUARD_RAM_BYTES = 512 * 1024**2
 GUARD_SECONDS = 10
-# A Strata server keeps most experts in pageable RAM: when RAM runs short, Windows
-# pages cold ones out, which took about eight seconds on the owner's desktop at
-# 256k (2026-10-08). While commit room remains for that, the guard waits a minute.
+# RAM-backed MoE servers keep cold experts or PLE tables in pageable RAM: when RAM
+# runs short, Windows pages cold pages out. While commit room remains for that, the
+# emergency guard waits a minute before terminating the server.
 GUARD_PAGING_SECONDS = 60
 GUARD_COMMIT_BYTES = 2 * 1024**3
 
@@ -68,11 +67,7 @@ def record_allocation_failure(cfg, error=""):
             return
         markers = MEMORY_MARKERS
         backend = record.get("backend")
-        if backend == "strata":
-            from harness import strata_backend
-            tail = strata_backend.recent_log_text(cfg, record)
-            markers += strata_backend.MEMORY_MARKERS
-        elif backend == "infernix":
+        if backend == "infernix":
             from harness import infernix_backend
             tail = infernix_backend.recent_log_text(cfg, record)
             markers += infernix_backend.MEMORY_MARKERS
@@ -129,9 +124,7 @@ def _model_touch_fingerprint(cfg: Config, model_key: str) -> str:
     model = cfg.model(model_key)
     backend = str(model.get("backend", "llama"))
     engine_ver = ""
-    if backend == "strata":
-        engine_ver = str((model.get("strata") or {}).get("version") or "")
-    elif backend == "infernix":
+    if backend == "infernix":
         engine_ver = str((model.get("infernix") or {}).get("version") or "")
         if not engine_ver:
             from harness import infernix_runtime
@@ -297,12 +290,6 @@ def _managed_process(cfg: Config):
         if not proc.is_running() or proc.status() == psutil.STATUS_ZOMBIE:
             raise psutil.NoSuchProcess(pid)
         backend = _backend_of(cfg, model)
-        if backend == "strata":
-            from harness import strata_backend
-            if not strata_backend.owns_process(cfg, model, proc):
-                pid_file(cfg).unlink(missing_ok=True)
-                return None
-            return proc
         if backend == "infernix":
             from harness import infernix_backend
             if not infernix_backend.owns_process(cfg, model, proc):
@@ -355,17 +342,9 @@ def stop(cfg: Config, quiet: bool = False) -> bool:
     pf = pid_file(cfg)
     record = _pid_record(cfg)
     backend = _backend_of(cfg, record[0]) if record is not None else "llama"
-    strata = backend == "strata"
     proc = _managed_process(cfg)
     killed = False
     if proc is not None:
-        if strata:
-            # The engine quits and frees the GPU and its pinned RAM itself; the
-            # process tree is ended below either way.
-            from harness import strata_backend
-            outcome = strata_backend.unload(cfg)
-            if not quiet:
-                print(f"[INFO] Strata unload: {outcome}")
         try:
             children = proc.children(recursive=True)
             for c in children:
@@ -384,7 +363,7 @@ def stop(cfg: Config, quiet: bool = False) -> bool:
             time.sleep(1)
     pf.unlink(missing_ok=True)
     if not quiet:
-        name = {"strata": "Strata server", "infernix": "Infernix server", "seppia": "Seppia server"}.get(backend, "llama-server")
+        name = {"infernix": "Infernix server", "seppia": "Seppia server"}.get(backend, "llama-server")
         print(f"[OK] {name} stopped." if killed else f"[INFO] {name} was not running.")
     return True
 
@@ -428,10 +407,9 @@ def _start_locked(cfg: Config, model_key: str | None = None,
     if not available:
         raise RuntimeError(unavailable_reason or f"Model '{model_key}' is not supported on this GPU.")
     backend = cfg.backend(model_key)
-    strata = backend == "strata"
     infernix = backend == "infernix"
     seppia = backend == "seppia"
-    server_label = {"strata": "Strata server", "infernix": "Infernix server", "seppia": "Seppia server"}.get(backend, "llama-server")
+    server_label = {"infernix": "Infernix server", "seppia": "Seppia server"}.get(backend, "llama-server")
 
     if health(cfg):
         current = running_model(cfg)
@@ -456,11 +434,7 @@ def _start_locked(cfg: Config, model_key: str | None = None,
         cfg.set_kv_cache_mode(model_key, selected)
     requested_context = ctx_size or cfg.context_size(model_key)
     (cfg.path("paths.runtime_dir") / "model-failure.json").unlink(missing_ok=True)
-    if strata:
-        # The engine first: the weights are of no use without it, and it is the smaller download.
-        from harness import strata_runtime
-        strata_runtime.ensure_runtime(cfg, model_key, cancelled=cancelled, on_phase=on_phase)
-    elif infernix:
+    if infernix:
         from harness import infernix_runtime
         infernix_runtime.ensure_runtime(cfg, model_key, cancelled=cancelled, on_phase=on_phase)
     elif seppia:
@@ -474,11 +448,6 @@ def _start_locked(cfg: Config, model_key: str | None = None,
                               on_progress=on_download_progress, on_phase=on_phase)
     if on_phase:
         on_phase("preparing")
-    if strata:
-        from harness import strata_runtime
-        strata_runtime.prepare_model(cfg, model_key, cancelled=cancelled, on_phase=on_phase,
-                                     on_download_progress=on_download_progress)
-        return _start_strata(cfg, model_key, requested_context, cancelled=cancelled, on_phase=on_phase)
     if infernix:
         from harness import infernix_runtime
         infernix_runtime.prepare_model(cfg, model_key, cancelled=cancelled, on_phase=on_phase,
@@ -544,18 +513,6 @@ def _start_locked(cfg: Config, model_key: str | None = None,
                    ctx=ctx, placement=active_placement, cancelled=cancelled, on_phase=on_phase)
 
 
-def _start_strata(cfg: Config, model_key: str, ctx: int, *, cancelled=None, on_phase=None) -> int:
-    from harness import strata_backend
-    from harness.hardware import detect_hardware
-    prepared = strata_backend.prepare(cfg, model_key, ctx, hardware=detect_hardware(fresh=True))
-    if cancelled and cancelled():
-        return 1
-    cfg.data["_active_placement"] = prepared.placement
-    return _launch(cfg, model_key, prepared.argv, cwd=prepared.cwd, log_path=strata_backend.server_log(cfg),
-                   ctx=ctx, placement=prepared.placement, cancelled=cancelled, on_phase=on_phase,
-                   strata=prepared)
-
-
 def _start_infernix(cfg: Config, model_key: str, ctx: int, *, cancelled=None, on_phase=None) -> int:
     from harness import infernix_backend
     from harness.hardware import detect_hardware
@@ -580,16 +537,17 @@ def _start_seppia(cfg: Config, model_key: str, ctx: int, *, cancelled=None, on_p
                    seppia=prepared)
 
 
-def guard_available(proc, *, strata: bool) -> int:
+def guard_available(proc, *, ram_backed: bool) -> int:
     """Available RAM as the emergency memory guard counts it while a server runs.
 
-    Strata reads the experts it does not keep straight from the GGUF files. Those
-    pages stay in its working set, where Windows drops them when memory runs short
-    but does not count them as available, so they are added back."""
+    RAM-backed engines (Seppia, Infernix MoE) map weight/PLE pages straight from
+    disk. Those file-backed pages stay in the working set, where Windows drops
+    them when memory runs short without counting them as available, so they are
+    added back."""
     import psutil
     from harness.hardware import shared_working_set
     available = psutil.virtual_memory().available
-    if strata and available < GUARD_RAM_BYTES:
+    if ram_backed and available < GUARD_RAM_BYTES:
         try:
             pids = [proc.pid] + [p.pid for p in psutil.Process(proc.pid).children(recursive=True)]
             available += shared_working_set(pids)
@@ -598,46 +556,20 @@ def guard_available(proc, *, strata: bool) -> int:
     return available
 
 
-def guard_patience(*, strata: bool) -> int:
+def guard_patience(*, ram_backed: bool) -> int:
     """Seconds of too little available RAM before the guard ends the server.
 
-    A Strata server gets a minute while Windows can still page its cold experts out;
-    once commit runs out, or for llama.cpp, the usual ten seconds."""
-    if not strata:
+    A RAM-backed server gets a minute while Windows can still page its cold
+    weights out; once commit runs out, or for VRAM-only models, ten seconds."""
+    if not ram_backed:
         return GUARD_SECONDS
     from harness.hardware import commit_headroom
     headroom = commit_headroom()
     return GUARD_SECONDS if headroom is not None and headroom < GUARD_COMMIT_BYTES else GUARD_PAGING_SECONDS
 
 
-def _end_tree(proc) -> None:
-    """End a process's children; the Strata server runs its engine and image encoder as children."""
-    try:
-        import psutil
-        children = psutil.Process(proc.pid).children(recursive=True)
-    except Exception:
-        return
-    for child in children:
-        try:
-            child.kill()
-        except Exception:
-            pass
-
-
-def _settle_strata(cfg: Config, run: dict, *, ready: bool) -> None:
-    """Record what the engine settled on, so a recovery keeps the same expert cache and only shrinks the context."""
-    from harness import strata_backend
-    from harness.changes import atomic_write_text
-    slots = strata_backend.observed_expert_cache(run)
-    if slots:
-        run["placement"]["expert_cache_slots"] = slots
-    if ready:
-        run.update(strata_backend.log_offsets(cfg, run))
-    atomic_write_text(cfg.path("paths.runtime_dir") / "model-run.json", json.dumps(run))
-
-
 def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path: Path, ctx: int,
-            placement: dict, cancelled=None, on_phase=None, strata=None, infernix=None, seppia=None) -> int:
+            placement: dict, cancelled=None, on_phase=None, infernix=None, seppia=None) -> int:
     """Start the server process, record it, guard host memory and wait until it is ready."""
     if on_phase:
         on_phase("loading")
@@ -646,10 +578,8 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
     log_offset = log_path.stat().st_size if log_path.exists() else 0
     logf = open(log_path, "ab", buffering=0)
     logf.write(f"\n===== START {model_key} {time.strftime('%Y-%m-%d %H:%M:%S')} =====\n".encode())
-    # Strata and Seppia pass explicit environments; Infernix gets DEVNULL so it never blocks on console input.
-    if strata:
-        options = {"stdin": subprocess.DEVNULL, "env": strata.env}
-    elif seppia:
+    # Seppia passes an explicit environment; Infernix gets DEVNULL so it never blocks on console input.
+    if seppia:
         options = {"stdin": subprocess.DEVNULL, "env": seppia.env}
     elif infernix:
         options = {"stdin": subprocess.DEVNULL}
@@ -663,16 +593,14 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
         )
     finally:
         logf.close()
-    if (strata or infernix or seppia) and BIND_SERVER_TO_PROCESS:
+    if (infernix or seppia) and BIND_SERVER_TO_PROCESS:
         from harness.winjob import contain
         contain(proc)
     pid_file(cfg).write_text(f"{model_key}:{proc.pid}", encoding="utf-8")
     from harness.changes import atomic_write_text
     run = {"model": model_key, "pid": proc.pid, "context": ctx, "placement": placement,
            "log_offset": log_offset, "started": time.time()}
-    if strata:
-        run.update(strata.run)
-    elif infernix:
+    if infernix:
         run.update(infernix.run)
     elif seppia:
         run.update(seppia.run)
@@ -683,18 +611,18 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
     from harness.hardware import detect_hardware
     hw = detect_hardware(fresh=True)
     capacity = min(hw.vram_total, int(float(requested_budget) * 1024**3)) if requested_budget != "auto" else hw.vram_total
-    ram_backed = bool(strata or cfg.model(model_key).get("uses_system_ram"))
+    ram_backed = bool(cfg.model(model_key).get("uses_system_ram"))
     if capacity:
         def watch_memory():
             low_samples = 0
             gpu_used = 0
             while proc.poll() is None:
-                available = guard_available(proc, strata=ram_backed)
+                available = guard_available(proc, ram_backed=ram_backed)
                 # Emergency host protection, not a profile reserve. Allow Windows
                 # to reclaim pages; never fail merely because commit/pagefile grew.
                 low_samples = low_samples + 1 if available < GUARD_RAM_BYTES else 0
                 stop_loading = not loaded.is_set() and cancelled and cancelled()
-                exhausted = low_samples >= GUARD_SECONDS and low_samples >= guard_patience(strata=ram_backed)
+                exhausted = low_samples >= GUARD_SECONDS and low_samples >= guard_patience(ram_backed=ram_backed)
                 if exhausted or stop_loading:
                     if exhausted:
                         code = "ram_pressure"
@@ -708,8 +636,6 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
                                         "vram_gb": cfg.data.get("hardware", {}).get("vram_gb", "auto")}))
                         with log_path.open("ab") as log:
                             log.write(f"\n[MEMORY GUARD] {code}; requesting a safer profile.\n".encode())
-                    if strata:
-                        _end_tree(proc)
                     try:
                         proc.terminate()
                     except OSError:
@@ -724,11 +650,7 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
     print("[WAIT] loading the model into VRAM ...", end="", flush=True)
     t0 = time.time()
     readiness = {}
-    if strata:
-        from harness import strata_backend
-        # Its port opens once the model is loaded, and /health then answers 200 even unloaded.
-        readiness["probe"] = strata_backend.ready
-    elif infernix:
+    if infernix:
         from harness import infernix_backend
         readiness["probe"] = infernix_backend.ready
     elif seppia:
@@ -737,8 +659,6 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
     if not wait_health(cfg, proc=proc, cancelled=cancelled, **readiness):
         print(f"\n[ERROR] Server startup failed after {time.time() - t0:.0f}s. Last log lines:")
         print(log_path.read_bytes()[-2000:].decode(errors="replace"))
-        if strata:
-            _end_tree(proc)
         if proc.poll() is None:
             proc.kill()
         try:
@@ -746,30 +666,20 @@ def _launch(cfg: Config, model_key: str, argv: list[str], *, cwd: Path, log_path
         except subprocess.TimeoutExpired:
             raise RuntimeError("The stopped model has not released its memory yet")
         pid_file(cfg).unlink(missing_ok=True)
-        if strata:
-            _settle_strata(cfg, run, ready=False)
         if not (cancelled and cancelled()):
             record_allocation_failure(cfg)
         if memory_failure:
             raise RuntimeError(memory_failure[0])
-        if strata and not (cancelled and cancelled()):
-            # Strata says why it stopped (driver, CUDA libraries, files); the
-            # recovery ladder still takes over when that was memory.
-            raise RuntimeError(strata_backend.start_failure(cfg, run))
         if infernix and not (cancelled and cancelled()):
             raise RuntimeError(infernix_backend.start_failure(cfg, run))
         if seppia and not (cancelled and cancelled()):
             raise RuntimeError(seppia_backend.start_failure(cfg, run))
         return 1
     loaded.set()
-    if strata:
-        _settle_strata(cfg, run, ready=True)
     if not (cancelled and cancelled()) and isinstance(proc, _REAL_POPEN):
         try:
             touch_check_model(cfg, model_key, proc=proc)
         except Exception:
-            if strata:
-                _end_tree(proc)
             if proc.poll() is None:
                 proc.kill()
             try:

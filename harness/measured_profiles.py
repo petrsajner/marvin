@@ -63,14 +63,8 @@ SMALL_CARD_MEASUREMENT = "profiles-16gb-2026-09-19"
 PROFILES_12GB_MEASUREMENT = "profiles-12gb-2026-11-22"
 INFERNIX_MEASUREMENT_ID = "infernix-profiles-2026-11-22"
 BONSAI25_MEASUREMENT = "bonsai25-profiles-2026-11-27"
-QWEN4_35B_MEASUREMENT = "qwen4-35b-profiles-2026-12-04"
-POLYSTRATA_QWEN4_MEASUREMENT = "polystrata-qwen4-2026-12-06"
 SEPPIA_QWEN4_MEASUREMENT = "seppia-qwen4-2026-12-22"
 MISTRAL5_INFERNIX_MEASUREMENT = "mistral5-infernix-2026-12-24"
-
-# Strata (docs/design/2026-10-05-strata-backend.md), approved by the owner on
-# 2026-10-07 from docs/design/strata-qualification-2026-10-07.md.
-STRATA_MEASUREMENT_ID = "strata-qualification-2026-10-07"
 
 
 INFERNIX_SHORT = {"int8": "Q8", "nvfp4": "NVFP4", "fp8": "FP8", "bf16": "BF16"}
@@ -104,83 +98,6 @@ def infernix_profile(context, gpu_class, measured, *, kv_dtype="int8", kv_capaci
         spec["min_ram_gb"] = min_ram_gb
     return spec
 
-
-AUTO_CACHE_VRAM_RESERVE_MIB = 1100
-
-
-def strata_profile(context, gpu_class, ram_class, measured, *, mode="normal", kv_resident=False,
-                   expert_cache=None, measurement=STRATA_MEASUREMENT_ID):
-    """One Strata placement: int8 KV with drafter, for one GPU class and one RAM class.
-
-    Modes: "normal" keeps every expert in RAM; "resident" page-locks the experts
-    the GPU does not hold, as far as the free RAM allows, and reads the rest from
-    the GGUF files in place. `kv_resident` keeps the whole KV cache in RAM, which
-    leaves a 12-16 GB card more room for experts. `expert_cache` fixes the GPU's
-    expert cache (a byte budget in largest-expert units) at what was measured to
-    fit the class; without it the engine fills the free VRAM.
-
-    The label reads like any other 8-bit cache profile in the picker (owner's
-    choice, 2026-10-06); cache_type keeps the engine's own name."""
-    engine_args = ["--resident-experts"] if mode == "resident" else []
-    if kv_resident:
-        engine_args += ["--kv-resident", "32768"]
-    spec = {"cache_type": "int8", "ctx_size": context * 1024, "gpu_class": gpu_class, "ram_class": ram_class,
-            "min_vram_gb": measured, "label": f"Q8 · {context}k", "measurement_id": measurement,
-            "engine_args": engine_args}
-    if expert_cache:
-        spec["expert_cache"] = expert_cache
-    else:
-        # The engine fills the free VRAM; at 256k with images it left 136 MiB on the
-        # owner's desktop and asked for this reserve itself, so that a program taking
-        # some VRAM does not push the model's allocations into system RAM (2026-10-08).
-        spec["vram_reserve_mib"] = AUTO_CACHE_VRAM_RESERVE_MIB
-    return spec
-
-
-def strata_menu(rows):
-    """Profiles from (RAM class, GPU class, mode, KV in RAM, ((context, measured GiB, cache), ...)) rows."""
-    menu = {}
-    for ram, gpu, mode, kv_resident, contexts in rows:
-        measurement = PROFILES_12GB_MEASUREMENT if gpu == 12 else STRATA_MEASUREMENT_ID
-        for context, measured, cache in contexts:
-            menu[f"int8_{context}k_r{ram}g{gpu}"] = strata_profile(
-                context, gpu, ram, measured, mode=mode, kv_resident=kv_resident,
-                expert_cache=cache, measurement=measurement)
-    return menu
-
-
-def polystrata_profile(context, gpu_class, measured, *, cache_type="q8_0", basinkv=False,
-                       vision="gpu", draft="dflash2", min_ram_gb=None,
-                       measurement=POLYSTRATA_QWEN4_MEASUREMENT):
-    """One measured PolyStrata placement for Qwen4-35B-A3B.
-
-    `--vram-pool` and `--vram-reserve-mib` are supplied by strata_backend.engine_args so
-    Windows never triggers DXGI pressure-guard thrashing. BasinKV profiles carry
-    `cache_type="basinkv"` so recovery stays within one KV mode and automatic selection
-    always prefers exact Q8 KV when both fit."""
-    if basinkv:
-        effective_cache = "basinkv"
-        engine_args = ["--basinkv"]
-        label = f"BasinKV · {context}k"
-    else:
-        effective_cache = cache_type
-        engine_args = ["--kv", cache_type] if cache_type != "f16" else []
-        label = f"{SHORT.get(cache_type, cache_type)} · {context}k"
-    spec = {
-        "cache_type": effective_cache,
-        "ctx_size": context * 1024,
-        "gpu_class": gpu_class,
-        "min_vram_gb": measured,
-        "label": label,
-        "measurement_id": measurement,
-        "engine_args": engine_args,
-        "vision": vision,
-        "draft": draft,
-        "vram_reserve_mib": AUTO_CACHE_VRAM_RESERVE_MIB,
-    }
-    if min_ram_gb:
-        spec["min_ram_gb"] = min_ram_gb
-    return spec
 
 SEPPIA_SHORT = {"int8": "Q8", "bf16": "BF16", "fp8": "FP8"}
 
@@ -425,16 +342,6 @@ def larger_card_profiles(gpu):
                "f16_256k": derived(256, 36.65, precision="f16"), "f16_128k": derived(128, 27.654, precision="f16")},
     }
     return {model: {f"{name}_g{gpu}": spec for name, spec in profiles.items()} for model, profiles in menu.items()}
-
-
-def larger_card_strata(rows_32):
-    """Flash-Next on 48 and 96 GB cards: the 32 GB placements, whose expert cache fills the larger card."""
-    rows = [(ram, gpu, mode, kv, contexts) for gpu in LARGER_CARDS
-            for ram, cls, mode, kv, contexts in rows_32 if cls == 32]
-    menu = strata_menu(rows)
-    for spec in menu.values():
-        spec["measurement_id"] = DERIVED_MEASUREMENT_ID
-    return menu
 
 
 for _gpu in LARGER_CARDS:
