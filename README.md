@@ -187,13 +187,13 @@ are downloaded when selected in the application or installer wizard.
 ### Infernix (NVIDIA RTX 50-series / Blackwell)
 
 On NVIDIA RTX 50-series (Blackwell, `sm_120+`, driver 580+) GPUs, Marvin offers
-two opt-in **Infernix (`2026.12.21`)** models:
+two opt-in **Infernix (`2026.12.29.1`)** models:
 
 - **Mistral 5 Nano · Infernix** (58.6 GB single artifact with native MXFP4 experts, FP8/BF16 dense weights, built-in vision and MTP; 24/32 GB+ VRAM and 64 GB+ RAM):
-  - **32 GB (`dense8`, default):** ~265/256 tok/s decode (69% MTP acceptance), 6,125 tok/s 245k prefill (40 s), 0.15 s warm follow-up, 29.5 GiB peak VRAM, ~14.7 GiB free RAM.
-  - **32 GB (`BF16 dense` / `exact`, same files):** ~205/193 tok/s decode, 4,004 tok/s prefill, 100% unquantized dense weights.
-  - **24 GB (`dense8`):** ~166/184 tok/s decode, 5,916 tok/s 245k prefill (41.5 s), 0.18 s warm follow-up, 21.6 GiB peak VRAM, ~9.5 GiB free RAM.
-  - See the [2026-12-24 Mistral 5 Nano evaluation](docs/design/2026-12-24-mistral5-nano-evaluation.md).
+  - **32 GB (`dense8`, default):** 13.9 s load, 6,354 tok/s 245k prefill (39.1 s), 0.14 s warm follow-up, 165 tok/s 245k decode, 225/228/297 tok/s prose/code/JSON, 28.4 GiB VRAM Δ, ~38.5 GiB steady RSS.
+  - **32 GB (`BF16 dense` / `exact`, same files):** 12.0 s load, 4,262 tok/s prefill, 0.14 s warm follow-up, 164 tok/s 245k decode, 100% unquantized dense weights.
+  - **24 GB (`dense8`):** 11.9 s load, 6,341 tok/s 245k prefill (39.4 s), 0.21 s warm follow-up, 20.5 GiB VRAM Δ, ~39.6 GiB steady RSS.
+  - See the [2026-12-24 Mistral 5 Nano evaluation](docs/design/2026-12-24-mistral5-nano-evaluation.md) and [2026-12-30 Infernix `2026.12.29.1` evaluation](docs/design/2026-12-30-infernix-2026-12-29-evaluation.md).
 - **Qwen 3.8 27B · NVFP4 (Infernix)** (22.2 GB, 24 GB+ VRAM, ~184–448 tok/s with DFlash2, 6.6 s load, 8.6 GiB RAM). See the [2026-11-22 engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md).
 
 On older NVIDIA GPUs (RTX 20/30/40 series), these entries remain visible as disabled
@@ -370,11 +370,11 @@ Measured through Marvin's real `LLMClient` and `Agent` loop (end-to-end tool cal
 
 | Model & Engine | GPU Support | Context | Load | Prose / Code Decode | Long Prefill | Warm Follow-up | Steady RAM |
 |---|---|---|---:|---:|---:|---:|---:|
-| **Mistral 5 Nano · 95B-A7B (`dense8`)** (`Infernix 2026.12.21` + MTP) | RTX 50-series 32–96 GB *(64 GB RAM)* | **256k INT8** *(128k; optional `exact` BF16 dense)* | 17.0 s | **265 / 256 tok/s** | 6,125 tok/s *(40.1 s @ 245k)* | **0.15 s** | 38.4 GiB |
-| **Mistral 5 Nano · 95B-A7B (`dense8`, 24 GB)** (`Infernix 2026.12.21` + MTP) | RTX 50-series 24 GB *(64 GB RAM)* | **256k INT8** *(128k)* | 17.6 s | **166 / 184 tok/s** | 5,916 tok/s *(41.5 s @ 245k)* | **0.18 s** | 44.8 GiB |
+| **Mistral 5 Nano · 95B-A7B (`dense8`)** (`Infernix 2026.12.29.1` + MTP) | RTX 50-series 32–96 GB *(64 GB RAM)* | **256k INT8** *(128k; optional `exact` BF16 dense)* | 13.9 s | **225 / 228 tok/s** *(297 JSON)* | 6,354 tok/s *(39.1 s @ 245k)* | **0.14 s** | 38.5 GiB |
+| **Mistral 5 Nano · 95B-A7B (`dense8`, 24 GB)** (`Infernix 2026.12.29.1` + MTP) | RTX 50-series 24 GB *(64 GB RAM)* | **256k INT8** *(128k)* | 11.9 s | **147 / 150 tok/s** *(191 JSON)* | 6,341 tok/s *(39.4 s @ 245k)* | **0.21 s** | 39.6 GiB |
 | **Qwen4-35B-A3B · UD-Q5_K_M** (`Seppia 0.8.2` + DFlash2) | RTX 30/40/50 24–96 GB | **256k Q8** *(192k / 128k)* | 12.0 s | **402 / 789 tok/s** | 21,018 tok/s *(11.7 s @ 248k)* | **0.10 s** | **16.3 GiB** |
 | **Qwen4-35B-A3B · UD-IQ4_XS** (`Seppia 0.8.2` + DFlash2) | RTX 30/40/50 12–96 GB | **256k Q8 / BF16** *(16–24 GB: 256k Q8; 12 GB: 128k Q8)* | 10.2 s | **425 / 864 tok/s** | **25,950 tok/s** *(9.5 s @ 247k)* | **0.06 s** | **14.7 GiB** |
-| **Qwen3.8-27B · NVFP4** (`Infernix 2026.12.21` + DFlash2) | RTX 50-series (Blackwell) | **256k INT8** *(24 GB: 64k INT8 / 128k NVFP4)* | **6.6 s** | **184 / 448 tok/s** | 5,087 tok/s | **0.14 s** | **8.4 GiB** |
+| **Qwen3.8-27B · NVFP4** (`Infernix 2026.12.29.1` + DFlash2) | RTX 50-series (Blackwell) | **256k INT8** *(24 GB: 64k INT8 / 128k NVFP4)* | **5.6 s** | **230 / 490 tok/s** *(749 JSON)* | 5,240 tok/s | **0.08 s** | **7.6 GiB** |
 | **Qwen3.8-27B · Q5_K_M + MTP** (`llama.cpp b12974`) | All NVIDIA 24–96 GB | 192k Q8 *(128k; F16 128k / 96k)* | 22.9 s | 113 / 150 tok/s | 1,477 tok/s | 0.72 s | 27.7 GiB |
 | **Bonsai 2.5 27B · Ternary Q2_0** (`llama.cpp b12974`) | All NVIDIA 12–96 GB | 64k Q8 / 128k Q4 *(12 GB)*; 256k Q4 *(16 GB)* | **4.6 s** | 111 / 111 tok/s | 3,177 tok/s | — | 17.3 GiB |
 | **Qwen3.8-27B · Q2_K_XL** (`llama.cpp b12974`) | All NVIDIA 12–96 GB | 32k Q8 / 64k Q4 *(12 GB)*; 192k Q4 *(16 GB)* | ~10–35 s | 95 / 96 tok/s | 2,894 tok/s | — | 20.4 GiB |
@@ -485,6 +485,6 @@ sessions/         development conversation history (gitignored)
 
 ## Measured model profiles
 
-The [approved profile table and 55-case qualification](docs/design/profile-remeasurement-2026-09-15.md), [November 2026 engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md), [Seppia Qwen4 evaluation](docs/design/2026-12-22-seppia-qwen4-evaluation.md), and [Mistral 5 Nano evaluation](docs/design/2026-12-24-mistral5-nano-evaluation.md) include reusable JSON/CSV measurements, exact arguments, long-input coverage, and smaller-card (down to 12 GB VRAM) profiles. [Memory selection and recovery](docs/design/memory-profiles.md) documents the current behavior. Q8 is the default; F16/BF16 is optional on 32 GB-class GPUs.
+The [approved profile table and 55-case qualification](docs/design/profile-remeasurement-2026-09-15.md), [November 2026 engine evaluation](docs/design/2026-11-22-inference-engine-evaluation.md), [Seppia Qwen4 evaluation](docs/design/2026-12-22-seppia-qwen4-evaluation.md), [Mistral 5 Nano evaluation](docs/design/2026-12-24-mistral5-nano-evaluation.md), and [Infernix `2026.12.29.1` evaluation](docs/design/2026-12-30-infernix-2026-12-29-evaluation.md) include reusable JSON/CSV measurements, exact arguments, long-input coverage, and smaller-card (down to 12 GB VRAM) profiles. [Memory selection and recovery](docs/design/memory-profiles.md) documents the current behavior. Q8 is the default; F16/BF16 is optional on 32 GB-class GPUs.
 
-Qwen3.8 Q4/Q5 additionally offer opt-in **MTP speculative variants** (e.g. "Q8 · 192k · MTP" or "Q8 · 256k · MTP") that generate about 2–3× faster through a pinned 1.4 GB MTP draft model (downloaded automatically on first start) at 1.9–2.8 GiB of extra VRAM. **Qwen4-35B-A3B** runs on **Seppia** (`0.8.2`, cu134) with **Tree-DFlash2 + Suffix** speculative decoding (790 MB companion drafter downloaded automatically, reaching 387–864 tok/s at 256k exact INT8/BF16 KV on 32 GB, and exact INT8 KV down to 12 GB). **Mistral 5 Nano 95B-A7B** runs on **Infernix** (`2026.12.21`) with built-in **MTP** speculative decoding on 24–96 GB RTX 50-series cards (64 GB RAM). Under memory pressure a session started on MTP first drops the draft at the same context, then lowers the context with MTP, then without. See [MTP profiles](docs/design/mtp-profiles.md).
+Qwen3.8 Q4/Q5 additionally offer opt-in **MTP speculative variants** (e.g. "Q8 · 192k · MTP" or "Q8 · 256k · MTP") that generate about 2–3× faster through a pinned 1.4 GB MTP draft model (downloaded automatically on first start) at 1.9–2.8 GiB of extra VRAM. **Qwen4-35B-A3B** runs on **Seppia** (`0.8.2`, cu134) with **Tree-DFlash2 + Suffix** speculative decoding (790 MB companion drafter downloaded automatically, reaching 387–864 tok/s at 256k exact INT8/BF16 KV on 32 GB, and exact INT8 KV down to 12 GB). **Mistral 5 Nano 95B-A7B** runs on **Infernix** (`2026.12.29.1`) with built-in **MTP** speculative decoding on 24–96 GB RTX 50-series cards (64 GB RAM). Under memory pressure a session started on MTP first drops the draft at the same context, then lowers the context with MTP, then without. See [MTP profiles](docs/design/mtp-profiles.md).

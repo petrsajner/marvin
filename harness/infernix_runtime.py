@@ -20,12 +20,12 @@ from harness import infernix_backend
 from harness.config import ROOT, Config
 from harness.runtime_update import activate_runtime, sha256
 
-VERSION = "2026.12.21"
+VERSION = "2026.12.29.1"
 RELEASE_TAG = f"windows-{VERSION}"
 ENGINE = {
     "url": f"https://github.com/Wallawalla47/Infernix/releases/download/{RELEASE_TAG}/infernix-{VERSION}-windows-x64.zip",
     "name": f"infernix-{VERSION}-windows-x64.zip",
-    "sha256": "208ae227ce5ba05d5617bf748152dd125e43b5b9a3c68f015f59827aeb22da81",
+    "sha256": "62c65d6f2a3c6960df9fc0fdbe5ab9170898f0367250766ec4eccf0386c4efbb",
 }
 # The Full installer's offline copy of the pinned release archive (scripts/build_full_payload.py).
 BUNDLED = ROOT / "runtime" / "infernix-offline"

@@ -33,7 +33,7 @@ QWEN27B_INFERNIX = {
         "non_thinking": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5},
     },
     "infernix": {
-        "version": "2026.12.21",
+        "version": "2026.12.29.1",
         "model_id": "local-model",
         "chat_template": "chat_templates/qwen3_8.jinja",
         "spec": "dflash2",
@@ -103,7 +103,7 @@ MISTRAL5_NANO_INFERNIX = {
         "non_thinking": {"temperature": 0.7, "top_p": 0.95, "top_k": None, "min_p": 0.005, "presence_penalty": 0.0},
     },
     "infernix": {
-        "version": "2026.12.21",
+        "version": "2026.12.29.1",
         "model_id": "local-model",
         "weights": "dense8",
         "spec": "auto",
