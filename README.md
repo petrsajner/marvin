@@ -102,6 +102,11 @@ These are product decisions, not postponed roadmap items.
   offers to hand the error to the model
 - 🧰 **Optional skills** — the model sees a short catalog and loads a full SKILL.md
   only when needed
+- 🎬 **Local Vividia / Vividia Pro integration (opt-in)** — off by default under
+  **Settings > Behavior**. Connects directly to the running Vividia or Vividia
+  Pro local bridge with two fixed-schema tools (`vividia_read` at safe read-only
+  risk and `vividia_action` at write/paid risk), on-demand schema lookup, and
+  automatic visual image handoff into Marvin's vision turn.
 - 🎛️ **Separate work modes** — Discussion, Research, Writing, Development and
   Computer, each with its own prompt and tools
 - 🌐 **UI language switching** — English base, Czech available (installer choice or

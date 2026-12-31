@@ -121,6 +121,13 @@ DEFAULTS: dict[str, Any] = {
     "openart": {
         "enabled": False,
     },
+    # Local Vividia / Vividia Pro studio integration via its loopback bridge.
+    # Off until the owner turns it on; no credentials or secrets live here.
+    "vividia": {
+        "enabled": False,
+        "product": "auto",
+        "auto_start": True,
+    },
     "memory": {
         "directory": "memory",
         "global_filename": "GLOBAL.md",

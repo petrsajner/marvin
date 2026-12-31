@@ -141,6 +141,7 @@ export function DialogView(props: any) {
   // The followed status while a download runs, the general one otherwise.
   const voice = voiceStatus || app?.voice || {};
   const [openart, setOpenart] = useState<any>(null);
+  const [vividia, setVividia] = useState<any>(null);
   const [brainOverview, setBrainOverview] = useState<any>(null);
   const [content, setContent] = useState(""),
     [name, setName] = useState(""),
@@ -267,8 +268,18 @@ export function DialogView(props: any) {
         })
         .catch(error);
       api("/api/openart").then(setOpenart).catch(error);
+      api("/api/vividia").then(setVividia).catch(error);
     }
   }, [dialog.type, dialog.data?.id, dialog.data?.git_remote, section, sid, error]);
+  // Follow live running/stopped status for Vividia while Settings -> Behavior is open.
+  useEffect(() => {
+    if (dialog.type !== "settings" || section !== "behavior") return;
+    if (!vividia?.enabled) return;
+    const timer = setInterval(() => {
+      api("/api/vividia").then(setVividia).catch(() => null);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [dialog.type, section, vividia?.enabled]);
   // Sign-in happens in a browser window outside this interface, and the download
   // says nothing while it runs, so both are followed rather than waited for.
   useEffect(() => {
@@ -1005,6 +1016,91 @@ export function DialogView(props: any) {
                     <p className="muted">
                       {tr(
                         "Generating a picture spends credits on your OpenArt account. This switch turns it off whatever the account says.",
+                      )}
+                    </p>
+                  </>
+                )}
+                <h3>{tr("Vividia")}</h3>
+                <div className="row">
+                  <button
+                    className={vividia?.enabled ? "positive" : "outline"}
+                    onClick={() =>
+                      call(async () =>
+                        setVividia(
+                          await api("/api/vividia", "POST", {
+                            enabled: !vividia?.enabled,
+                          }),
+                        ),
+                      )
+                    }
+                  >
+                    <Sparkles />
+                    {tr("Allow Vividia control")}
+                  </button>
+                  {(vividia?.apps || []).map((item: any) => (
+                    <span
+                      key={item.id}
+                      className={
+                        item.running
+                          ? "chip positive"
+                          : item.installed
+                            ? "chip"
+                            : "chip muted"
+                      }
+                    >
+                      {item.name}
+                      {item.version ? " " + item.version : ""}
+                      {" · "}
+                      {item.running
+                        ? tr("Running")
+                        : item.installed
+                          ? tr("Installed")
+                          : tr("Not found")}
+                    </span>
+                  ))}
+                </div>
+                {vividia?.enabled && (
+                  <>
+                    <label>
+                      {tr("Default Vividia app")}
+                      <select
+                        value={vividia.product || "auto"}
+                        onChange={(e) =>
+                          call(async () =>
+                            setVividia(
+                              await api("/api/vividia", "POST", {
+                                product: e.target.value,
+                              }),
+                            ),
+                          )
+                        }
+                      >
+                        <option value="auto">
+                          {tr("Automatic (prefer running / Pro)")}
+                        </option>
+                        <option value="vividia-pro">Vividia Pro</option>
+                        <option value="vividia">Vividia</option>
+                      </select>
+                    </label>
+                    <div className="row">
+                      <button
+                        className={vividia.auto_start !== false ? "positive" : "outline"}
+                        onClick={() =>
+                          call(async () =>
+                            setVividia(
+                              await api("/api/vividia", "POST", {
+                                auto_start: vividia.auto_start === false,
+                              }),
+                            ),
+                          )
+                        }
+                      >
+                        {tr("Start Vividia automatically when needed")}
+                      </button>
+                    </div>
+                    <p className="muted">
+                      {tr(
+                        "Marvin connects to local Vividia or Vividia Pro directly over its local bridge. Paid cloud generations still ask for confirmation in supervised mode.",
                       )}
                     </p>
                   </>

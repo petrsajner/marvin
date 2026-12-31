@@ -267,6 +267,23 @@ def create_app(cfg=None, *, service=None):
         with service.lock:
             return service.openart_logout()
 
+    @app.get("/api/vividia")
+    def vividia_state():
+        # Loopback /health checks stay outside service.lock so settings remain responsive.
+        return service.vividia_state()
+
+    @app.post("/api/vividia")
+    def vividia_update(payload: dict):
+        with service.lock:
+            try:
+                return service.set_vividia_settings(
+                    enabled=payload.get("enabled"),
+                    product=payload.get("product"),
+                    auto_start=payload.get("auto_start"),
+                )
+            except ValueError as error:
+                raise HTTPException(400, str(error))
+
     @app.get("/api/capabilities")
     def capabilities(mode: str = "discussion"):
         from harness import capabilities as catalogue

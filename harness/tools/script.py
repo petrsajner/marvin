@@ -63,6 +63,7 @@ ALLOWED_RPC_TOOLS = frozenset({
     "read_tool_output",
     "web_search",
     "web_fetch",
+    "vividia_read",
 })
 
 # Pure data-processing stdlib modules allowed inside the sandboxed script.

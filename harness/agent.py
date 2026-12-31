@@ -1251,10 +1251,13 @@ def build_registry(mode: str, work_mode: str | None = None, cfg=None) -> ToolReg
     selected = normalize_work_mode(work_mode, mode)
     reg = ToolRegistry()
     if cfg is not None:
-        from harness import openart
+        from harness import openart, vividia
         if openart.enabled(cfg):
             from harness.tools import imagegen
             imagegen.register_image_tools(reg)
+        if vividia.enabled(cfg):
+            from harness.tools import vividia as vividia_tools
+            vividia_tools.register_vividia_tools(reg)
     memory.register_memory_tools(reg)  # Discussion mode includes memory tools.
     history.register_history_tools(reg)
     web.register_web_tools(reg)        # Web search and fetching are available in every mode.

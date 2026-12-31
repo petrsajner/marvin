@@ -99,6 +99,17 @@ class ApplicationService:
         # polls. The answer changes only when the owner signs in or out, so it is
         # remembered briefly and cleared outright when they do either.
         self._openart_account = {"at": 0.0, "value": None}
+        # Local Vividia / Vividia Pro control is opt-in and persists in
+        # workspace-settings.json so upgrades keep the owner's preference.
+        vividia_cfg = cfg.data.get("vividia") if isinstance(cfg.data.get("vividia"), dict) else {}
+        self.preferences.setdefault("vividia_enabled", bool(vividia_cfg.get("enabled", False)))
+        self.preferences.setdefault("vividia_product", str(vividia_cfg.get("product") or "auto"))
+        self.preferences.setdefault("vividia_auto_start", vividia_cfg.get("auto_start", True) is not False)
+        cfg.data.setdefault("vividia", {}).update({
+            "enabled": bool(self.preferences["vividia_enabled"]),
+            "product": str(self.preferences["vividia_product"] or "auto"),
+            "auto_start": self.preferences["vividia_auto_start"] is not False,
+        })
         # Where new projects are created. Empty means the folder beside the
         # installation, which is all that used to be possible.
         self.preferences.setdefault("projects_root", "")
@@ -304,6 +315,39 @@ class ApplicationService:
         ok = openart.logout(self.cfg)
         self._openart_account = {"at": 0.0, "value": None}
         return {"ok": ok, **self.openart_state(refresh=True)}
+
+    # ------------------------------------------------------------ local Vividia
+    def vividia_state(self) -> dict:
+        """Installed/running status for Vividia and Vividia Pro without launching either."""
+        from harness import vividia
+        return vividia.status(self.cfg)
+
+    def set_vividia_settings(
+        self,
+        *,
+        enabled: bool | None = None,
+        product: str | None = None,
+        auto_start: bool | None = None,
+    ) -> dict:
+        """Persist Vividia integration settings and mirror them onto live config."""
+        from harness import vividia
+        if enabled is not None:
+            self.preferences["vividia_enabled"] = bool(enabled)
+        if product is not None:
+            chosen = str(product).strip().lower()
+            if chosen not in vividia.VALID_PRODUCTS:
+                raise ValueError(f"Unsupported Vividia product: {product}")
+            self.preferences["vividia_product"] = chosen
+        if auto_start is not None:
+            self.preferences["vividia_auto_start"] = bool(auto_start)
+        self.cfg.data.setdefault("vividia", {}).update({
+            "enabled": bool(self.preferences.get("vividia_enabled", False)),
+            "product": str(self.preferences.get("vividia_product") or "auto"),
+            "auto_start": self.preferences.get("vividia_auto_start", True) is not False,
+        })
+        self.save_preferences()
+        self.store.emit(None, "settings_changed", copy.deepcopy(self.preferences))
+        return self.vividia_state()
 
     def apply_projects_root(self, value: str) -> str:
         """Point new projects at a folder, or back at the built-in one.
@@ -662,6 +706,11 @@ class ApplicationService:
         data["agent"]["autonomy"] = preferences["autonomy"]
         data["agent"]["mode"] = WORK_MODES[data["work_mode"]].agent_mode
         data.setdefault("hardware", {})["vram_gb"] = preferences.get("vram_gb", "auto")
+        data.setdefault("vividia", {}).update({
+            "enabled": bool(preferences.get("vividia_enabled", data.get("vividia", {}).get("enabled", False))),
+            "product": str(preferences.get("vividia_product") or data.get("vividia", {}).get("product") or "auto"),
+            "auto_start": preferences.get("vividia_auto_start", data.get("vividia", {}).get("auto_start", True)) is not False,
+        })
         cfg = Config(data, self.cfg.root)
         if data["thinking"] and preferences["thinking"] == "auto":
             from harness.llm import resolve_reasoning_effort
