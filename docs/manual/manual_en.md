@@ -61,7 +61,7 @@ Download size depends on the selected models. Interrupted downloads can be resum
 
 ## Mistral 5 Nano (Infernix, RTX 50-series)
 
-Select **Mistral 5 Nano · Infernix** in model settings on an NVIDIA RTX 50-series (Blackwell, 24 GB or 32 GB+ VRAM) GPU with at least 64 GB of system RAM and driver 580 or newer. On the first selection Marvin prepares the `Infernix 2026.12.21` binary and downloads and verifies the 58.6 GB two-part artifact (`Mistral-5-Nano-95B-A7B-Infernix`), which bundles the native MXFP4 experts, FP8/BF16 dense weights, Pixtral vision tower, and MTP speculative decoding head in one package. Progress is visible and interrupted downloads resume where they left off; later starts load in ~17 seconds.
+Select **Mistral 5 Nano · Infernix** in model settings on an NVIDIA RTX 50-series (Blackwell, 24 GB or 32 GB+ VRAM) GPU with at least 64 GB of system RAM and driver 580 or newer. On the first selection Marvin prepares the `Infernix 2026.12.29.1` binary and downloads and verifies the 58.6 GB two-part artifact (`Mistral-5-Nano-95B-A7B-Infernix`), which bundles the native MXFP4 experts, FP8/BF16 dense weights, Pixtral vision tower, and MTP speculative decoding head in one package. Progress is visible and interrupted downloads resume where they left off; later starts load in ~17 seconds.
 
 Chat, attachments, vision, and agent tools use the same controls as with any other model, and you can switch between Mistral 5 Nano and other models within the same chat: the conversation, its files and earlier answers carry over. Mistral 5 Nano is an always-reasoning model: choosing **Light** or **Off** uses its lowest reasoning effort (`low`), while **Auto** automatically uses `low` in Discussion/Writing and `high` in Research/Development/Computer.
 
@@ -247,6 +247,16 @@ this was written. Marvin does not cap the spending; the switch is the control.
 
 Without an internet connection this is the one thing that cannot work. It says so
 and nothing else is affected.
+
+## Vividia / Vividia Pro control (opt-in)
+
+When you have **Vividia** or **Vividia Pro** installed locally, Marvin can inspect and drive it directly over its local loopback bridge. It is off until you turn **Allow Vividia control** on in **Settings > Behavior**. You can choose the default app (`Automatic (prefer running / Pro)`, `Vividia Pro`, or `Vividia`) and toggle automatic startup when the app is closed.
+
+When enabled, Marvin gets read-only inspection (`vividia_read`, including on-demand tool/schema discovery and visual handoff for `media_look`, Paint Studio, Mask Studio, and 3D previews) and confirmation-gated actions (`vividia_action`). Paid cloud generations in Vividia still ask for confirmation in supervised mode.
+
+## Sharing the running model with local programs
+
+Other local programs on the same machine (for example GoPrevis) can query `GET /api/assistant` to discover the running model's OpenAI-compatible address, context length, vision support, and exact thinking/sampling presets (`marvin.assistant/1`). On Infernix, requests queue cleanly (`--pending-timeout-ms 3600000`) so companion tools wait their turn on the single GPU instead of timing out while another job finishes.
 
 ## Running tasks and the message queue
 

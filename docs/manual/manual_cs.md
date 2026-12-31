@@ -61,7 +61,7 @@ Objem stahování závisí na zvolených modelech. Přerušené stahování lze 
 
 ## Mistral 5 Nano (Infernix, RTX řady 50)
 
-V nastavení modelu vyberte **Mistral 5 Nano · Infernix** na grafické kartě NVIDIA RTX řady 50 (Blackwell, 24 GB nebo 32 GB+ VRAM) s alespoň 64 GB systémové RAM a ovladačem 580 nebo novějším. Při prvním výběru Marvin připraví jádro `Infernix 2026.12.21` a stáhne i ověří dvousouborový artefakt o velikosti 58,6 GB (`Mistral-5-Nano-95B-A7B-Infernix`), který obsahuje nativní MXFP4 experty, FP8/BF16 husté váhy, vestavěný Pixtral vision i MTP spekulativní dekódování. Průběh se zobrazuje živě a přerušené stahování naváže tam, kde skončilo; další starty trvají přibližně 17 sekund.
+V nastavení modelu vyberte **Mistral 5 Nano · Infernix** na grafické kartě NVIDIA RTX řady 50 (Blackwell, 24 GB nebo 32 GB+ VRAM) s alespoň 64 GB systémové RAM a ovladačem 580 nebo novějším. Při prvním výběru Marvin připraví jádro `Infernix 2026.12.29.1` a stáhne i ověří dvousouborový artefakt o velikosti 58,6 GB (`Mistral-5-Nano-95B-A7B-Infernix`), který obsahuje nativní MXFP4 experty, FP8/BF16 husté váhy, vestavěný Pixtral vision i MTP spekulativní dekódování. Průběh se zobrazuje živě a přerušené stahování naváže tam, kde skončilo; další starty trvají přibližně 17 sekund.
 
 Ovládání chatu, příloh, obrázků a nástrojů je stejné jako u ostatních modelů a mezi Mistral 5 Nano a jinými modely lze přepínat uprostřed chatu. Mistral 5 Nano je always-reasoning model: volba **Lehké** i **Vypnuto** používá jeho nejnižší úroveň uvažování (`low`), zatímco **Auto** volí `low` v režimech Diskuse/Psaní a `high` ve Výzkumu/Vývoji/Počítači.
 
@@ -216,6 +216,16 @@ Model pak umí vygenerovat obrázek, když je opravdu potřeba — sprite, textu
 Co čekat: jeden obrázek zhruba sedmnáct sekund a cena se napíše k výsledku vedle souboru. Obrázek z Nano Banana 2 stál v době psaní 20 kreditů. Marvin utrácení nestropuje; ovládáte ho tím přepínačem.
 
 Bez připojení k internetu je tohle jediná věc, která fungovat nemůže. Řekne to a nic jiného to neovlivní.
+
+## Ovládání Vividia / Vividia Pro (volitelné)
+
+Pokud máte lokálně nainstalovanou **Vividii** nebo **Vividii Pro**, Marvin ji může přímo číst i ovládat přes její lokální bridge. Funkce je ve výchozím stavu vypnutá; zapíná se v **Nastavení > Chování** přepínačem **Povolit ovládání Vividie**. Zvolit lze výchozí aplikaci (`Automaticky (preferovat běžící / Pro)`, `Vividia Pro` nebo `Vividia`) i automatické spuštění při zavřené aplikaci.
+
+Po zapnutí má Marvin k dispozici čtecí nástroj (`vividia_read`, včetně zjištění schémat nástrojů na vyžádání a automatického předání obrázků z `media_look`, Paint Studia, Mask Studia a 3D náhledů) a akční nástroj (`vividia_action`). Placené cloudové generování ve Vividii si v dohlíženém režimu stále vyžádá potvrzení.
+
+## Sdílení běžícího modelu s lokálními programy
+
+Ostatní lokální programy na stejném počítači (například GoPrevis) mohou přes `GET /api/assistant` zjistit adresu běžícího OpenAI-kompatibilního serveru, velikost kontextu, podporu vision a přesné presety přemýšlení a vzorkování (`marvin.assistant/1`). Na enginu Infernix navíc požadavky čistě čekají ve frontě (`--pending-timeout-ms 3600000`), takže doprovodné nástroje nezahodí požadavek timeoutem, když na jedné GPU zrovna běží jiná úloha.
 
 ## Běžící úloha a fronta zpráv
 
