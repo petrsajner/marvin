@@ -32,6 +32,10 @@ MEMORY_MARKERS = (
     "cannot fit",
 )
 LOG_TAIL_BYTES = 65536
+# The model answers one request at a time and other local programs may use it too.
+# Infernix refuses a request that waited 30 seconds for its turn, less than one long
+# answer takes; llama-server and Seppia let it wait.
+QUEUE_WAIT_MS = 3_600_000
 
 
 def program_dir(cfg: Config) -> Path:
@@ -169,6 +173,7 @@ def server_argv(cfg: Config, key: str, context: int, where: dict | None = None) 
         "--max-context", str(ctx),
         "--default-max-tokens", str(ctx),
         "--max-concurrency", "1",
+        "--pending-timeout-ms", str(QUEUE_WAIT_MS),
         "--kv-dtype", str(where.get("kv_dtype") or profile.get("cache_type") or s.get("kv_dtype", "int8")),
     ]
     kv_cap = where.get("kv_capacity", profile.get("kv_capacity"))

@@ -75,6 +75,10 @@ The desktop launcher checks the Python environment, dependencies, `llama.cpp`, a
 
 Starting the desktop application opens the native WebView window, starts the Web UI, and starts the selected `llama-server` model when required. Closing the desktop application stops its Web UI and model server and releases GPU memory.
 
+## Using the model from other programs
+
+While Marvin runs with a loaded model, other programs on the same computer can use that model too, for example AI Director in GoPrevis. Choose Marvin or a local OpenAI-compatible server in the other program; the address is `http://127.0.0.1:8080/v1` and no key is needed. The model answers one request at a time, so a chat and another program wait for each other. Closing Marvin or switching the model interrupts the other program's work.
+
 ## Updating
 
 Install the new Setup.exe over the existing installation. User-created data, models, sessions, projects, user skills, and saved UI state are preserved. Changed application files and bundled system skills are updated. Models are downloaded again only when a configured model file is missing.

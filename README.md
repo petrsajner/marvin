@@ -459,6 +459,21 @@ checks:
 - `computer.screenshot_max_edge` — screenshot downscale (token savings)
 - `models.*.ctx_size` — context size (watch VRAM)
 
+## Using the model from another program
+
+While Marvin runs, any program on this computer can use its model at the OpenAI-compatible
+address `http://127.0.0.1:8080/v1`, without a key. `GET http://127.0.0.1:7860/api/assistant`
+says what is running, so a program needs no knowledge of the model or its engine:
+
+- `status` — `ready`, `loading`, `off` or `failed` (with `error`); `busy` — it is answering now
+- `base_url` — where to send requests
+- `model` — `id`, `name`, `context` in tokens, `vision`, `tools`, and `thinking`: for every
+  level the model offers, the request fields that select it, ready to merge into the request
+
+`POST /api/runtime/autostart` loads the last used model when `status` is `off`. The model
+answers one request at a time; the others, Marvin's own included, wait for their turn.
+Closing Marvin stops the model.
+
 ## Structure
 
 ```

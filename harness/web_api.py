@@ -780,6 +780,12 @@ def create_app(cfg=None, *, service=None):
             runtime_cache.update(at=time.monotonic(), value=value)
         return value
 
+    @app.get("/api/assistant")
+    def assistant():
+        """What another local program needs to use the running model."""
+        from harness.assistant_info import describe
+        return describe(service.models.cfg, service.models.snapshot())
+
     @app.post("/api/runtime/{command}")
     def runtime_command(command: str):
         if command == "autostart":

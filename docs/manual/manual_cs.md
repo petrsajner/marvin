@@ -75,6 +75,10 @@ Desktopový launcher kontroluje Python prostředí, závislosti, `llama.cpp` a p
 
 Spuštění desktopové aplikace otevře nativní WebView okno, spustí Web UI a podle potřeby aktivuje `llama-server` s vybraným modelem. Zavření desktopové aplikace zastaví její Web UI i modelový server a uvolní grafickou paměť.
 
+## Použití modelu z jiných programů
+
+Dokud Marvin běží s načteným modelem, mohou tentýž model používat i další programy na stejném počítači, například AI Director v GoPrevis. V druhém programu vyberte Marvina nebo lokální server kompatibilní s OpenAI; adresa je `http://127.0.0.1:8080/v1` a klíč není potřeba. Model odpovídá vždy na jeden dotaz, takže chat a druhý program na sebe čekají. Zavření Marvina nebo přepnutí modelu práci druhého programu přeruší.
+
 ## Aktualizace
 
 Nainstalujte nový Setup.exe přes existující instalaci. Uživatelská data, modely, relace, projekty, uživatelské skills a uložený stav UI zůstanou zachovány. Soubory aplikace a distribuované systémové skills se aktualizují. Model se znovu stahuje jen tehdy, když nakonfigurovaný soubor chybí.
