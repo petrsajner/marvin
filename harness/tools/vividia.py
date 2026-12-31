@@ -31,7 +31,10 @@ def _attach_images(ctx: AgentContext, images: list[Path]) -> str:
         if path not in ctx.pending_images:
             ctx.pending_images.append(path)
     names = ", ".join(path.name for path in images)
-    return f"\n[Visual image attached: {names} - you will see it on the next turn.]"
+    return (
+        f"\n[Visual image attached: {names} - you will see it on the next turn. "
+        "Do not call view_image on the returned file path.]"
+    )
 
 
 def _first_sentence(text: str) -> str:
@@ -54,12 +57,15 @@ class VividiaReadTool(Tool):
         "and inspect exact parameters with tool='tool_schema' (arguments={'name': '<tool>'}).\n"
         "- Check 'models_list' and 'model_guide' (prompt rules and pricing) before paid jobs.\n"
         "- Visually inspect media with 'media_look' or 'paint_state' ({'look': true}); returned "
-        "images are automatically attached for you to see on the next turn.\n\n"
+        "images (including from 'library_get') are already attached automatically for the next turn "
+        "- do NOT call view_image on the returned file path.\n\n"
         "Read-only tools: vividiaguide/vividia_guide, vividia_status, knowledge_list, knowledge_get, "
         "project_list, library_list, library_get, media_look, styles_list, voices_list, models_list, "
         "panel_controls, model_guide, queue_jobs, transcript, paint_state, recipe_list, recipe_runs, "
-        "recipe_state, starlight_browse, plus read-only sub-actions: library_folders(action='list'), "
-        "image_tools(action='list_tools'), mask_studio(action='state'), mesh3d_generate(action='list_modes')."
+        "recipe_state, starlight_browse, plus read-only sub-actions: generate(dryRun=true), "
+        "library_folders(action='list'), image_tools(action='list_tools'), "
+        "image_inpaint/image_outpaint/image_upscale(action='list_models'), "
+        "image_relight(action='list_spheres'), mask_studio(action='state'), mesh3d_generate(action='list_modes')."
     )
     # Fix typo in description cleanly so the model only sees exact tool names.
     description = description.replace("vividiaguide/vividia_guide", "vividia_guide")
@@ -178,7 +184,8 @@ class VividiaActionTool(Tool):
         "Recipes, and Starlight).\n\n"
         "Inspect exact parameters first with vividia_read(tool='tool_schema', arguments={'name': '<tool>'}) "
         "and check models_list / model_guide before starting paid cloud generations. Returned visual "
-        "images (for example look=true) are automatically attached for you to see on the next turn."
+        "images (for example look=true) are already attached automatically for the next turn "
+        "- do NOT call view_image on the returned file path."
     )
     parameters = {
         "tool": {

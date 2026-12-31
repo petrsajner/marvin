@@ -89,6 +89,10 @@ READ_ONLY_TOOLS = frozenset({
 READ_ONLY_SUBACTIONS: dict[str, frozenset[str]] = {
     "library_folders": frozenset({"", "list"}),
     "image_tools": frozenset({"list_tools"}),
+    "image_inpaint": frozenset({"list_models"}),
+    "image_outpaint": frozenset({"list_models"}),
+    "image_upscale": frozenset({"list_models"}),
+    "image_relight": frozenset({"list_spheres"}),
     "mask_studio": frozenset({"", "state"}),
     "mesh3d_generate": frozenset({"list_modes"}),
 }
@@ -128,9 +132,11 @@ def is_read_only_call(tool_name: str, arguments: dict[str, Any] | None = None) -
     name = str(tool_name or "").strip()
     if name in READ_ONLY_TOOLS:
         return True
+    args = arguments if isinstance(arguments, dict) else {}
+    if name == "generate":
+        return args.get("dryRun") is True
     allowed_actions = READ_ONLY_SUBACTIONS.get(name)
     if allowed_actions is not None:
-        args = arguments if isinstance(arguments, dict) else {}
         action = str(args.get("action") or "").strip().lower()
         return action in allowed_actions
     return False

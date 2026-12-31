@@ -388,17 +388,29 @@ class VividiaTests(unittest.TestCase):
     def test_read_only_classification(self):
         for name in ("vividia_guide", "vividia_status", "library_list", "media_look", "paint_state", "models_list"):
             self.assertTrue(vividia.is_read_only_call(name), name)
+        self.assertTrue(vividia.is_read_only_call("generate", {"section": "image", "model": "nb21", "dryRun": True}))
         self.assertTrue(vividia.is_read_only_call("library_folders", {"action": "list"}))
         self.assertTrue(vividia.is_read_only_call("library_folders", {}))
         self.assertTrue(vividia.is_read_only_call("image_tools", {"action": "list_tools"}))
+        self.assertTrue(vividia.is_read_only_call("image_inpaint", {"action": "list_models"}))
+        self.assertTrue(vividia.is_read_only_call("image_outpaint", {"action": "list_models"}))
+        self.assertTrue(vividia.is_read_only_call("image_upscale", {"action": "list_models"}))
+        self.assertTrue(vividia.is_read_only_call("image_relight", {"action": "list_spheres"}))
         self.assertTrue(vividia.is_read_only_call("mask_studio", {"action": "state"}))
         self.assertTrue(vividia.is_read_only_call("mesh3d_generate", {"action": "list_modes"}))
 
         for name, args in (
             ("generate", {"section": "image", "prompt": "cat"}),
+            ("generate", {"section": "image", "prompt": "cat", "dryRun": False}),
+            ("generate", {"section": "image", "prompt": "cat", "dryRun": "true"}),
             ("library_trash", {"ids": ["1"]}),
             ("library_folders", {"action": "remove"}),
             ("image_tools", {"action": "remove_bg"}),
+            ("image_inpaint", {"action": "run"}),
+            ("image_outpaint", {"action": "run"}),
+            ("image_upscale", {"action": "run"}),
+            ("image_relight", {"action": "relight"}),
+            ("image_relight", {"action": "create_sphere"}),
             ("mask_studio", {"action": "generate"}),
             ("mesh3d_generate", {"action": "run"}),
             ("some_future_unknown_tool", {}),
@@ -455,6 +467,19 @@ class VividiaTests(unittest.TestCase):
             self.assertIn("vividia_action", denied)
             self.assertEqual(mock.calls, [])
 
+            allowed_dry = VividiaReadTool().run(
+                ctx, tool="generate", arguments={"section": "image", "prompt": "x", "dryRun": True}
+            )
+            self.assertIn("run-123", allowed_dry)
+            self.assertEqual(mock.calls[-1]["name"], "generate")
+            self.assertIs(mock.calls[-1]["arguments"].get("dryRun"), True)
+
+            denied_dry_false = VividiaReadTool().run(
+                ctx, tool="generate", arguments={"section": "image", "prompt": "x", "dryRun": False}
+            )
+            self.assertTrue(denied_dry_false.startswith("ERROR:"))
+            self.assertIn("vividia_action", denied_dry_false)
+
             allowed_sub = VividiaReadTool().run(ctx, tool="library_folders", arguments={"action": "list"})
             self.assertIn("EP01", allowed_sub)
 
@@ -491,6 +516,7 @@ class VividiaTests(unittest.TestCase):
             ctx1 = self._context()
             out1 = VividiaReadTool().run(ctx1, tool="media_look", arguments={"id": "img-1"})
             self.assertIn("Visual image attached", out1)
+            self.assertIn("Do not call view_image", out1)
             self.assertEqual(len(ctx1.pending_images), 1)
             self.assertTrue(ctx1.pending_images[0].is_file())
             self.assertEqual(ctx1.pending_images[0].read_bytes(), TINY_PNG)
