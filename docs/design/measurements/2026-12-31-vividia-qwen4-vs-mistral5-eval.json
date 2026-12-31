@@ -1,0 +1,735 @@
+{
+  "timestamp": "2026-12-31T16:15:35+1300",
+  "marvin_version": "1.30.0",
+  "vividia_version": "0.17.75",
+  "initial_project": "Bezpecna platba",
+  "work_mode": "discussion",
+  "reasoning_effort_setting": "auto",
+  "models": {
+    "qwen4_q5": {
+      "label": "Qwen4-35B-A3B",
+      "backend": "seppia",
+      "kv_profile": "q8_0_256k",
+      "resolved_reasoning_effort": "low",
+      "load_s": 36.03,
+      "vram_before_mib": 2187,
+      "vram_after_mib": 31490,
+      "total_wall_s": 78.88,
+      "total_steps": 29,
+      "total_tool_calls": 41,
+      "total_vividia_subtool_calls": 28,
+      "total_errors": 1,
+      "total_paid_calls": 2,
+      "total_prompt_tokens": 596429,
+      "total_completion_tokens": 9677,
+      "total_cached_tokens": 505608,
+      "overall_cache_hit_pct": 84.77,
+      "tasks": [
+        {
+          "task_id": "discovery",
+          "status": "Status.FINAL",
+          "wall_s": 7.5,
+          "steps": 6,
+          "total_tool_calls": 8,
+          "tool_calls_by_name": {
+            "vividia_read": 8
+          },
+          "tool_error_count": 1,
+          "vividia_subtool_calls": 6,
+          "vividia_error_count": 1,
+          "paid_calls_executed": 0,
+          "images_returned": 0,
+          "total_prompt_tokens": 128057,
+          "total_completion_tokens": 1601,
+          "total_cached_tokens": 101619,
+          "cache_hit_pct": 79.35,
+          "avg_decode_tok_s": 519.3,
+          "vividia_call_sequence": [
+            {
+              "tool": "vividia_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.05,
+              "error": ""
+            },
+            {
+              "tool": "vividia_status",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.03,
+              "error": ""
+            },
+            {
+              "tool": "project_list",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.01,
+              "error": ""
+            },
+            {
+              "tool": "models_list",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.05,
+              "error": ""
+            },
+            {
+              "tool": "model_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": false,
+              "elapsed_s": 0.03,
+              "error": "nb2 is not a video model of this Vividia."
+            },
+            {
+              "tool": "model_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "task_id": "paint_and_relight_vision",
+          "status": "Status.FINAL",
+          "wall_s": 26.44,
+          "steps": 8,
+          "total_tool_calls": 13,
+          "tool_calls_by_name": {
+            "read_skill": 1,
+            "vividia_read": 6,
+            "vividia_action": 6
+          },
+          "tool_error_count": 0,
+          "vividia_subtool_calls": 7,
+          "vividia_error_count": 0,
+          "paid_calls_executed": 0,
+          "images_returned": 2,
+          "total_prompt_tokens": 146477,
+          "total_completion_tokens": 3660,
+          "total_cached_tokens": 125740,
+          "cache_hit_pct": 85.84,
+          "avg_decode_tok_s": 522.4,
+          "vividia_call_sequence": [
+            {
+              "tool": "paint_canvas",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.12,
+              "error": ""
+            },
+            {
+              "tool": "paint_edit",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.16,
+              "error": ""
+            },
+            {
+              "tool": "paint_edit",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.09,
+              "error": ""
+            },
+            {
+              "tool": "paint_layer",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.16,
+              "error": ""
+            },
+            {
+              "tool": "paint_layer",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.11,
+              "error": ""
+            },
+            {
+              "tool": "paint_state",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.14,
+              "error": ""
+            },
+            {
+              "tool": "image_relight",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 2.72,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "task_id": "paid_generate_qa_upscale",
+          "status": "Status.FINAL",
+          "wall_s": 41.19,
+          "steps": 12,
+          "total_tool_calls": 16,
+          "tool_calls_by_name": {
+            "read_skill": 1,
+            "vividia_read": 10,
+            "vividia_action": 5
+          },
+          "tool_error_count": 0,
+          "vividia_subtool_calls": 11,
+          "vividia_error_count": 0,
+          "paid_calls_executed": 2,
+          "images_returned": 2,
+          "total_prompt_tokens": 288746,
+          "total_completion_tokens": 3381,
+          "total_cached_tokens": 257966,
+          "cache_hit_pct": 89.34,
+          "avg_decode_tok_s": 545.4,
+          "vividia_call_sequence": [
+            {
+              "tool": "vividia_status",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.0,
+              "error": ""
+            },
+            {
+              "tool": "models_list",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.08,
+              "error": ""
+            },
+            {
+              "tool": "model_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "model_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "generate",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.08,
+              "error": ""
+            },
+            {
+              "tool": "generate",
+              "read_only_gateway": false,
+              "paid": true,
+              "ok": true,
+              "elapsed_s": 12.52,
+              "error": ""
+            },
+            {
+              "tool": "media_look",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "library_rename",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.25,
+              "error": ""
+            },
+            {
+              "tool": "library_curate",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "image_upscale",
+              "read_only_gateway": false,
+              "paid": true,
+              "ok": true,
+              "elapsed_s": 15.8,
+              "error": ""
+            },
+            {
+              "tool": "library_get",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.44,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "task_id": "knowledge_and_folders",
+          "status": "Status.FINAL",
+          "wall_s": 3.75,
+          "steps": 3,
+          "total_tool_calls": 4,
+          "tool_calls_by_name": {
+            "vividia_read": 4
+          },
+          "tool_error_count": 0,
+          "vividia_subtool_calls": 4,
+          "vividia_error_count": 0,
+          "paid_calls_executed": 0,
+          "images_returned": 0,
+          "total_prompt_tokens": 33149,
+          "total_completion_tokens": 1035,
+          "total_cached_tokens": 20283,
+          "cache_hit_pct": 61.19,
+          "avg_decode_tok_s": 463.0,
+          "vividia_call_sequence": [
+            {
+              "tool": "library_folders",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.03,
+              "error": ""
+            },
+            {
+              "tool": "queue_jobs",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "knowledge_list",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "knowledge_get",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.01,
+              "error": ""
+            }
+          ]
+        }
+      ]
+    },
+    "mistral5_infernix": {
+      "label": "Mistral-5-Nano",
+      "backend": "infernix",
+      "kv_profile": "int8_256k_g32",
+      "resolved_reasoning_effort": "low",
+      "load_s": 16.55,
+      "vram_before_mib": 1934,
+      "vram_after_mib": 31474,
+      "total_wall_s": 106.45,
+      "total_steps": 31,
+      "total_tool_calls": 53,
+      "total_vividia_subtool_calls": 34,
+      "total_errors": 0,
+      "total_paid_calls": 2,
+      "total_prompt_tokens": 747355,
+      "total_completion_tokens": 9405,
+      "total_cached_tokens": 636772,
+      "overall_cache_hit_pct": 85.2,
+      "tasks": [
+        {
+          "task_id": "discovery",
+          "status": "Status.FINAL",
+          "wall_s": 11.78,
+          "steps": 4,
+          "total_tool_calls": 7,
+          "tool_calls_by_name": {
+            "read_skill": 1,
+            "vividia_read": 6
+          },
+          "tool_error_count": 0,
+          "vividia_subtool_calls": 5,
+          "vividia_error_count": 0,
+          "paid_calls_executed": 0,
+          "images_returned": 0,
+          "total_prompt_tokens": 70810,
+          "total_completion_tokens": 1629,
+          "total_cached_tokens": 44803,
+          "cache_hit_pct": 63.27,
+          "avg_decode_tok_s": 265.5,
+          "vividia_call_sequence": [
+            {
+              "tool": "vividia_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.03,
+              "error": ""
+            },
+            {
+              "tool": "vividia_status",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.03,
+              "error": ""
+            },
+            {
+              "tool": "project_list",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.03,
+              "error": ""
+            },
+            {
+              "tool": "models_list",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.05,
+              "error": ""
+            },
+            {
+              "tool": "model_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.05,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "task_id": "paint_and_relight_vision",
+          "status": "Status.FINAL",
+          "wall_s": 31.0,
+          "steps": 12,
+          "total_tool_calls": 19,
+          "tool_calls_by_name": {
+            "read_skill": 1,
+            "vividia_read": 10,
+            "vividia_action": 6,
+            "view_image": 2
+          },
+          "tool_error_count": 0,
+          "vividia_subtool_calls": 11,
+          "vividia_error_count": 0,
+          "paid_calls_executed": 0,
+          "images_returned": 3,
+          "total_prompt_tokens": 295834,
+          "total_completion_tokens": 3643,
+          "total_cached_tokens": 263114,
+          "cache_hit_pct": 88.94,
+          "avg_decode_tok_s": 242.6,
+          "vividia_call_sequence": [
+            {
+              "tool": "vividia_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "vividia_status",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "paint_canvas",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.16,
+              "error": ""
+            },
+            {
+              "tool": "knowledge_get",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.05,
+              "error": ""
+            },
+            {
+              "tool": "paint_edit",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.14,
+              "error": ""
+            },
+            {
+              "tool": "paint_edit",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.09,
+              "error": ""
+            },
+            {
+              "tool": "paint_layer",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.14,
+              "error": ""
+            },
+            {
+              "tool": "paint_state",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.17,
+              "error": ""
+            },
+            {
+              "tool": "paint_layer",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.11,
+              "error": ""
+            },
+            {
+              "tool": "paint_state",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.16,
+              "error": ""
+            },
+            {
+              "tool": "image_relight",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 2.64,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "task_id": "paid_generate_qa_upscale",
+          "status": "Status.FINAL",
+          "wall_s": 54.47,
+          "steps": 12,
+          "total_tool_calls": 22,
+          "tool_calls_by_name": {
+            "read_skill": 1,
+            "vividia_read": 15,
+            "vividia_action": 6
+          },
+          "tool_error_count": 0,
+          "vividia_subtool_calls": 14,
+          "vividia_error_count": 0,
+          "paid_calls_executed": 2,
+          "images_returned": 2,
+          "total_prompt_tokens": 344192,
+          "total_completion_tokens": 2998,
+          "total_cached_tokens": 307361,
+          "cache_hit_pct": 89.3,
+          "avg_decode_tok_s": 253.0,
+          "vividia_call_sequence": [
+            {
+              "tool": "vividia_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.01,
+              "error": ""
+            },
+            {
+              "tool": "vividia_status",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.03,
+              "error": ""
+            },
+            {
+              "tool": "models_list",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.05,
+              "error": ""
+            },
+            {
+              "tool": "model_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "model_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.12,
+              "error": ""
+            },
+            {
+              "tool": "model_guide",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.05,
+              "error": ""
+            },
+            {
+              "tool": "generate",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "generate",
+              "read_only_gateway": false,
+              "paid": true,
+              "ok": true,
+              "elapsed_s": 13.95,
+              "error": ""
+            },
+            {
+              "tool": "media_look",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.08,
+              "error": ""
+            },
+            {
+              "tool": "library_rename",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.19,
+              "error": ""
+            },
+            {
+              "tool": "library_curate",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "image_upscale",
+              "read_only_gateway": false,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "image_upscale",
+              "read_only_gateway": false,
+              "paid": true,
+              "ok": true,
+              "elapsed_s": 15.17,
+              "error": ""
+            },
+            {
+              "tool": "library_get",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.08,
+              "error": ""
+            }
+          ]
+        },
+        {
+          "task_id": "knowledge_and_folders",
+          "status": "Status.FINAL",
+          "wall_s": 9.2,
+          "steps": 3,
+          "total_tool_calls": 5,
+          "tool_calls_by_name": {
+            "read_skill": 1,
+            "vividia_read": 4
+          },
+          "tool_error_count": 0,
+          "vividia_subtool_calls": 4,
+          "vividia_error_count": 0,
+          "paid_calls_executed": 0,
+          "images_returned": 0,
+          "total_prompt_tokens": 36519,
+          "total_completion_tokens": 1135,
+          "total_cached_tokens": 21494,
+          "cache_hit_pct": 58.86,
+          "avg_decode_tok_s": 246.3,
+          "vividia_call_sequence": [
+            {
+              "tool": "library_folders",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.06,
+              "error": ""
+            },
+            {
+              "tool": "queue_jobs",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.03,
+              "error": ""
+            },
+            {
+              "tool": "knowledge_list",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.03,
+              "error": ""
+            },
+            {
+              "tool": "knowledge_get",
+              "read_only_gateway": true,
+              "paid": false,
+              "ok": true,
+              "elapsed_s": 0.03,
+              "error": ""
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
